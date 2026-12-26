@@ -1,0 +1,480 @@
+services:
+  # ─── MongoDB ───────────────────────────────────────────────
+  mongodb-diia:
+    image: mongo:7
+    container_name: mongodb-diia
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      MONGO_INITDB_DATABASE: ${MONGO_DB}
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - mri-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ─── Parse Server (backend) ────────────────────────────────
+  backend-server:
+    build:
+      context: ./backend
+    container_name: backend-server-diia
+    restart: unless-stopped
+    env_file:
+      - .env.local
+    environment:
+      NODE_ENV: production
+    depends_on:
+      mongodb-diia:
+        condition: service_healthy
+    networks:
+      - mri-net
+    expose:
+      - "1337"
+
+  # ─── Next.js Frontend ──────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_PARSE_APP_ID: ${NEXT_PUBLIC_PARSE_APP_ID}
+        NEXT_PUBLIC_PARSE_JS_KEY: ${NEXT_PUBLIC_PARSE_JS_KEY}
+        NEXT_PUBLIC_PARSE_SERVER_URL: ${NEXT_PUBLIC_PARSE_SERVER_URL}
+    env_file:
+      - .env.local
+    container_name: frontend-diia
+    restart: unless-stopped
+    depends_on:
+      - backend-server
+    networks:
+      - mri-net
+    expose:
+      - "3000"
+
+  # ─── API Reconstrucción Radial (FastAPI + Julia / CUDA.jl) ─────
+  reconstruction-api:
+    build:
+      context: ./core/api_reconstruccion_radial
+    container_name: reconstruction-api-diia
+    restart: unless-stopped
+    environment:
+      - "JULIA_DEPOT_PATH=/cache:/root/.julia:"
+      - PYTHONUNBUFFERED=1
+      - DATA_DIR=/data
+      - RESULTS_DIR=/results
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+      - HOST_DATA_DIR=${MRI_HOST_RESULTS_ROOT:-${PWD}/resultados}/reconstruccion_radial/data
+      - HOST_RESULTS_DIR=${MRI_HOST_RESULTS_ROOT:-${PWD}/resultados}/reconstruccion_radial/resultados
+    volumes:
+      - reco_julia_cache:/cache
+      # Volumen de ENTRADA — reconstruccion_radial/data (montada read-only)
+      # Colocar aquí las carpetas con .dat y ktraj_data.npz/.mat antes de reconstruir
+      - ${MRI_RESULTS_ROOT:-./resultados}/reconstruccion_radial/data:/data:ro
+      # Volumen de SALIDA — reconstruccion_radial/resultados
+      # Los resultados se organizan como: /results/YYYY-MM-DD/HHMMSS_nombre/
+      - ${MRI_RESULTS_ROOT:-./resultados}/reconstruccion_radial/resultados:/results
+      # Raw data ya extraído por rawdata-api (read-only) — permite omitir el PASO 1
+      - ${MRI_RESULTS_ROOT:-./resultados}/reconstruccion_radial/rawdata_extraido:/extracted:ro
+      # Staging COMPARTIDO con koma-api — el algoritmo `mrireco` (core Julia
+      # MRIReco.jl en el contenedor de KomaMRI) cruza por aquí:
+      # input.h5 → POST /mrireco/reconstruct → output.h5
+      - ${MRI_RESULTS_ROOT:-./resultados}/mrireco_staging:/mrireco_staging
+      # Subidas del módulo LIBRE (Otras Reconstrucciones, PRD 09)
+      - ${MRI_RESULTS_ROOT:-./resultados}/reconstruccion_radial/uploads:/uploads_libre
+    networks:
+      - mri-net
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # ─── API Extracción de Raw Data (FastAPI + twixtools) ─────
+  rawdata-api:
+    build:
+      context: ./core/api_extraer_rawdata
+    container_name: rawdata-api-diia
+    restart: unless-stopped
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DATA_DIR=/data
+      - EXTRACTED_DIR=/extracted
+      - API_HOST=0.0.0.0
+      - API_PORT=8005
+      - EXTRACTION_MAX_WORKERS=2
+      - HOST_DATA_DIR=${MRI_HOST_RESULTS_ROOT:-${PWD}/resultados}/reconstruccion_radial/data
+      - HOST_EXTRACTED_DIR=${MRI_HOST_RESULTS_ROOT:-${PWD}/resultados}/reconstruccion_radial/rawdata_extraido
+    volumes:
+      # ENTRADA — .dat de Siemens (read-only, mismo origen que reconstruction-api)
+      - ${MRI_RESULTS_ROOT:-./resultados}/reconstruccion_radial/data:/data:ro
+      # SALIDA — .npy de k-space extraído (read-write, volumen compartido)
+      # Layout: /extracted/YYYY-MM-DD/HHMMSS_nombre/*.npy + metadata.json
+      - ${MRI_RESULTS_ROOT:-./resultados}/reconstruccion_radial/rawdata_extraido:/extracted
+    networks:
+      - mri-net
+    expose:
+      - "8005"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8005/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s   # sin TensorFlow → arranque rápido
+
+  # ─── API Generación Secuencias UTE (FastAPI + PyPulseq) ───
+  sequence-api:
+    build:
+      context: ./core/api_generacion_ute
+    container_name: sequence-api-diia
+    restart: unless-stopped
+    environment:
+      - PYTHONUNBUFFERED=1
+      - SEQUENCES_DIR=/secuencias
+      - SCIENCE_DIR=/app/src
+      - API_HOST=0.0.0.0
+      - API_PORT=8001
+      # PRD 16 — motor komamri: koma-api deja .seq+ktraj.h5 aquí (los mueve este
+      # servicio a /secuencias). staging rw: move = leer+borrar.
+      - KOMA_API_URL=http://koma-api-diia:8007
+      - KOMA_SEQ_STAGING_DIR=/seq_staging
+    volumes:
+      # Volumen de SALIDA — secuencias generadas (.seq + .npz)
+      # Nginx sirve los archivos directamente desde este volumen
+      - ${MRI_RESULTS_ROOT:-./resultados}/secuencias:/secuencias
+      # PRD 16 — intercambio de archivos con koma-api (patrón mrireco_staging)
+      - ${MRI_RESULTS_ROOT:-./resultados}/seq_julia_staging:/seq_staging
+    networks:
+      - mri-net
+    expose:
+      - "8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # ─── API Modelo Tricomponente T2* ─────────────────────────
+  tricomponent-api:
+    build:
+      context: ./core/api_modelo_tricomponente
+    container_name: tricomponent-api-diia
+    restart: unless-stopped
+    environment:
+      - MRI_SHARED_SRC=/opt/MRIProcessing/src
+      - T2_ROI_MAX_REL_STD=${T2_ROI_MAX_REL_STD:-0.5}
+      - PYTHONUNBUFFERED=1
+      - RESULTS_DIR=/results
+      - ANALYSIS_DIR=/analysis
+      - API_HOST=0.0.0.0
+      - API_PORT=8002
+      - PARSE_SERVER_URL=http://backend-server:1337/parse
+      - PARSE_APP_ID=${PARSE_APP_ID}
+      - PARSE_MASTER_KEY=${PARSE_MASTER_KEY}
+      - RECONSTRUCTION_DATA_PATH=/data_upload
+      - UPLOAD_TEMP_DIR=/tmp/carga
+    volumes:
+      - ./core/MRIProcessing:/opt/MRIProcessing:ro
+      # Resultados de reconstrucción (sin :ro — tricomponent-api escribe subcarpetas _alineadas)
+      # Los archivos originales NO se modifican; la restricción es a nivel aplicación.
+      - ${MRI_RESULTS_ROOT:-./resultados}/reconstruccion_radial/resultados:/results
+      - ${MRI_RESULTS_ROOT:-./resultados}/mapas_t2_analysis:/mapas_t2_analysis:ro
+      # Directorio de salida de análisis T2* (gráficos, temporales)
+      - ${MRI_RESULTS_ROOT:-./resultados}/tricomponent_analysis:/analysis
+      - ${MRI_RESULTS_ROOT:-./resultados}/reconstruccion_radial/data:/data_upload
+      # Raw data ya extraído por rawdata-api (read-only) — reuso de k-space sin re-extraer
+      - ${MRI_RESULTS_ROOT:-./resultados}/reconstruccion_radial/rawdata_extraido:/extracted:ro
+    networks:
+      - mri-net
+    expose:
+      - "8002"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      - backend-server
+
+  # ─── API Mapas T2 (hueso cortical + hmrGC) ────────────────
+  mapas-t2-api:
+    build:
+      context: ./core/api_mapas_t2
+    container_name: mapas-t2-api-diia
+    restart: unless-stopped
+    environment:
+      - MRI_SHARED_SRC=/opt/MRIProcessing/src
+      - PYTHONUNBUFFERED=1
+      - RESULTS_DIR=/results
+      - MAPAS_T2_DIR=/mapas_t2_analysis
+      - T2_QC_MAX_REL_STD=${T2_QC_MAX_REL_STD:-0.5}
+      - T2_QC_MIN_R2=${T2_QC_MIN_R2:-0.8}
+      - T2_QC_MIN_SNR=${T2_QC_MIN_SNR:-3}
+      - API_HOST=0.0.0.0
+      - API_PORT=8003
+      - PARSE_SERVER_URL=http://backend-server:1337/parse
+      - PARSE_APP_ID=${PARSE_APP_ID}
+      - PARSE_MASTER_KEY=${PARSE_MASTER_KEY}
+    volumes:
+      - ./core/MRIProcessing:/opt/MRIProcessing:ro
+      # Lectura de reconstrucciones + escritura de magnitude_alineadas/ dentro del árbol.
+      # Mismo patrón que tricomponent-api: sin :ro a nivel volumen; la restricción
+      # de "no tocar originales" se impone a nivel aplicación.
+      - ${MRI_RESULTS_ROOT:-./resultados}/reconstruccion_radial/resultados:/results
+      # Salida propia del core: mapas T2, separaciones hmrGC, segmentaciones, overlays
+      - ${MRI_RESULTS_ROOT:-./resultados}/mapas_t2_analysis:/mapas_t2_analysis
+    networks:
+      - mri-net
+    expose:
+      - "8003"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8003/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s   # hmrGC pip + numba pueden tardar en el primer arranque
+    depends_on:
+      - backend-server
+
+  # ─── Segmentación Ósea API (hueso cortical + metaheurísticas) ─
+  segmentacion-api:
+    build:
+      context: ./core/api_segmentacion
+    container_name: segmentacion-api-diia
+    restart: unless-stopped
+    environment:
+      - PYTHONUNBUFFERED=1
+      - RESULTS_DIR=/results
+      - SEGMENTACION_DIR=/segmentacion_analysis
+      - PATIENT_FILES_DIR=/patient_files
+      - API_HOST=0.0.0.0
+      - API_PORT=8008
+      - PARSE_SERVER_URL=http://backend-server:1337/parse
+      - PARSE_APP_ID=${PARSE_APP_ID}
+      - PARSE_MASTER_KEY=${PARSE_MASTER_KEY}
+    volumes:
+      # Lectura de reconstrucciones (sólo lectura — este core no escribe en el árbol de recon)
+      - ${MRI_RESULTS_ROOT:-./resultados}/reconstruccion_radial/resultados:/results:ro
+      # Salida propia del core: máscaras, overlays, mediciones de grosor
+      - ${MRI_RESULTS_ROOT:-./resultados}/segmentacion_analysis:/segmentacion_analysis
+      # Lectura de los .dcm cargados en registro-paciente (los escribe tricomponent-api).
+      # Fuente DICOM (T1 3D / localizer 2D) — SÓLO LECTURA, este core nunca escribe aquí.
+      - ${MRI_RESULTS_ROOT:-./resultados}/tricomponent_analysis/patient_files:/patient_files:ro
+    networks:
+      - mri-net
+    expose:
+      - "8008"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8008/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    depends_on:
+      - backend-server
+
+  # Pasarela opcional de IA. Cada usuario elige su servidor.
+  llm-api:
+    build:
+      context: ./core/api_llm
+    container_name: llm-api-diia
+    extra_hosts:
+      - "host.docker.internal:${MRI_HOST_GATEWAY:-host-gateway}"
+    restart: unless-stopped
+    environment:
+      - PYTHONUNBUFFERED=1
+      - LLM_ANALYSIS_DIR=/llm_analysis
+      - API_HOST=0.0.0.0
+      - API_PORT=8004
+      - MAX_INPUT_TOKENS=8192
+      - DEFAULT_TIMEOUT_S=600
+      - PARSE_SERVER_URL=http://backend-server:1337/parse
+      - PARSE_APP_ID=${PARSE_APP_ID}
+      - PARSE_MASTER_KEY=${PARSE_MASTER_KEY}
+      - LLM_INTERNAL_API_KEY=${LLM_INTERNAL_API_KEY:-}
+      # Secreto del que se deriva la clave de cifrado de las API keys de
+      # proveedores. DEBE ser estable: si cambia, las claves guardadas dejan
+      # de descifrarse y hay que reintroducirlas.
+      - LLM_CONFIG_SECRET=${LLM_CONFIG_SECRET:-}
+      # Tarifas del panel de consumo. Vive en el volumen montado, asi que
+      # editarlo NO requiere reconstruir: ver core/api_llm/precios.ejemplo.json
+      - LLM_PRICING_FILE=${LLM_PRICING_FILE:-/llm_analysis/precios.json}
+      - IDENTITY_CACHE_TTL_S=${IDENTITY_CACHE_TTL_S:-300}
+    volumes:
+      - ${MRI_RESULTS_ROOT:-./resultados}/llm_analysis:/llm_analysis
+    networks:
+      - mri-net
+    expose:
+      - "8004"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8004/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      - backend-server
+
+  # ─── API Remote Sync (config + respaldo en Neon Postgres) ────────
+  remote-sync-api:
+    build:
+      context: ./core/api_remote_sync
+    container_name: remote-sync-api-diia
+    restart: unless-stopped
+    environment:
+      - PYTHONUNBUFFERED=1
+      - API_HOST=0.0.0.0
+      - API_PORT=8006
+      - PARSE_SERVER_URL=http://backend-server:1337/parse
+      - PARSE_APP_ID=${PARSE_APP_ID}
+      - PARSE_MASTER_KEY=${PARSE_MASTER_KEY}
+      # Secreto para cifrar el DSN de Neon en reposo. Default estable para que
+      # funcione "out of the box"; SOBRESCRIBIR en .env.local para producción.
+      - REMOTE_CONFIG_SECRET=${REMOTE_CONFIG_SECRET:-mri-us-remote-secret-change-me-in-prod}
+      # Fallback de desarrollo/testing (la fuente de verdad es Mongo/formulario):
+      # connection string completo del pooler de Neon (MRI-US, rama production).
+      - NEON_DATABASE_URL=${NEON_DATABASE_URL:-}
+      # Neon Object Storage (S3-compatible) — binarios de adjuntos upload.
+      - AWS_ENDPOINT_URL_S3=${AWS_ENDPOINT_URL_S3:-}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
+      - AWS_REGION=${AWS_REGION:-us-east-2}
+      - NEON_S3_BUCKET=${NEON_S3_BUCKET:-data}
+    networks:
+      - mri-net
+    expose:
+      - "8006"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8006/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    depends_on:
+      - backend-server
+
+  # ─── API KomaMRI (Julia + Genie · simulación Bloch + reconstrucción) ──────
+  koma-api:
+    build:
+      context: ./core/api_koma
+    container_name: koma-api-diia
+    restart: unless-stopped
+    environment:
+      - API_HOST=0.0.0.0
+      - API_PORT=8007
+      - KOMA_RESULTS_DIR=/results
+      - KOMA_SEQUENCES_DIR=/secuencias
+      - KOMA_PHANTOMS_DIR=/phantoms
+      # PRD 16 — motor de secuencias Julia: salida al staging compartido con
+      # sequence-api (rw; /secuencias sigue siendo entrada read-only)
+      - KOMA_SEQ_STAGING_DIR=/seq_staging
+      - TZ=America/Santiago
+      # Julia multi-hilo: sin esto la recon NUFFT y las sims CPU corren a
+      # 1 hilo (Nx500 > 55 min medido). No altera resultados, solo paralelismo.
+      - JULIA_NUM_THREADS=8
+    volumes:
+      # ENTRADA — secuencias .seq generadas por sequence-api (read-only)
+      - ${MRI_RESULTS_ROOT:-./resultados}/secuencias:/secuencias:ro
+      # ENTRADA — fantomas .h5 predefinidos distribuidos con la API (read-only)
+      - ./core/api_koma/phantoms:/phantoms:ro
+      # SALIDA — resultados Koma organizados por fecha
+      - ${MRI_RESULTS_ROOT:-./resultados}/koma:/results
+      # Staging COMPARTIDO con reconstruction-api — core MRIReco.jl (mismo
+      # contenedor que KomaMRI): lee input.h5, escribe output.h5
+      - ${MRI_RESULTS_ROOT:-./resultados}/mrireco_staging:/mrireco_staging
+      # PRD 16 — staging COMPARTIDO con sequence-api: el .seq del motor Julia
+      # (ramp sampling real) se intercambia por archivo, no por HTTP
+      - ${MRI_RESULTS_ROOT:-./resultados}/seq_julia_staging:/seq_staging
+    networks:
+      - mri-net
+    expose:
+      - "8007"
+    # ── GPU opcional ─────────────────────────────────────────────────────────
+    # La reserva NVIDIA NO va aquí: este base es CPU-safe y arranca en cualquier
+    # máquina (sin GPU, KomaMRI cae a CPU automáticamente). En un host CON GPU se
+    # aplica el override docker-compose.gpu.yml, que coordinador.py añade a
+    # COMPOSE_FILE tras detectar la GPU. Ver docs/runbooks/actualizacion-gpu-cpu.md
+    healthcheck:
+      test: ["CMD", "julia", "-e", "using HTTP; HTTP.get(\"http://localhost:8007/health\")"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 180s   # Julia TTFX + precompilación en el primer arranque
+
+  # ─── Mongo Express (admin UI para MongoDB) ─────────────────
+  mongo-express-diia:
+    image: mongo-express:1.0.2
+    container_name: mongo-express-diia
+    restart: unless-stopped
+    environment:
+      ME_CONFIG_MONGODB_ADMINUSERNAME: ${MONGO_ROOT_USER}
+      ME_CONFIG_MONGODB_ADMINPASSWORD: ${MONGO_ROOT_PASSWORD}
+      ME_CONFIG_MONGODB_SERVER: mongodb-diia
+      ME_CONFIG_MONGODB_PORT: "27017"
+      # Credenciales para acceder al panel web (reusa las de MongoDB)
+      ME_CONFIG_BASICAUTH_USERNAME: ${MONGO_ROOT_USER}
+      ME_CONFIG_BASICAUTH_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      # Base URL para funcionar detrás del proxy nginx en /mongo-admin/
+      ME_CONFIG_SITE_BASEURL: /mongo-admin/
+    depends_on:
+      mongodb-diia:
+        condition: service_healthy
+    networks:
+      - mri-net
+    expose:
+      - "8081"
+
+  # ─── Nginx (reverse proxy) ─────────────────────────────────
+  nginx:
+    image: nginx:alpine
+    container_name: nginx-diia
+    restart: unless-stopped
+    ports:
+      - "5770:80"
+    volumes:
+      - ./frontend/default.conf:/etc/nginx/conf.d/default.conf:ro
+      # Nginx sirve los resultados de reconstrucción directamente
+      - ${MRI_RESULTS_ROOT:-./resultados}/reconstruccion_radial/resultados:/results:ro
+      # Nginx sirve las secuencias generadas directamente (.seq / .npz)
+      - ${MRI_RESULTS_ROOT:-./resultados}/secuencias:/secuencias:ro
+      # Nginx sirve los mapas T2 directamente (.npy / .png / .xlsx / .txt)
+      - ${MRI_RESULTS_ROOT:-./resultados}/mapas_t2_analysis:/mapas_t2_analysis:ro
+      # Nginx sirve las segmentaciones óseas directamente (.npy / .png / .xlsx)
+      - ${MRI_RESULTS_ROOT:-./resultados}/segmentacion_analysis:/segmentacion_analysis:ro
+      # Nginx sirve el raw data extraído directamente (.npy / metadata.json)
+      - ${MRI_RESULTS_ROOT:-./resultados}/reconstruccion_radial/rawdata_extraido:/extracted:ro
+      # Nginx sirve los resultados de KomaMRI directamente (.png / .mat / metadata.json)
+      - ${MRI_RESULTS_ROOT:-./resultados}/koma:/results-koma:ro
+    depends_on:
+      - frontend
+      - backend-server
+      - reconstruction-api
+      - rawdata-api
+      - sequence-api
+      - tricomponent-api
+      - mapas-t2-api
+      - segmentacion-api
+      - llm-api
+      - remote-sync-api
+      - koma-api
+      - mongo-express-diia
+    networks:
+      - mri-net
+
+volumes:
+  reco_julia_cache:
+    name: diia-reco-julia-cache
+  mongo_data:
+
+networks:
+  mri-net:
+    driver: bridge

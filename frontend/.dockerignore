@@ -1,0 +1,23 @@
+# Evita que el node_modules del host pise el que instala el stage `deps`
+# del Dockerfile. Sin esto, `COPY . .` copia node_modules/ de Windows (con
+# binarios nativos de win32-x64) encima del node_modules de Alpine, y sharp
+# crashea en build con "Cannot read properties of undefined (reading 'output')"
+# porque sus binarios @img/sharp-* no cargan en linuxmusl.
+#
+# El Dockerfile reinstala las dependencias en `node:24-alpine`; el node_modules
+# local del host nunca debe entrar a la imagen.
+node_modules
+
+# Artefactos de build locales que tampoco deben entrar.
+.next
+out
+
+# Logs y caché.
+npm-debug.log*
+.npm
+.eslintcache
+
+# Variables de entorno del host (se bakean vía ARGs del Dockerfile).
+.env*.local
+
+.firebase

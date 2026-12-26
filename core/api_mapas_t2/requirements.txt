@@ -1,0 +1,41 @@
+# API Mapas T2 (hueso cortical + hmrGC) — dependencias Python
+# Python 3.11
+
+# ── Web framework ──────────────────────────────────────────────────────────────
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+python-multipart==0.0.18
+
+# ── HTTP client (Parse Server REST) ───────────────────────────────────────────
+httpx==0.28.1
+
+# ── Validacion y schemas ───────────────────────────────────────────────────────
+pydantic==2.10.4
+
+# ── Imagen y vision computacional ─────────────────────────────────────────────
+opencv-python-headless==4.10.0.84
+numpy==1.26.4
+Pillow==10.4.0
+
+# ── DICOM ─────────────────────────────────────────────────────────────────────
+pydicom==2.4.4
+
+# ── Analisis cientifico ────────────────────────────────────────────────────────
+scipy==1.13.1
+pandas==2.2.3
+openpyxl==3.1.5
+shapely==2.0.6
+
+# ── Graficos (modo headless) ───────────────────────────────────────────────────
+matplotlib==3.9.4
+
+# ── Paralelismo pixel-wise (Etapas 5, 7) ───────────────────────────────────────
+joblib==1.4.2
+
+# ── Zona horaria ──────────────────────────────────────────────────────────────
+pytz==2024.2
+
+# ── hmrGC (Etapa 6 — separación agua/grasa con graph cuts) ─────────────────────
+numba==0.59.1
+PyMaxflow==1.3.0
+git+https://github.com/BMRRgroup/fieldmapping-hmrGC@main

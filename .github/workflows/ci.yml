@@ -1,0 +1,131 @@
+# CI del stack MRI-US
+# ===================
+# Corre la suite del tricomponente, los runners de grosor cortical de
+# segmentación y el typecheck/tests del frontend en cada push a las ramas de
+# trabajo. El deploy sigue siendo LOCAL (coordinador docker): este workflow no
+# despliega nada — la decisión fue CI sí, CD no
+# (ver docs/runbooks/ci-github-actions.md).
+#
+# mapas-t2 va como job INFORMATIVO (continue-on-error): su corrida conjunta
+# arrastra una polución de fixtures preexistente (37 failed, documentada el
+# 17-10 en el vault) que no es bloqueante de merge. Cuando se arregle el
+# scoping, se le quita la bandera y pasa a bloqueante como los demás.
+
+name: CI
+
+on:
+  push:
+    branches: [test, preprod, main]
+  pull_request:
+    branches: [test, preprod, main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-tricomponente:
+    name: Backend · tricomponent (pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: core/api_modelo_tricomponente
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: core/api_modelo_tricomponente/requirements.txt
+
+      # La suite es self-contained (TestClient + mocks de Parse): no necesita
+      # Docker ni servicios. ~4 min en runner 2-core.
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt pytest
+
+      - name: Suite tricomponente (bloqueante)
+        run: python -m pytest tests-code/modulo_tricomponente -q
+
+  frontend:
+    name: Frontend · tsc + vitest
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          # Sin cache: package-lock.json está fuera de git (decisión del
+          # repo), así que no hay archivo de lock para clavar el cache.
+          # npm install tarda ~1.5 min — aceptable.
+
+      # --legacy-peer-deps: mismo criterio que el Dockerfile (parse@5 no
+      # declara soporte para node moderno). npm ci sería mejor, pero exige
+      # lockfile trackeado.
+      - name: Instalar dependencias
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+
+      - name: TypeScript (bloqueante)
+        run: npx tsc --noEmit
+
+      - name: Vitest (bloqueante)
+        run: npx vitest run
+
+  backend-mapas-t2:
+    name: Backend · mapas-t2 (informativo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: true # suite conjunta rota (polución fixtures, 17-10)
+    defaults:
+      run:
+        working-directory: core/api_mapas_t2
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: core/api_mapas_t2/requirements.txt
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt pytest
+
+      - name: Suite mapas-t2 (no bloqueante)
+        run: python -m pytest tests-code/modulo_mapa_t2 -q
+
+  backend-segmentacion:
+    name: Backend · segmentación (grosor cortical)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: core/api_segmentacion
+    steps:
+      - uses: actions/checkout@v4
+
+      # Mismo intérprete y mismos pins que la imagen (python:3.11-slim +
+      # requirements.txt): lo que pasa acá es lo que corre en el contenedor.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: core/api_segmentacion/requirements.txt
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      # Los dos runners son self-contained (bandas sintéticas + los vectores
+      # de MATLAB embebidos) y corren directos, sin pytest; cada uno agrega la
+      # raíz del servicio a sys.path. La prueba dorada con el DICOM real queda
+      # en SKIP: los .dcm no están en el repo.
+      - name: Grosor perpendicular + tramo (bloqueante)
+        run: |
+          python tests-code/test_thickness_perpendicular.py
+          python tests-code/test_thickness_tramo.py

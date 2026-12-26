@@ -1,0 +1,31 @@
+# API Modelo Tricomponente T2* — dependencias Python
+# Python 3.11
+
+# ── Web framework ──────────────────────────────────────────────────────────────
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+python-multipart==0.0.18   # necesario para UploadFile / Form en FastAPI
+
+# ── HTTP client (Parse Server REST) ───────────────────────────────────────────
+httpx==0.28.1
+
+# ── Validacion y schemas ───────────────────────────────────────────────────────
+pydantic==2.10.4
+
+# ── Imagen y vision computacional ─────────────────────────────────────────────
+opencv-python-headless==4.10.0.84
+numpy==1.26.4
+
+# ── DICOM ─────────────────────────────────────────────────────────────────────
+pydicom==2.4.4
+
+# ── Analisis cientifico ────────────────────────────────────────────────────────
+scipy==1.13.1
+pandas==2.2.3
+openpyxl==3.1.5          # pandas Excel .xlsx
+
+# ── Graficos (modo headless) ───────────────────────────────────────────────────
+matplotlib==3.9.4
+
+# ── Zona horaria ──────────────────────────────────────────────────────────────
+pytz==2024.2

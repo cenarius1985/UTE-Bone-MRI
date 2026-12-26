@@ -1,0 +1,20 @@
+# Ignore files larger than 40MB
+*.[!.][!.][!.] filter=lfs diff=lfs merge=lfs -text size>40M
+*.mat
+*.csv
+*.seq
+*.dat
+*.png
+*.npy
+*.dcm
+*.dat
+*.jpg
+*xlsx
+*.pdf
+*.json
+*.npz
+*.npy
+*.ini
+__pycache__/
+radial-reconstruction/src/__pycache__/
+*.txt

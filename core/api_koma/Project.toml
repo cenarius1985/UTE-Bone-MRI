@@ -1,0 +1,28 @@
+# Entorno de proyecto (NO es un paquete: sin name/uuid a propósito, para que
+# Pkg.precompile() solo compile las dependencias y no intente compilar el
+# código de la API antes de que su src/ se copie en el Dockerfile).
+
+[deps]
+CUDA = "052768ef-5323-5732-b1bb-66c8b64840ba"
+Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
+Genie = "c43c736e-a2d1-11e8-161f-af95117fbd1e"
+HDF5 = "f67ccb44-e63f-5c2f-98bd-6dc0ccc4ba2f"
+HTTP = "cd3eb016-35fb-5094-929b-558a96fad6f3"
+JSON3 = "0f8b85d8-7281-11e9-16c2-39a750bddbf1"
+KomaMRI = "6a340f8b-2cdf-4c04-99be-4953d9b66d0a"
+MAT = "23992714-dd62-5051-b70f-ba57cb901cac"
+MRIReco = "bdf86e05-2d2b-5731-a332-f3fe1f9e047f"
+PNGFiles = "f57f5aa1-a3ce-4bc8-8ab9-96f992907883"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+
+[compat]
+CUDA = "5, 6"
+Genie = "5"
+HDF5 = "0.17"
+HTTP = "1"
+JSON3 = "1"
+KomaMRI = "0.15"
+MAT = "0.10, 0.11, 0.12"
+MRIReco = "0.9"
+PNGFiles = "0.3, 0.4"
+julia = "1.9"

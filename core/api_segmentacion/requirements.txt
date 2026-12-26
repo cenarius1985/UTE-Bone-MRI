@@ -1,0 +1,24 @@
+# Base — copiado del requirements.txt de api_mapas_t2 (independencia de core)
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+python-multipart==0.0.18
+httpx==0.28.1
+pydantic==2.10.4
+opencv-python-headless==4.10.0.84
+numpy==1.26.4
+scipy==1.13.1
+pandas==2.2.3
+openpyxl==3.1.5
+matplotlib==3.9.4
+pytz==2024.2
+Pillow==10.4.0
+
+# ── NUEVAS para segmentación metaheurística ──────────────────────
+# scikit-image: limpieza de regiones (skimage.morphology / measure) usado en src/utils.py
+scikit-image==0.24.0
+
+# ── NUEVA para la fuente DICOM (T1 3D + localizer 2D) ─────────────
+# pydicom: lectura de .dcm cargados en registro-paciente. El decode de pixel_array
+# para DICOM sin comprimir usa numpy (ya presente). Si aparecieran .dcm con transfer
+# syntax comprimida, añadir pylibjpeg / pylibjpeg-libjpeg.
+pydicom==2.4.4

@@ -1,0 +1,446 @@
+'use client';
+
+/**
+ * PerpendicularMeasurePanel
+ * =========================
+ * Tercer modo del paso 5 — grosor cortical por perfiles PERPENDICULARES al
+ * borde (test.m), medido sobre la imagen original. ADITIVO: no toca la cruz
+ * (Punto) ni el Tramo.
+ *
+ * Flujo, todo a la vista:
+ *   1. Rectángulo de trabajo → llega la ayuda del umbral: histograma del
+ *      rectángulo y, en rojo sobre la imagen, los píxeles por debajo.
+ *   2. Punto de partida junto al borde → la VISTA PREVIA se recalcula sola al
+ *      cambiar cualquier entrada (poco después de la última) y jamás se guarda
+ *      sola.
+ *   3. Líneas amarillas (opcional) → recortan el tramo medido.
+ *   4. «Guardar medición» → sólo se habilita cuando la vista previa que se ve
+ *      corresponde EXACTAMENTE a lo que hay en pantalla.
+ *
+ * Al entrar se trae la última medición guardada de esta máscara, con sus
+ * entradas, para seguir desde ahí. Los parámetros se recuerdan en el
+ * navegador entre sesiones.
+ */
+
+import { GeometryContext, useGeometry } from 'components/admin/segmentacion/useGeometry';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { MdCheckCircle, MdDownload, MdError, MdOpenInNew, MdSave } from 'react-icons/md';
+import PerpendicularParamsPanel, { type ModoSpacing } from 'components/admin/segmentacion/PerpendicularParamsPanel';
+import { PerpendicularDetalle, PerpendicularTarjeta } from 'components/admin/segmentacion/PerpendicularResultado';
+import ThicknessPerpCanvas, { type HerramientaPerp } from 'components/admin/segmentacion/ThicknessPerpCanvas';
+import {
+  PERP_PARAMS_DEFAULT, cargarParams, clavePedido, espaciadoInicial, espaciadoTexto, espaciadoValido,
+  fmtMm, fovEntreMatriz, limitesRequest, paramsValidos, parseNumero, sanitizarParams,
+} from 'components/admin/segmentacion/perpendicularData';
+import { SegmentacionService } from 'services/segmentacion.service';
+import type {
+  Center, PerpendicularParams, PerpendicularRequest, PerpendicularResponse,
+  PerpendicularThresholdPreview, Roi,
+} from 'types/segmentacion.types';
+
+/** Clave del navegador donde se recuerdan los parámetros entre sesiones. */
+const CLAVE_PARAMS = 'segmentacion.perpendicular.params';
+/** Pausa desde la última entrada hasta el cálculo: arrastrar un límite o un
+ *  control deslizante no dispara un pedido por cada píxel. */
+const RETARDO_MS = 250;
+const RETARDO_UMBRAL_MS = 100;
+
+/** Lo que define una medición (la máscara y los id van aparte). */
+type Entradas = Omit<PerpendicularRequest, 'mask_id' | 'analysis_id' | 'sujeto_id' | 'detail_index'>;
+
+const ENLACE = 'inline-flex items-center gap-1 rounded border border-gray-300 px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-navy-600 dark:text-gray-300';
+const ENLACE_EXCEL = 'inline-flex items-center gap-1 rounded border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
+
+function EnlacesGuardada({ g }: { g: PerpendicularResponse }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <a href={SegmentacionService.exportExcelUrl(g.thk_id)} target="_blank" rel="noopener noreferrer" className={ENLACE_EXCEL}>
+        <MdDownload className="h-3.5 w-3.5" /> Excel
+      </a>
+      {g.figure_url && (
+        <a href={`${g.figure_url}?t=${g.thk_id}`} target="_blank" rel="noopener noreferrer" className={ENLACE}>
+          <MdDownload className="h-3.5 w-3.5" /> Figura (PNG)
+        </a>
+      )}
+      {g.overlay_url && (
+        <a href={`${g.overlay_url}?t=${g.thk_id}`} target="_blank" rel="noopener noreferrer" className={ENLACE}>
+          <MdDownload className="h-3.5 w-3.5" /> Overlay (PNG)
+        </a>
+      )}
+      <Link href={`/admin/segmentacion/grosor/${g.thk_id}`} className={ENLACE}>
+        <MdOpenInNew className="h-3.5 w-3.5" /> Ver detalle
+      </Link>
+    </div>
+  );
+}
+
+interface Props {
+  scope?: GeometryContext;
+  imageUrl: string;
+  imageWidth: number;
+  imageHeight: number;
+  /** Máscara confirmada: es la que lleva la imagen original y su tamaño de píxel. */
+  maskId: string;
+  /** [fila, columna] mm/px del .dcm guardado en la máscara; null si la imagen no lo trae (UTE). */
+  headerSpacing: [number, number] | null;
+  /** FOV y N actuales de la página: alimentan la ayuda FOV ÷ matriz. */
+  fovMm: string;
+  nx: string;
+  onFovMm: (v: string) => void;
+  onNx: (v: string) => void;
+  analysisId: string | null;
+  sujetoId: string | null;
+  onMedidaGuardada: () => void;
+  /** Panel de área (común a los tres modos): va arriba de los parámetros. */
+  children?: React.ReactNode;
+}
+
+export default function PerpendicularMeasurePanel({
+  scope,
+  imageUrl, imageWidth, imageHeight, maskId, headerSpacing,
+  fovMm, nx, onFovMm, onNx, analysisId, sujetoId, onMedidaGuardada, children,
+}: Props) {
+  const [herramienta, setHerramienta] = useState<HerramientaPerp>('rect');
+  const [roi, setRoi] = useState<Roi | null>(null);
+  const [seed, setSeed] = useState<Center | null>(null);
+  const [limitA, setLimitA] = useState<number | null>(null);
+  const [limitB, setLimitB] = useState<number | null>(null);
+  const [params, setParams] = useState<PerpendicularParams>({ ...PERP_PARAMS_DEFAULT });
+  const [spacingModo, setSpacingModo] = useState<ModoSpacing>(headerSpacing ? 'header' : 'manual');
+  const [spacingFila, setSpacingFila] = useState(() => espaciadoInicial(headerSpacing, fovMm, parseNumero(nx) ?? 0, 0));
+  const [spacingColumna, setSpacingColumna] = useState(() => espaciadoInicial(headerSpacing, fovMm, parseNumero(nx) ?? 0, 1));
+  const [verMascara, setVerMascara] = useState(true);
+  const [thrAid, setThrAid] = useState<PerpendicularThresholdPreview | null>(null);
+  const [preview, setPreview] = useState<PerpendicularResponse | null>(null);
+  /** Clave de las entradas con que se calculó la vista previa que se ve. */
+  const [clavePreview, setClavePreview] = useState<string | null>(null);
+  const [guardada, setGuardada] = useState<PerpendicularResponse | null>(null);
+  /** Algo cambió desde que se cargó o se guardó la última medición. */
+  const [sucia, setSucia] = useState(false);
+  const [calculando, setCalculando] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [perfilElegido, setPerfilElegido] = useState<number | null>(null);
+  /** Número de serie del último pedido de vista previa: una respuesta que
+   *  llega tarde (o de otra elección de perfil) se descarta. */
+  const serieRef = useRef(0);
+  const [paramsListos, setParamsListos] = useState(false);
+
+  // Parámetros recordados en el navegador: se leen después de montar (no
+  // pueden chocar con el HTML que viene del servidor) y se guardan al cambiar.
+  useEffect(() => {
+    let raw: string | null = null;
+    try { raw = window.localStorage.getItem(CLAVE_PARAMS); } catch { /* sin almacenamiento: defaults */ }
+    setParams(cargarParams(raw));
+    setParamsListos(true);
+  }, []);
+  useEffect(() => {
+    if (!paramsListos) return;
+    try { window.localStorage.setItem(CLAVE_PARAMS, JSON.stringify(params)); } catch { /* best-effort */ }
+  }, [params, paramsListos]);
+
+  // Al entrar (o al cambiar la máscara) se trae la última medición guardada de
+  // esta máscara, con sus entradas, para seguir desde ahí.
+  useEffect(() => {
+    setRoi(null); setSeed(null); setLimitA(null); setLimitB(null);
+    setThrAid(null); setPreview(null); setClavePreview(null); setError(null);
+    setGuardada(null); setSucia(false); setCalculando(false); setPerfilElegido(null);
+    setHerramienta('rect');
+    let vivo = true;
+    SegmentacionService.getLastPerpendicular(maskId)
+      .then((g) => {
+        if (!vivo) return;
+        setGuardada(g);
+        setRoi(g.roi);
+        setSeed(g.seed);
+        // límites explícitos sólo si la medición recortó el tramo rastreado
+        const recorta = g.limit_a > g.traced_from || g.limit_b < g.traced_to;
+        setLimitA(recorta ? g.limit_a : null);
+        setLimitB(recorta ? g.limit_b : null);
+        setParams(sanitizarParams(g.params));
+        if (g.pixel_spacing_source === 'manual') {
+          setSpacingModo('manual');
+          setSpacingFila(espaciadoTexto(g.pixel_spacing_mm[0]));
+          setSpacingColumna(espaciadoTexto(g.pixel_spacing_mm[1]));
+        }
+      })
+      .catch(() => { /* 404: no hay ninguna medición guardada para esta máscara */ });
+    return () => { vivo = false; };
+  }, [maskId]);
+
+  // El tamaño de píxel se memoiza con primitivos: si no, «espaciado» sería un
+  // arreglo nuevo en cada render y arrastraría a `entradas` con él.
+  const headerEspaciado = useMemo<[number, number] | null>(
+    () => (headerSpacing ? [headerSpacing[0], headerSpacing[1]] : null),
+    [headerSpacing?.[0], headerSpacing?.[1]],
+  );
+  const espaciadoManual = useMemo<[number, number] | null>(
+    () => espaciadoValido(spacingFila, spacingColumna), [spacingFila, spacingColumna],
+  );
+  const espaciado = spacingModo === 'manual' ? espaciadoManual : headerEspaciado;
+  const paramsOk = paramsValidos(params);
+
+  const entradas = useMemo<Entradas | null>(() => {
+    if (!roi || !seed || !espaciado) return null;
+    return {
+      roi,
+      seed,
+      ...limitesRequest(limitA, limitB),
+      // en modo header no se manda nada: el backend usa el del .dcm
+      pixel_spacing_mm: spacingModo === 'manual' ? espaciado : null,
+      params,
+    };
+  }, [roi, seed, limitA, limitB, espaciado, spacingModo, params]);
+  /** Identidad de lo que hay en pantalla; null si falta algo o hay un parámetro fuera de límites. */
+  const claveActual = entradas && paramsOk ? clavePedido(entradas) : null;
+  // Lo que se pide se lee por ref; lo que decide SI se pide es `claveActual` (un
+  // texto), nunca la identidad de los objetos.
+  const entradasRef = useRef<Entradas | null>(null);
+  useEffect(() => { entradasRef.current = entradas; }, [entradas]);
+
+  // Ayuda del umbral para el rectángulo dibujado (no mide nada).
+  useEffect(() => {
+    if (!roi) return;
+    let vivo = true;
+    const t = window.setTimeout(() => {
+      SegmentacionService.perpendicularThresholdPreview({ mask_id: maskId, roi, thr: params.thr })
+        .then((a) => { if (vivo) setThrAid(a); })
+        .catch(() => { if (vivo) setThrAid(null); });
+    }, RETARDO_UMBRAL_MS);
+    return () => { vivo = false; window.clearTimeout(t); };
+  }, [maskId, roi, params.thr]);
+
+  // Vista previa: se recalcula al cambiar cualquier entrada. Con la última
+  // medición recién cargada o guardada no se pide: se muestra esa, que ya
+  // trae las intensidades de todos sus perfiles.
+  useEffect(() => {
+    if (claveActual === null) {
+      setPreview(null); setClavePreview(null); setCalculando(false); setError(null);
+      return;
+    }
+    if (!sucia && guardada) { setCalculando(false); return; }
+    const t = window.setTimeout(() => {
+      const e = entradasRef.current;
+      if (!e) return;
+      const mia = ++serieRef.current;
+      setCalculando(true);
+      SegmentacionService.previewPerpendicular({
+        ...e, mask_id: maskId, analysis_id: analysisId, sujeto_id: sujetoId,
+        detail_index: perfilElegido,
+      })
+        .then((r) => {
+          if (mia !== serieRef.current) return;
+          setPreview(r); setClavePreview(claveActual); setError(null); setCalculando(false);
+        })
+        .catch((e2) => {
+          if (mia !== serieRef.current) return;
+          setPreview(null); setClavePreview(null); setCalculando(false);
+          setError(e2 instanceof Error ? e2.message : String(e2));
+        });
+    }, RETARDO_MS);
+    return () => { window.clearTimeout(t); serieRef.current += 1; };
+  }, [maskId, claveActual, perfilElegido, sucia, guardada, analysisId, sujetoId]);
+
+  // ── Entradas del lienzo: cada cambio marca que lo guardado ya no corresponde ──
+  const onRoi = (r: Roi | null) => {
+    if (!r) return;                       // demasiado pequeño: no cambia nada
+    setSucia(true);
+    setRoi(r); setSeed(null); setLimitA(null); setLimitB(null);
+    setThrAid(null); setPerfilElegido(null);
+    setHerramienta('seed');
+  };
+  const library = useGeometry(scope, 'RECTANGULO', {
+    points: roi ? [[roi.x0,roi.y0],[roi.x1,roi.y1]] : [],
+  }, v => {
+    if (v.points.length) {
+      const [[x0,y0],[x1,y1]] = v.points;
+      onRoi({x0,y0,x1,y1});
+    } else {
+      setRoi(null); setSeed(null); setLimitA(null); setLimitB(null);
+      setSucia(true); setHerramienta('rect');
+    }
+  }, false); // La medición anterior de esta máscara tiene prioridad sobre la biblioteca.
+  const onSeed = (s: Center) => {
+    setSucia(true);
+    setSeed(s); setLimitA(null); setLimitB(null); setPerfilElegido(null);
+  };
+  const onLimits = (a: number | null, b: number | null) => {
+    setSucia(true); setLimitA(a); setLimitB(b);
+  };
+  const onSpacingModo = (m: ModoSpacing) => { setSucia(true); setSpacingModo(m); };
+  const onSpacingFila = (v: string) => { setSucia(true); setSpacingFila(v); };
+  const onSpacingColumna = (v: string) => { setSucia(true); setSpacingColumna(v); };
+  const onParams = (p: PerpendicularParams) => { setSucia(true); setParams(p); };
+  const aplicarFov = () => {
+    const e = fovEntreMatriz(fovMm, parseNumero(nx) ?? 0, parseNumero(nx) ?? 0);
+    if (!e) return;
+    setSucia(true);
+    setSpacingFila(espaciadoTexto(e.fila));
+    setSpacingColumna(espaciadoTexto(e.columna));
+  };
+
+  // ── Lo que se ve ──
+  const esGuardada = !sucia && guardada !== null;
+  const vista = preview ?? (esGuardada ? guardada : null);
+  const recalculando = !!preview && claveActual !== null && clavePreview !== claveActual;
+  const puedeGuardar = !!preview && !!claveActual && clavePreview === claveActual && !calculando && !guardando;
+
+  const guardar = async () => {
+    if (!entradas || !puedeGuardar) return;
+    if (!(await library.save())) return;
+    setGuardando(true); setError(null);
+    try {
+      const g = await SegmentacionService.measurePerpendicular({
+        ...entradas, mask_id: maskId, analysis_id: analysisId, sujeto_id: sujetoId,
+      });
+      setGuardada(g); setPreview(null); setClavePreview(null); setSucia(false);
+      onMedidaGuardada();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  /** Qué falta para poder calcular, en orden de uso. */
+  const falta = !roi
+    ? '1. Dibuja el rectángulo de trabajo con la herramienta «Rectángulo»: debe abarcar el tramo de borde cortical a medir y parte del lado claro.'
+    : !seed
+      ? '2. Coloca el punto de partida: un punto claro pegado al borde cortical. El borde se rastrea en ambos sentidos y la vista previa se calcula sola.'
+      : !espaciado
+        ? (headerSpacing
+          ? '3. Ingresa los dos valores del tamaño de píxel (mayores que cero), o vuelve al valor del header.'
+          : '3. Ingresa el tamaño de píxel (mm/px): esta imagen no lo trae en el header (en las UTE, FOV ÷ matriz).')
+        : !paramsOk
+          ? 'Hay un parámetro fuera de sus límites o un rango de grosor inválido: corrígelo en los campos marcados.'
+          : 'Calculando la vista previa…';
+
+  return (
+    <div className="space-y-4">
+      <p className="text-xs text-gray-500">
+        Mide sobre la imagen original, sin usar la máscara: perfiles perpendiculares al borde cortical,
+        con el grosor entre los dos cruces del umbral.
+      </p>
+
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        {/* Izquierda: lienzo + resultado (se queda a la vista mientras se ajustan
+            los parámetros). Tope en alto de la ventana: si no entran (pantalla
+            baja o zoom alto), la columna corre por dentro y nada queda tapado.
+            Top = debajo del encabezado fijo de admin (16 px + 90 px de alto). */}
+        <div className="space-y-3 xl:sticky xl:top-28 xl:max-h-[calc(100vh-8rem)] xl:self-start xl:overflow-y-auto">
+          {library.controls}
+          <ThicknessPerpCanvas roiId={library.selected}
+            imageUrl={imageUrl} imageWidth={imageWidth} imageHeight={imageHeight}
+            herramienta={herramienta} onHerramienta={setHerramienta}
+            roi={roi} seed={seed} resultado={vista}
+            limitA={limitA} limitB={limitB} thrMask={thrAid} verMascara={verMascara}
+            onRoi={onRoi} onSeed={onSeed} onSemillaSuelta={() => setHerramienta('limits')} onLimits={onLimits}
+          />
+          <label className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
+            <input type="checkbox" checked={verMascara} onChange={(e) => setVerMascara(e.target.checked)} />
+            Ver en rojo los píxeles bajo el umbral
+          </label>
+
+          <div className="rounded-md border border-gray-200 p-3 dark:border-navy-600">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-navy-700 dark:text-white">Resultado</span>
+              {vista === preview && preview && (
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400">
+                  Vista previa · no guardada{recalculando || calculando ? ' · recalculando…' : ''}
+                </span>
+              )}
+              {esGuardada && guardada && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-green-700 dark:text-green-400">
+                  <MdCheckCircle className="h-3.5 w-3.5" /> Guardada
+                </span>
+              )}
+            </div>
+
+            {vista ? (
+              <>
+                <PerpendicularTarjeta resultado={vista} />
+
+                {vista === preview && preview && (
+                  <div className="mt-3">
+                    {preview.headline.value_mm == null ? (
+                      <p className="text-xs text-amber-700 dark:text-amber-400">
+                        Ningún perfil del tramo tiene un grosor válido: no hay nada que guardar. Revisa el
+                        umbral, el rango válido, el punto de partida o el rectángulo.
+                      </p>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={guardar}
+                        disabled={!puedeGuardar}
+                        title="Guarda la medición con las entradas que hay en pantalla y genera overlay, figura y Excel"
+                        className="inline-flex items-center gap-1.5 rounded-md bg-brand-500 px-3 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <MdSave className="h-4 w-4" /> {guardando ? 'Guardando…' : 'Guardar medición'}
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {esGuardada && guardada && (
+                  <div className="mt-3 space-y-1.5">
+                    <EnlacesGuardada g={guardada} />
+                    <p className="font-mono text-[10px] text-gray-400">{guardada.thk_id}</p>
+                  </div>
+                )}
+
+                {guardada && vista !== guardada && (
+                  <div className="mt-3 border-t border-gray-100 pt-2 text-xs text-gray-500 dark:border-navy-700">
+                    Última guardada en esta máscara: <b>{fmtMm(guardada.headline.value_mm)} mm</b>{' '}
+                    (<Link href={`/admin/segmentacion/grosor/${guardada.thk_id}`} className="hover:text-brand-600 hover:underline">ver detalle</Link>)
+                  </div>
+                )}
+              </>
+            ) : error ? (
+              <div className="flex items-start gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+                <MdError className="mt-0.5" /> {error}
+              </div>
+            ) : (
+              <p className="text-xs leading-relaxed text-gray-500">{falta}</p>
+            )}
+          </div>
+        </div>
+
+        {/* Derecha: área (común a los tres modos) + parámetros */}
+        <div className="space-y-3">
+          {children}
+          <div className="rounded-md border border-gray-200 p-3 dark:border-navy-600">
+            <div className="mb-2 text-sm font-semibold text-navy-700 dark:text-white">Parámetros del método</div>
+            <PerpendicularParamsPanel
+              params={params} onParams={onParams}
+              headerSpacing={headerSpacing}
+              spacingModo={spacingModo} onSpacingModo={onSpacingModo}
+              spacingFila={spacingFila} spacingColumna={spacingColumna}
+              onSpacingFila={onSpacingFila} onSpacingColumna={onSpacingColumna}
+              fovMm={fovMm} nx={nx} onFovMm={onFovMm} onNx={onNx} onAplicarFov={aplicarFov}
+              thrAid={thrAid}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Debajo, a todo el ancho: estadísticas, comparable con test.m y gráficos */}
+      {vista && (
+        <div className="space-y-3">
+          {/* la figura guardada se muestra apenas existe (no hay que abrirla) */}
+          {esGuardada && guardada?.figure_url && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={`${guardada.figure_url}?t=${guardada.thk_id}`}
+              alt="Figura del grosor cortical: imagen con los perfiles, gráfico de grosores y perfil de ejemplo"
+              className="w-full rounded-md border border-gray-200 dark:border-navy-600"
+            />
+          )}
+          <PerpendicularDetalle
+            resultado={vista} perfilElegido={perfilElegido} onElegirPerfil={setPerfilElegido}
+          />
+        </div>
+      )}
+    </div>
+  );
+}

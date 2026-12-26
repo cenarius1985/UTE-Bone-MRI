@@ -1,0 +1,6 @@
+Manifest.toml
+README.md
+test/
+*.log
+.git
+.DS_Store

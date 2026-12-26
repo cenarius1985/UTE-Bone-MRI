@@ -1,0 +1,12 @@
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+pydantic>=2.0.0
+numpy>=1.24.0
+# CRITICO: NO subir a pypulseq>=1.5 — rompe deepcopy+amplitude en ejecutarSecuenciaRadial.py
+# (k-space deja de ser radial centro→borde). Version validada con sujetos reales.
+pypulseq==1.4.2.post1
+matplotlib>=3.7.0
+pytz>=2024.1
+
+# PRD 16 — lectura del ktraj.h5 que deja el motor Julia (koma-api)
+h5py>=3.8.0

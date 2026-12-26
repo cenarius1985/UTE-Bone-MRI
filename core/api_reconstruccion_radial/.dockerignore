@@ -1,0 +1,4 @@
+**/__pycache__
+**/.venv
+radial-reconstruction/data
+**/.pytest_cache

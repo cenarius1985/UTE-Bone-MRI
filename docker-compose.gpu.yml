@@ -1,0 +1,66 @@
+# Override GPU para koma-api — se fusiona con docker-compose.yml SOLO en hosts con
+# GPU NVIDIA. Uso:
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
+# coordinador.py lo añade automáticamente a COMPOSE_FILE cuando detecta la GPU.
+services:
+  # CUDA.jl necesita acceso al dispositivo NVIDIA.
+  mapas-t2-api:
+    environment:
+      ALIGN_BACKEND: ${ALIGN_BACKEND:-cuda}
+      JULIA_BACKEND: ${MAPAS_JULIA_BACKEND:-cuda}
+      JULIA_WORKERS: ${MAPAS_JULIA_WORKERS:-1}
+      JULIA_DEPOT_PATH: "/root/.julia:/cache:"
+    healthcheck:
+      start_period: 600s
+    volumes:
+      - reco_julia_cache:/cache:ro
+    deploy: &julia_gpu
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+  rawdata-api:
+    environment:
+      RAWDATA_BACKEND: ${RAWDATA_BACKEND:-cuda}
+      JULIA_DEPOT_PATH: "/root/.julia:/cache:"
+    volumes:
+      - reco_julia_cache:/cache:ro
+    deploy: *julia_gpu
+  tricomponent-api:
+    environment:
+      T2_BATCH_CUDA: ${T2_BATCH_CUDA:-1}
+      JULIA_CUDA_SOFT_MEMORY_LIMIT: "20%"
+      T2_TIMEOUT_SECONDS: ${T2_TIMEOUT_SECONDS:-600}
+      ALIGN_BACKEND: ${ALIGN_BACKEND:-cuda}
+      JULIA_DEPOT_PATH: "/root/.julia:/cache:"
+    volumes:
+      - reco_julia_cache:/cache:ro
+    deploy: *julia_gpu
+  segmentacion-api:
+    environment:
+      JULIA_BACKEND: ${SEG_JULIA_BACKEND:-cuda}
+      JULIA_WORKERS: ${SEG_JULIA_WORKERS:-1}
+      JULIA_DEPOT_PATH: "/root/.julia:/cache:"
+    healthcheck:
+      start_period: 600s
+    volumes:
+      - reco_julia_cache:/cache:ro
+    deploy: *julia_gpu
+  reconstruction-api:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+  koma-api:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

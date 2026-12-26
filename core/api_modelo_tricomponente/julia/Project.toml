@@ -1,0 +1,12 @@
+[deps]
+Bessels = "0e736298-9ec6-45e8-9647-e4fc86a2fe38"
+JSON3 = "0f8b85d8-7281-11e9-16c2-39a750bddbf1"
+LBFGSB = "5be7bae1-8223-5378-bac3-9e7378a2f6e6"
+SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
+
+[compat]
+Bessels = "0.2.8"
+julia = "1.11"
+JSON3 = "1"
+LBFGSB = "0.4"
+SpecialFunctions = "2"

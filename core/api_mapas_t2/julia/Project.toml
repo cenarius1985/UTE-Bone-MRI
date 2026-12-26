@@ -1,0 +1,10 @@
+[deps]
+JSON3 = "0f8b85d8-7281-11e9-16c2-39a750bddbf1"
+SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
+CUDA = "052768ef-5323-5732-b1bb-66c8b64840ba"
+StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
+Bessels = "0e736298-9ec6-45e8-9647-e4fc86a2fe38"
+
+[compat]
+Bessels = "=0.2.8"
+julia = "1.11"

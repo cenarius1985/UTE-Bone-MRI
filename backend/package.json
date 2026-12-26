@@ -1,0 +1,14 @@
+{
+    "name": "parse-server-example",
+    "version": "1.0.0",
+    "description": "Parse Server example for Docker",
+    "main": "index.js",
+    "scripts": {
+        "start": "node index.js"
+    },
+    "dependencies": {
+        "express": "^4.18.2",
+        "parse-server": "^6.2.0",
+        "mongodb": "^6.0.0"
+    }
+}
