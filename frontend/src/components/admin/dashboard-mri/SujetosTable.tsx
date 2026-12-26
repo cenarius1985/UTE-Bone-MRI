@@ -1,4 +1,5 @@
 'use client';
+import { useUiText } from 'components/Language';
 import Card from 'components/card';
 import { MdPeople, MdCake, MdMonitorWeight, MdMedication } from 'react-icons/md';
 
@@ -15,6 +16,7 @@ const SujetosTable = ({
   imcMedio,
   porcentajeFarmaco,
 }: SujetosTableProps) => {
+  const uiText = useUiText();
   const metrics = [
     {
       icon: <MdPeople className="h-5 w-5" />,
@@ -47,17 +49,17 @@ const SujetosTable = ({
       <div className="mb-4 flex items-center justify-between">
         <div>
           <h4 className="text-xl font-bold text-navy-700 dark:text-white">
-            Resumen de Sujetos
+            {uiText("Resumen de Sujetos")}
           </h4>
           <p className="mt-1 text-sm text-gray-500">
-            Datos demograficos generales del estudio
+            {uiText("Datos demograficos generales del estudio")}
           </p>
         </div>
         <a
           href="/admin/registro-pacientes"
           className="text-sm font-medium text-brand-500 hover:text-brand-600 dark:text-brand-400"
         >
-          Ver registro completo de pacientes &rarr;
+          {uiText("Ver registro completo de pacientes →")}
         </a>
       </div>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -71,9 +73,9 @@ const SujetosTable = ({
             </div>
             <p className="text-2xl font-bold text-navy-700 dark:text-white">
               {m.value}
-              <span className="text-sm font-normal text-gray-500">{m.unit}</span>
+              <span className="text-sm font-normal text-gray-500">{uiText(m.unit)}</span>
             </p>
-            <p className="mt-1 text-xs text-gray-500">{m.label}</p>
+            <p className="mt-1 text-xs text-gray-500">{uiText(m.label)}</p>
           </div>
         ))}
       </div>

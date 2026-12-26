@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 import { useRef, useState } from 'react';
 import { TricomponentService } from 'services/tricomponent.service';
 
@@ -163,6 +164,7 @@ const color=(i:number)=>'hsl('+((i*137.5+164)%360)+' 85% 56%)';
 export default function LineasRoiPanel({
   imageUrl,imageWidth,imageHeight,roisTejido,tipoTejido,refFilename,onConfirm,onCancelar,labels,sites,
 }:Props) {
+  const uiText = useUiText();
   const [start,setStart]=useState<Center|null>(null);
   const [end,setEnd]=useState<Center|null>(null);
   const [angle,setAngle]=useState(0);
@@ -206,39 +208,38 @@ export default function LineasRoiPanel({
       sitios_tejido:legacy?undefined:groups.map(g=>sites?.[g.roi!]??'')});
   }
   return <div className="space-y-4 text-sm">
-    <p>Marca los dos límites del tramo. Ajusta la rotación para orientar el barrido.
-      Cada zona conectada de una franja se ajusta por separado dentro de su ROI.</p>
+    <p>{uiText("Marca los dos límites del tramo. Ajusta la rotación para orientar el barrido. Cada zona conectada de una franja se ajusta por separado dentro de su ROI.")}</p>
     <div className="flex flex-wrap gap-5">
       <ThicknessBandCanvas imageUrl={imageUrl} imageWidth={imageWidth} imageHeight={imageHeight}
         start={start} end={end} rotationDeg={angle} displayWidth={440}
         bands={!legacy&&valid?n:undefined} onChange={(a,b)=>{reset();setStart(a);setEnd(b);}}/>
       <div className="flex max-w-xs flex-col gap-3">
-        <select aria-label="Método del tramo" className="rounded border p-2 dark:bg-navy-800" value={legacy?'lines':'bands'}
+        <select aria-label={uiText("Método del tramo")} className="rounded border p-2 dark:bg-navy-800" value={legacy?'lines':'bands'}
           onChange={e=>{reset();setLegacy(e.target.value==='lines');setCount(e.target.value==='lines'?'':'4');}}>
-          <option value="bands">Franjas continuas</option><option value="lines">Líneas históricas</option>
+          <option value="bands">{uiText("Franjas continuas")}</option><option value="lines">{uiText("Líneas históricas")}</option>
         </select>
-        {legacy&&<p className="text-amber-700">Muestreo parcial para reproducir análisis anteriores. Une las ROI y puede omitir píxeles.</p>}
-        <label>Rotación · {angle}°
+        {legacy&&<p className="text-amber-700">{uiText("Muestreo parcial para reproducir análisis anteriores. Une las ROI y puede omitir píxeles.")}</p>}
+        <label>{uiText("Rotación ·")} {angle}°
           <input className="block w-full" type="range" min={-90} max={90} value={angle} onChange={e=>{reset();setAngle(+e.target.value);}}/>
         </label>
-        <label>{legacy?'Líneas (vacío para automático)':'Número de franjas (1–200)'}
+        <label>{legacy?uiText("Líneas (vacío para automático)"):uiText("Número de franjas (1–200)")}
           <input type="number" className="block w-full rounded border p-2 dark:bg-navy-800" value={count} min={legacy?2:1} max={200}
             onChange={e=>{reset();setCount(e.target.value);}}/>
         </label>
-        {legacy&&<label>Líneas por grupo <input type="number" min={1} max={50} value={k}
+        {legacy&&<label>{uiText("Líneas por grupo")} <input type="number" min={1} max={50} value={k}
           onChange={e=>{reset();setK(Math.max(1,Math.min(50,Math.floor(+e.target.value))));}}/></label>}
         <button disabled={busy||!start||!end||(legacy?count!==''&&(!valid||n<2):!valid)}
           className="rounded bg-brand-500 p-2 text-white disabled:opacity-40" onClick={calculate}>
-          {busy?'Calculando…':'Ver píxeles del tramo'}</button>
-        <button onClick={onCancelar}>Volver a las ROI</button>
-        {error&&<p role="alert" className="text-red-600">{error}</p>}
+          {busy?uiText("Calculando…"):uiText("Ver píxeles del tramo")}</button>
+        <button onClick={onCancelar}>{uiText("Volver a las ROI")}</button>
+        {error&&<p role="alert" className="text-red-600">{uiText(error)}</p>}
       </div>
     </div>
     {preview&&<div className="space-y-3 rounded-xl border p-4">
-      <strong>{legacy?'Líneas':preview.total+' píxeles únicos · 100 % del tramo'} · {groups.length} análisis</strong>
-      {preview.avisos.map((msg,i)=><p key={i} className="text-amber-700">{msg}</p>)}
+      <strong>{legacy?uiText("Líneas"):preview.total+' píxeles únicos · 100 % del tramo'} · {groups.length} {uiText("análisis")}</strong>
+      {preview.avisos.map((msg,i)=><p key={i} className="text-amber-700">{uiText(msg)}</p>)}
       {crop&&<div className="flex flex-wrap gap-4">
-        <svg viewBox={crop.box} aria-label="Píxeles por franja y ROI" className="max-h-96 w-full max-w-md bg-black">
+        <svg viewBox={crop.box} aria-label={uiText("Píxeles por franja y ROI")} className="max-h-96 w-full max-w-md bg-black">
           <image href={crop.image} width={imageWidth} height={imageHeight} style={{imageRendering:'pixelated'}}/>
           {groups.map((g,i)=><path key={i} opacity=".67" fill={color(i)}
             d={g.pixels.map(([x,y])=>'M'+x+' '+y+'h1v1h-1z').join('')}><title>{g.etiqueta}</title></path>)}
@@ -246,9 +247,9 @@ export default function LineasRoiPanel({
         <ul className="max-h-96 overflow-auto">{groups.map((g,i)=><li key={i}>
           <span style={{color:color(i)}}>■</span> {g.etiqueta} · {g.n_px} px</li>)}</ul>
       </div>}
-      {!legacy&&groups.length>20&&<p>{Math.ceil(groups.length/20)} bloques consecutivos de hasta 20 análisis en un único historial.</p>}
+      {!legacy&&groups.length>20&&<p>{Math.ceil(groups.length/20)} {uiText("bloques consecutivos de hasta 20 análisis en un único historial.")}</p>}
       <button onClick={confirm} disabled={!groups.length||(legacy&&groups.length>MAX_SECCIONES)}
-        className="rounded bg-brand-500 px-4 py-2 text-white disabled:opacity-40">Lanzar {groups.length} análisis →</button>
+        className="rounded bg-brand-500 px-4 py-2 text-white disabled:opacity-40">{uiText("Lanzar")} {groups.length} {uiText("análisis →")}</button>
     </div>}
   </div>;
 }

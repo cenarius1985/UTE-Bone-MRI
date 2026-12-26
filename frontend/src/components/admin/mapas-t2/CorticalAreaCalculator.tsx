@@ -1,5 +1,6 @@
 'use client';
 
+import { currentRegion, useUiText } from 'components/Language';
 /**
  * CorticalAreaCalculator
  * ======================
@@ -36,7 +37,7 @@ interface Props {
 
 function fmt(v: number, digits: number): string {
   if (!Number.isFinite(v)) return '—';
-  return v.toLocaleString('es-CL', {
+  return v.toLocaleString(currentRegion(), {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
@@ -48,6 +49,7 @@ export default function CorticalAreaCalculator({
   defaultFovMm = 256,
   defaultPointsPerRay = 256,
 }: Props) {
+  const uiText = useUiText();
   // Se guardan como string para permitir el campo vacío mientras se edita.
   const [fovMm, setFovMm] = useState<string>(String(defaultFovMm));
   const [pointsPerRay, setPointsPerRay] = useState<string>(String(defaultPointsPerRay));
@@ -71,13 +73,13 @@ export default function CorticalAreaCalculator({
     <div className="mt-3 rounded-md border border-indigo-200 bg-indigo-50/60 p-3 dark:border-indigo-800 dark:bg-indigo-900/20">
       <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
         <MdStraighten className="h-4 w-4" />
-        Calculadora de área cortical (reactiva, no se guarda)
+        {uiText("Calculadora de área cortical (reactiva, no se guarda)")}
       </div>
 
       <p className="mb-2 text-[11px] text-gray-600 dark:text-gray-400">
-        Píxeles {pixelLabel}:{' '}
+        {uiText("Píxeles")} {pixelLabel}:{' '}
         <strong className="font-mono text-gray-800 dark:text-gray-200">
-          {nPixels.toLocaleString('es-CL')}
+          {nPixels.toLocaleString(currentRegion())}
         </strong>
       </p>
 
@@ -94,7 +96,7 @@ export default function CorticalAreaCalculator({
           />
         </label>
         <label className="flex flex-col gap-0.5 text-[11px] text-gray-600 dark:text-gray-300">
-          Puntos por rayo
+          {uiText("Puntos por rayo")}
           <input
             type="number"
             min={0}
@@ -109,21 +111,21 @@ export default function CorticalAreaCalculator({
       {result ? (
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
           <div className="rounded border border-gray-200 bg-white px-2 py-1.5 dark:border-navy-600 dark:bg-navy-800">
-            <p className="text-[10px] text-gray-500 dark:text-gray-400">Resolución</p>
+            <p className="text-[10px] text-gray-500 dark:text-gray-400">{uiText("Resolución")}</p>
             <p className="font-mono text-sm font-semibold text-gray-800 dark:text-gray-100">
               {fmt(result.pixelSpacing, 4)}
             </p>
             <p className="text-[9px] text-gray-400">mm/px</p>
           </div>
           <div className="rounded border border-indigo-300 bg-indigo-100 px-2 py-1.5 dark:border-indigo-700 dark:bg-indigo-900/40">
-            <p className="text-[10px] text-indigo-600 dark:text-indigo-300">Área</p>
+            <p className="text-[10px] text-indigo-600 dark:text-indigo-300">{uiText("Área")}</p>
             <p className="font-mono text-sm font-bold text-indigo-800 dark:text-indigo-200">
               {fmt(result.areaMm2, 2)}
             </p>
             <p className="text-[9px] text-indigo-500 dark:text-indigo-300/70">mm²</p>
           </div>
           <div className="rounded border border-gray-200 bg-white px-2 py-1.5 dark:border-navy-600 dark:bg-navy-800">
-            <p className="text-[10px] text-gray-500 dark:text-gray-400">Área</p>
+            <p className="text-[10px] text-gray-500 dark:text-gray-400">{uiText("Área")}</p>
             <p className="font-mono text-sm font-semibold text-gray-800 dark:text-gray-100">
               {fmt(result.areaCm2, 4)}
             </p>
@@ -132,7 +134,7 @@ export default function CorticalAreaCalculator({
         </div>
       ) : (
         <p className="mt-3 text-[11px] text-amber-600 dark:text-amber-400">
-          Introduce un FOV y unos puntos por rayo positivos para ver el área.
+          {uiText("Introduce un FOV y unos puntos por rayo positivos para ver el área.")}
         </p>
       )}
     </div>

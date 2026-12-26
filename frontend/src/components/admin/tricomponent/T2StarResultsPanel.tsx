@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 import { UnifiedPanel } from './UnifiedPanel';
 import { useMemo, useState } from 'react';
 import { MdCheckCircle, MdContentCopy, MdDownload } from 'react-icons/md';
@@ -58,6 +59,7 @@ function Row({
   highlight?: boolean;
   tope?: TopeInfo;
 }) {
+  const uiText = useUiText();
   return (
     <tr
       className={[
@@ -65,7 +67,7 @@ function Row({
       ].join(' ')}
     >
       <td className="py-1.5 px-3 text-sm text-gray-600 dark:text-gray-400 font-medium">
-        {label}
+        {uiText(label)}
       </td>
       <td className="py-1.5 px-3 text-sm text-right font-mono text-gray-800 dark:text-white">
         {tope ? (
@@ -77,7 +79,7 @@ function Row({
             <span className="ml-1.5 rounded bg-amber-100 px-1 py-0.5 text-[10px] font-bold
                              uppercase tracking-wide text-amber-800
                              dark:bg-amber-500/25 dark:text-amber-200">
-              en el {tope.lado === 'min' ? 'mínimo' : 'máximo'}
+              {uiText("en el")} {tope.lado === 'min' ? uiText("mínimo") : uiText("máximo")}
             </span>
           </span>
         ) : (
@@ -101,6 +103,7 @@ interface Props {
 // ── Componente ────────────────────────────────────────────────────────────────
 
 export default function T2StarResultsPanel({ results, plotData, previewRoiUrl, parseObjectId, analysisId }: Props) {
+  const uiText = useUiText();
   const isCortical = results.modelo_principal === '3-Comp-CS';
 
   // Topes indexados por parámetro, para marcar la fila donde vive el número.
@@ -191,11 +194,11 @@ export default function T2StarResultsPanel({ results, plotData, previewRoiUrl, p
       {parseObjectId ? (
         <div className="flex items-center gap-2 rounded-xl border border-green-300 bg-green-50 dark:bg-green-900/20 px-4 py-2 text-sm text-green-700 dark:text-green-300">
           <MdCheckCircle className="h-5 w-5 shrink-0" />
-          <span>Guardado en Parse Server · <span className="font-mono text-xs">{parseObjectId}</span></span>
+          <span>{uiText("Guardado en Parse Server ·")} <span className="font-mono text-xs">{parseObjectId}</span></span>
         </div>
       ) : (
         <div className="rounded-xl border border-gray-200 dark:border-navy-700 bg-gray-50 dark:bg-navy-800 px-4 py-2 text-sm text-gray-400">
-          Parse Server no configurado — resultados solo en memoria.
+          {uiText("Parse Server no configurado — resultados solo en memoria.")}
         </div>
       )}
 
@@ -204,7 +207,7 @@ export default function T2StarResultsPanel({ results, plotData, previewRoiUrl, p
         <T2StarPlotlyChart data={plotData} notaAncla={notaBmCongelado(results, plotData.metrics)} />
       ) : (
         <div className="flex h-48 items-center justify-center rounded-xl border border-dashed border-gray-200 text-sm text-gray-400">
-          Datos del gráfico no disponibles (análisis restaurado desde Parse sin plot_data).
+          {uiText("Datos del gráfico no disponibles (análisis restaurado desde Parse sin plot_data).")}
         </div>
       )}
 
@@ -214,9 +217,9 @@ export default function T2StarResultsPanel({ results, plotData, previewRoiUrl, p
         <div>
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <h3 className="font-semibold text-gray-700 dark:text-gray-200 text-sm uppercase tracking-wide">
-              Resumen · {results.modelo_principal}
+              {uiText("Resumen ·")} {results.modelo_principal}
               {results.estimador_tricomp === 'MAP' && results.sigma_ancla_us != null &&
-                ` · MAP (σ prior medular ${(results.sigma_ancla_us / 1000).toFixed(2)} ms)`}
+                uiText(" · MAP (σ prior medular {{0}} ms)", (results.sigma_ancla_us / 1000).toFixed(2))}
             </h3>
             {/*
               Modo del ajuste (chip): fijo / ROI médula / libre. Hasta ahora
@@ -233,9 +236,9 @@ export default function T2StarResultsPanel({ results, plotData, previewRoiUrl, p
                       ? 'bg-slate-200 text-slate-700 dark:bg-slate-600/40 dark:text-slate-200'
                       : 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300'
                 }`}
-                title="Modo del pool de médula (T2_bm) con el que corrió el ajuste"
+                title={uiText("Modo del pool de médula (T2_bm) con el que corrió el ajuste")}
               >
-                T2_bm: {results.origen_t2_bm === 'roi_medula' ? 'ROI médula' : results.origen_t2_bm}
+                T2_bm: {results.origen_t2_bm === 'roi_medula' ? uiText("ROI médula") : results.origen_t2_bm}
               </span>
             )}
           </div>
@@ -248,9 +251,7 @@ export default function T2StarResultsPanel({ results, plotData, previewRoiUrl, p
           */}
           {isCortical && results.modelo_recomendado && results.modelo_recomendado !== '3-Comp-CS' && (
             <p className="mb-2 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 px-3 py-1.5 text-xs text-amber-700 dark:text-amber-300">
-              ⚠ El AICc recomienda <b className="font-mono">{results.modelo_recomendado}</b> para
-              estos datos — la tabla de abajo muestra el tricomponente porque es el modelo
-              principal del protocolo. Ver «Comparación de modelos».
+              {uiText("⚠ El AICc recomienda")} <b className="font-mono">{results.modelo_recomendado}</b> {uiText("para estos datos — la tabla de abajo muestra el tricomponente porque es el modelo principal del protocolo. Ver «Comparación de modelos».")}
             </p>
           )}
 
@@ -268,19 +269,19 @@ export default function T2StarResultsPanel({ results, plotData, previewRoiUrl, p
                   type="button"
                   onClick={handleCopyMetricas}
                   className="flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1.5 text-xs text-gray-600 hover:border-brand-400 hover:text-brand-600 dark:border-navy-700 dark:text-gray-300 transition-colors"
-                  title="Copia T2* y fracciones de todos los modelos al portapapeles (TSV, para pegar en Excel)"
+                  title={uiText("Copia T2* y fracciones de todos los modelos al portapapeles (TSV, para pegar en Excel)")}
                 >
                   <MdContentCopy className="h-4 w-4" />
-                  {copiado ? '✓ Copiado' : 'Copiar métricas'}
+                  {copiado ? uiText("✓ Copiado") : uiText("Copiar métricas")}
                 </button>
                 <button
                   type="button"
                   onClick={handleDownloadXlsx}
                   className="flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1.5 text-xs text-gray-600 hover:border-brand-400 hover:text-brand-600 dark:border-navy-700 dark:text-gray-300 transition-colors"
-                  title="Descarga las métricas como archivo .xlsx (una fila por análisis)"
+                  title={uiText("Descarga las métricas como archivo .xlsx (una fila por análisis)")}
                 >
                   <MdDownload className="h-4 w-4" />
-                  Descargar .xlsx
+                  {uiText("Descargar .xlsx")}
                 </button>
               </div>
               {/* PI clásico dual-eco (M8): TEs elegibles por estudio + valor.
@@ -290,7 +291,7 @@ export default function T2StarResultsPanel({ results, plotData, previewRoiUrl, p
                   <PIEcoSelector tes={tes} config={piCfg} onChange={setPiCfg} />
                   {piRes?.pi != null && (
                     <span className="ml-auto rounded-lg bg-brand-100 dark:bg-brand-900/30 px-2.5 py-1 text-xs font-bold text-brand-700 dark:text-brand-300">
-                      PI clásico: {piRes.pi.toFixed(2)} %
+                      {uiText("PI clásico:")} {piRes.pi.toFixed(2)} %
                       <span className="ml-1 font-mono font-normal opacity-70">
                         ({piRes.teCortoEfectivoUs} µs → {(piRes.teLargoEfectivoUs! / 1000).toFixed(2)} ms)
                       </span>
@@ -311,8 +312,8 @@ export default function T2StarResultsPanel({ results, plotData, previewRoiUrl, p
               <tbody className="divide-y divide-gray-100 dark:divide-navy-700">
                 {isCortical ? (
                   <>
-                    <Row label="T2* Short"             value={fmt(results.t2_bw_us)} highlight tope={topes.get('T2_bw')} />
-                    <Row label="T2* Long"              value={fmt(results.t2_pw_us)} tope={topes.get('T2_pw')} />
+                    <Row label={uiText("T2* Short")}             value={fmt(results.t2_bw_us)} highlight tope={topes.get('T2_bw')} />
+                    <Row label={uiText("T2* Long")}              value={fmt(results.t2_pw_us)} tope={topes.get('T2_pw')} />
                     {/*
                       El T2* de médula va SIEMPRE etiquetado con su origen. Sin
                       la etiqueta, un valor medido en el sujeto y un valor
@@ -322,7 +323,7 @@ export default function T2StarResultsPanel({ results, plotData, previewRoiUrl, p
                       todos ellos el origen fue la ROI.
                     */}
                     <Row
-                      label="T2* Bone Marrow"
+                      label={uiText("T2* Bone Marrow")}
                       value={
                         results.origen_t2_bm === 'fijo'
                           ? `${fmt(results.t2_bm_us)} · fijado`
@@ -342,7 +343,7 @@ export default function T2StarResultsPanel({ results, plotData, previewRoiUrl, p
                     */}
                     {results.modelo_prior_medula && (
                       <Row
-                        label="T2* médula medido (ancla)"
+                        label={uiText("T2* médula medido (ancla)")}
                         value={`${fmt(results.t2_medula_medido_us)} · ${results.modelo_prior_medula}`
                           + (results.r2_prior_medula != null ? ` · R² ${fmtR2(results.r2_prior_medula)}` : '')
                           + (results.aviso_prior_medula ? ` · ⚠ ${results.aviso_prior_medula}` : '')}
@@ -356,27 +357,27 @@ export default function T2StarResultsPanel({ results, plotData, previewRoiUrl, p
                       en metricasExport.ts (fracAguaSobreTotal); BM ya venía
                       sobre el total y no cambia.
                     */}
-                    <Row label="Fracción Short (total)" value={fmtPct(fracShortTotal)} highlight tope={topes.get('S_bw')} />
-                    <Row label="Fracción Long (total)"  value={fmtPct(fracLongTotal)} tope={topes.get('S_pw')} />
-                    <Row label="Contaminación BM"       value={fmtPct(results.fraccion_bm)} tope={topes.get('S_bm')} />
+                    <Row label={uiText("Fracción Short (total)")} value={fmtPct(fracShortTotal)} highlight tope={topes.get('S_bw')} />
+                    <Row label={uiText("Fracción Long (total)")}  value={fmtPct(fracLongTotal)} tope={topes.get('S_pw')} />
+                    <Row label={uiText("Contaminación BM")}       value={fmtPct(results.fraccion_bm)} tope={topes.get('S_bm')} />
                     {/*
                       Índice de porosidad = S_short/(S_short+S_long)·100: agua
                       ligada respecto al agua total, sin contaminación. También
                       viaja en el copy/Excel (columnas "Porosidad %").
                     */}
-                    <Row label="Índice de porosidad (S/(S+L))" value={fmtPct(porosidad)} highlight tope={topes.get('S_bw')} />
+                    <Row label={uiText("Índice de porosidad (S/(S+L))")} value={fmtPct(porosidad)} highlight tope={topes.get('S_bw')} />
                     <Row label="R² (3-Comp-CS)"        value={fmtR2(results.r2_tricomp)} highlight />
                     <Row label="RMSE"                  value={fmtSenal(results.rmse_tricomp, 2)} />
                   </>
                 ) : (
                   <>
-                    <Row label="T2* mono-exponencial"  value={fmt(results.t2_mono_us)} highlight />
+                    <Row label={uiText("T2* mono-exponencial")}  value={fmt(results.t2_mono_us)} highlight />
                     <Row label="R²"                    value={fmtR2(results.r2_mono)} />
                     <Row label="RMSE"                  value={fmtSenal(results.rmse_mono, 2)} />
                   </>
                 )}
-                <Row label="Imágenes procesadas"       value={String(results.n_imagenes)} />
-                <Row label="Convergió"                 value={results.converged ? 'Sí' : 'No'} />
+                <Row label={uiText("Imágenes procesadas")}       value={String(results.n_imagenes)} />
+                <Row label={uiText("Convergió")}                 value={results.converged ? 'Sí' : 'No'} />
               </tbody>
             </table>
           </div>
@@ -392,7 +393,7 @@ export default function T2StarResultsPanel({ results, plotData, previewRoiUrl, p
             <div className="mt-3 rounded-xl border border-gray-200 bg-gray-50 p-3
                             dark:border-navy-700 dark:bg-navy-800">
               <p className="text-xs font-semibold text-gray-600 dark:text-gray-300">
-                Priors usados en este ajuste
+                {uiText("Priors usados en este ajuste")}
               </p>
               {/*
                 Lista COMPLETA (P4): el formateo vive en priorsFormat.ts — un
@@ -431,7 +432,7 @@ export default function T2StarResultsPanel({ results, plotData, previewRoiUrl, p
             <div className="mt-3 rounded-xl border border-red-300 bg-red-50 p-3
                             dark:border-red-500/40 dark:bg-red-500/10">
               <p className="text-sm font-semibold text-red-800 dark:text-red-300">
-                ⛔ Los datos no son un decaimiento
+                {uiText("⛔ Los datos no son un decaimiento")}
               </p>
               {results.aviso_decaimiento && (
                 <p className="mt-1 text-xs text-red-700 dark:text-red-200/80">
@@ -439,17 +440,9 @@ export default function T2StarResultsPanel({ results, plotData, previewRoiUrl, p
                 </p>
               )}
               <p className="mt-1.5 text-xs text-red-700 dark:text-red-200/80">
-                Un T2* es por definición monótono decreciente, así que una subida
-                en los ecos cortos es físicamente imposible y apunta a los datos,
-                no al ajuste: el eco más corto perdiendo señal (retardos de
-                gradiente, ringdown de RF, errores de trayectoria — todos peores
-                en el TE más corto de una UTE), movimiento o cambio de ganancia
-                entre ecos, o una normalización por eco.
+                {uiText("Un T2* es por definición monótono decreciente, así que una subida en los ecos cortos es físicamente imposible y apunta a los datos, no al ajuste: el eco más corto perdiendo señal (retardos de gradiente, ringdown de RF, errores de trayectoria — todos peores en el TE más corto de una UTE), movimiento o cambio de ganancia entre ecos, o una normalización por eco.")}
                 <br />
-                <b>Consecuencia:</b> el agua ligada vive en T2* ≈ 0.3–0.5 ms, o
-                sea que su firma está justo en esos primeros ecos. Si ahí la señal
-                sube, el ajuste no puede verla y su fracción se va a cero. Ese 0 %
-                describe los datos, no el hueso.
+                <b>{uiText("Consecuencia:")}</b> {uiText("el agua ligada vive en T2* ≈ 0.3–0.5 ms, o sea que su firma está justo en esos primeros ecos. Si ahí la señal sube, el ajuste no puede verla y su fracción se va a cero. Ese 0 % describe los datos, no el hueso.")}
               </p>
             </div>
           )}
@@ -467,15 +460,13 @@ export default function T2StarResultsPanel({ results, plotData, previewRoiUrl, p
             <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3
                             dark:border-amber-500/40 dark:bg-amber-500/10">
               <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">
-                ⚠ {results.unified?'Revisar criterio combinado':'Ajuste no fiable'}
-                {(results.params_en_tope ?? []).length > 0 && ': hay parámetros en el límite'}
+                ⚠ {results.unified?uiText("Revisar criterio combinado"):uiText("Ajuste no fiable")}
+                {(results.params_en_tope ?? []).length > 0 && uiText(": hay parámetros en el límite")}
               </p>
               {(results.params_en_tope ?? []).length > 0 ? (
                 <>
                   <p className="mt-1 text-xs text-amber-700 dark:text-amber-200/80">
-                    El optimizador terminó, pero estos parámetros quedaron pegados al
-                    borde del rango permitido. Su valor es ese límite, no una medida
-                    — van marcados en la tabla de arriba:
+                    {uiText("El optimizador terminó, pero estos parámetros quedaron pegados al borde del rango permitido. Su valor es ese límite, no una medida — van marcados en la tabla de arriba:")}
                   </p>
                   <ul className="mt-1.5 flex flex-wrap gap-1.5">
                     {(results.params_en_tope ?? []).map((p) => (
@@ -493,7 +484,7 @@ export default function T2StarResultsPanel({ results, plotData, previewRoiUrl, p
               {results.motivos_fiabilidad?.map(reason => (
                 <p key={reason} className="mt-1 text-xs">{reason}</p>
               ))}
-              {results.serie_monotona === false && <p>La señal no decrece de forma monótona.</p>}
+              {results.serie_monotona === false && <p>{uiText("La señal no decrece de forma monótona.")}</p>}
             </div>
           )}
 
@@ -513,7 +504,7 @@ export default function T2StarResultsPanel({ results, plotData, previewRoiUrl, p
               }`}
             >
               <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">
-                Comparación de modelos · recomendado:{' '}
+                {uiText("Comparación de modelos · recomendado:")}{' '}
                 <span className="font-mono">{results.modelo_recomendado ?? '—'}</span>
               </p>
               <p className="mt-1 text-xs text-gray-600 dark:text-gray-300">
@@ -522,14 +513,14 @@ export default function T2StarResultsPanel({ results, plotData, previewRoiUrl, p
               {results.delta_aicc != null && (
                 <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                   ΔAICc (3-comp − 2-comp) = {results.delta_aicc.toFixed(2)}
-                  {results.delta_aicc > 0 && ' · el tricomponente no compensa sus 2 parámetros extra'}
+                  {results.delta_aicc > 0 && uiText(" · el tricomponente no compensa sus 2 parámetros extra")}
                 </p>
               )}
               {results.r2_bicomp != null && (
                 <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                   R² 2-comp = {results.r2_bicomp.toFixed(4)}
                   {results.t2_w_us != null &&
-                    ` · T2* agua = ${(results.t2_w_us / 1000).toFixed(3)} ms`}
+                    uiText(" · T2* agua = {{0}} ms", (results.t2_w_us / 1000).toFixed(3))}
                   {/*
                     T2* BM del 2-comp: viaja desde siempre pero no se mostraba
                     — y es justo el número relevante cuando el veredicto es
@@ -546,15 +537,14 @@ export default function T2StarResultsPanel({ results, plotData, previewRoiUrl, p
               */}
               {(results.pool_podado ?? []).length > 0 && (
                 <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
-                  Pool{results.pool_podado!.length > 1 ? 's' : ''} podado{results.pool_podado!.length > 1 ? 's' : ''} por AICc
-                  (parsimonia): {results.pool_podado!.join(', ')}
+                  Pool{results.pool_podado!.length > 1 ? 's' : ''} {uiText("podado")}{results.pool_podado!.length > 1 ? 's' : ''} {uiText("por AICc (parsimonia):")} {results.pool_podado!.join(', ')}
                 </p>
               )}
             </div>
           )}
 
           <p className="text-xs text-gray-400 mt-2">
-            ID de análisis: <span className="font-mono">{analysisId}</span>
+            {uiText("ID de análisis:")} <span className="font-mono">{analysisId}</span>
           </p>
         </div>
 
@@ -562,7 +552,7 @@ export default function T2StarResultsPanel({ results, plotData, previewRoiUrl, p
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <h3 className="font-semibold text-gray-700 dark:text-gray-200 text-sm uppercase tracking-wide">
-              Verificación de ROIs
+              {uiText("Verificación de ROIs")}
             </h3>
             {previewRoiUrl && (
               <a
@@ -570,7 +560,7 @@ export default function T2StarResultsPanel({ results, plotData, previewRoiUrl, p
                 download={`preview_rois_${analysisId}.jpg`}
                 className="flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1 text-xs text-gray-600 hover:border-brand-400 dark:text-gray-300"
               >
-                <MdDownload className="h-4 w-4" /> Descargar
+                <MdDownload className="h-4 w-4" /> {uiText("Descargar")}
               </a>
             )}
           </div>
@@ -582,7 +572,7 @@ export default function T2StarResultsPanel({ results, plotData, previewRoiUrl, p
             />
           ) : (
             <div className="flex h-48 items-center justify-center rounded-xl border border-dashed border-gray-200 text-sm text-gray-400">
-              Preview de ROIs no disponible
+              {uiText("Preview de ROIs no disponible")}
             </div>
           )}
         </div>
@@ -592,16 +582,16 @@ export default function T2StarResultsPanel({ results, plotData, previewRoiUrl, p
       {results.datos_te_us.length > 0 && (
         <details className="rounded-xl border border-gray-200 dark:border-navy-700">
           <summary className="cursor-pointer px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 select-none">
-            Datos de señal ({results.datos_te_us.length} puntos TE)
+            {uiText("Datos de señal (")}{results.datos_te_us.length} {uiText("puntos TE)")}
           </summary>
           <div className="overflow-x-auto px-4 pb-4 pt-2">
             <table className="text-xs font-mono">
               <thead>
                 <tr className="text-gray-400 uppercase">
                   <th className="pr-4 text-right">TE (µs)</th>
-                  <th className="pr-4 text-right">Señal</th>
-                  {results.datos_std_ruido && <th className="pr-4 text-right">STD Ruido</th>}
-                  {results.datos_promedio_medula && <th className="text-right">Médula</th>}
+                  <th className="pr-4 text-right">{uiText("Señal")}</th>
+                  {results.datos_std_ruido && <th className="pr-4 text-right">{uiText("STD Ruido")}</th>}
+                  {results.datos_promedio_medula && <th className="text-right">{uiText("Médula")}</th>}
                 </tr>
               </thead>
               <tbody>

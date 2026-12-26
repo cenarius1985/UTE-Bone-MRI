@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * Bloque «Priors del modelo» — los supuestos que deciden el resultado, a la vista.
  *
@@ -276,6 +277,7 @@ interface Props {
 }
 
 export default function PriorsPanel({ valores, onChange, origenT2bm, base = null }: Props) {
+  const uiText = useUiText();
   const [abierto, setAbierto] = useState(false);
 
   const bandasLibres = valores.modo_bandas_t2 === 'libre';
@@ -321,14 +323,14 @@ export default function PriorsPanel({ valores, onChange, origenT2bm, base = null
         className="flex w-full items-center gap-2 px-4 py-2.5 text-left"
       >
         <span className="text-xs font-bold uppercase tracking-wide text-brand-600 dark:text-brand-400">
-          Priors del modelo
+          {uiText("Priors del modelo")}
         </span>
         {/* Que se note cuándo se ha tocado algo: un análisis con priors
             cambiados no es comparable con los demás sin saberlo. */}
         {nTocados > 0 && (
           <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-semibold
                            text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
-            {nTocados} modificado{nTocados > 1 ? 's' : ''}
+            {nTocados} {uiText("modificado")}{nTocados > 1 ? 's' : ''}
           </span>
         )}
         <MdExpandMore
@@ -341,10 +343,7 @@ export default function PriorsPanel({ valores, onChange, origenT2bm, base = null
         <div className="border-t border-gray-100 px-4 py-3 dark:border-navy-700">
 
           <p className="mb-3 text-xs leading-snug text-gray-500 dark:text-gray-400">
-            Supuestos del ajuste, no medidas. Cambiarlos cambia el resultado, así que
-            se <b>guardan con el análisis</b> — sin eso no sería reproducible. Los
-            defectos son los valores históricos del modelo: análisis con defectos =
-            mismos números que siempre.
+            {uiText("Supuestos del ajuste, no medidas. Cambiarlos cambia el resultado, así que se")} <b>{uiText("guardan con el análisis")}</b> {uiText("— sin eso no sería reproducible. Los defectos son los valores históricos del modelo: análisis con defectos = mismos números que siempre.")}
           </p>
 
           {/* ── P7: switch de bandas libres ────────────────────────────── */}
@@ -356,7 +355,7 @@ export default function PriorsPanel({ valores, onChange, origenT2bm, base = null
           ].join(' ')}>
             <div className="flex items-center gap-3">
               <label className="flex-1 text-xs font-semibold text-gray-700 dark:text-gray-200">
-                Bandas libres (los tres T2* en un rango único)
+                {uiText("Bandas libres (los tres T2* en un rango único)")}
               </label>
               <button
                 type="button"
@@ -379,18 +378,11 @@ export default function PriorsPanel({ valores, onChange, origenT2bm, base = null
               </button>
             </div>
             <p className="mt-0.5 text-[11px] leading-snug text-gray-500 dark:text-gray-400">
-              Encendido: quedan anulados la frontera, el suelo BW, el factor y el tope
-              del pool largo, y TODO el prior de médula (ancla, ventana, fisiológico) —
-              los tres T2* buscan libremente en el rango de abajo y el optimizador
-              ordena las aguas por rapidez. Es la referencia diagnóstica: si libre y
-              contiguo coinciden, los priors no están decidiendo. Apagado: bandas
-              contiguas, el comportamiento histórico.
+              {uiText("Encendido: quedan anulados la frontera, el suelo BW, el factor y el tope del pool largo, y TODO el prior de médula (ancla, ventana, fisiológico) — los tres T2* buscan libremente en el rango de abajo y el optimizador ordena las aguas por rapidez. Es la referencia diagnóstica: si libre y contiguo coinciden, los priors no están decidiendo. Apagado: bandas contiguas, el comportamiento histórico.")}
             </p>
             {bandasLibres && (
               <p className="mt-1 text-[11px] font-medium leading-snug text-amber-700 dark:text-amber-300">
-                ⚠️ Un análisis en bandas libres NO es comparable con uno en bandas
-                contiguas — mismo aviso que entre recons. Δf sigue fijo (es física, no
-                banda) y los límites del mono no cambian.
+                {uiText("⚠️ Un análisis en bandas libres NO es comparable con uno en bandas contiguas — mismo aviso que entre recons. Δf sigue fijo (es física, no banda) y los límites del mono no cambian.")}
               </p>
             )}
           </div>
@@ -404,7 +396,7 @@ export default function PriorsPanel({ valores, onChange, origenT2bm, base = null
           ].join(' ')}>
             <div className="flex items-center gap-3">
               <label className="flex-1 text-xs font-semibold text-gray-700 dark:text-gray-200">
-                Congelar T2* BM en el ancla medido (bi-comp de la ROI)
+                {uiText("Congelar T2* BM en el ancla medido (bi-comp de la ROI)")}
               </label>
               <input
                 type="checkbox"
@@ -418,10 +410,10 @@ export default function PriorsPanel({ valores, onChange, origenT2bm, base = null
             </div>
             <p className="mt-0.5 text-[11px] leading-snug text-gray-500 dark:text-gray-400">
               {origenT2bm !== 'roi_medula'
-                ? 'Deshabilitado: aplica sólo con origen «ROI de médula».'
+                ? uiText("Deshabilitado: aplica sólo con origen «ROI de médula».")
                 : bandasLibres
-                  ? 'Con bandas LIBRES: la «opción 3 sin límites» — T2* BM queda CONGELADO al valor medido por el bi-comp y los DOS pools de agua buscan libremente en el rango único (5 libres). Si el bi-comp no califica, T2* BM queda libre y el aviso lo registra.'
-                  : 'Encendido: T2* BM queda CONGELADO en lo que el bi-componente midió en la ROI de médula del propio sujeto — 5 libres, sin ventana ±50 %. Si el bi-comp no califica (R²/topes), NADA se congela: el ajuste corre con la ventana ±50 % y el aviso lo registra en el resultado.'}
+                  ? uiText("Con bandas LIBRES: la «opción 3 sin límites» — T2* BM queda CONGELADO al valor medido por el bi-comp y los DOS pools de agua buscan libremente en el rango único (5 libres). Si el bi-comp no califica, T2* BM queda libre y el aviso lo registra.")
+                  : uiText("Encendido: T2* BM queda CONGELADO en lo que el bi-componente midió en la ROI de médula del propio sujeto — 5 libres, sin ventana ±50 %. Si el bi-comp no califica (R²/topes), NADA se congela: el ajuste corre con la ventana ±50 % y el aviso lo registra en el resultado.")}
             </p>
           </div>
 
@@ -468,12 +460,12 @@ export default function PriorsPanel({ valores, onChange, origenT2bm, base = null
                   </div>
                   <p className="mt-0.5 text-[11px] leading-snug text-gray-400">
                     {anuladoPorLibre
-                      ? 'Deshabilitado: en bandas libres el ajuste no consulta este prior.'
+                      ? uiText("Deshabilitado: en bandas libres el ajuste no consulta este prior.")
                       : soloEnLibre
-                        ? 'Deshabilitado: este rango sólo se usa con las bandas libres encendidas.'
+                        ? uiText("Deshabilitado: este rango sólo se usa con las bandas libres encendidas.")
                         : deshabilitado
-                          ? 'Deshabilitado: con el prior desde ROI, este valor sale de la médula del sujeto.'
-                          : <>{base ? 'Perfil base' : 'Por defecto'} {porDefecto} {c.unidad}. {c.nota}</>}
+                          ? uiText("Deshabilitado: con el prior desde ROI, este valor sale de la médula del sujeto.")
+                          : <>{base ? uiText("Perfil base") : uiText("Por defecto")} {porDefecto} {c.unidad}. {c.nota}</>}
                   </p>
                 </div>
               );
@@ -518,8 +510,8 @@ export default function PriorsPanel({ valores, onChange, origenT2bm, base = null
                   </div>
                   <p className="mt-0.5 text-[11px] leading-snug text-gray-400">
                     {deshabilitadoR
-                      ? 'Deshabilitado: en bandas libres este rango no se consulta.'
-                      : <>{base ? 'Perfil base' : 'Por defecto'} {refBase[RANGO.clave][0] / RANGO.factor}–
+                      ? uiText("Deshabilitado: en bandas libres este rango no se consulta.")
+                      : <>{base ? uiText("Perfil base") : uiText("Por defecto")} {refBase[RANGO.clave][0] / RANGO.factor}–
                         {refBase[RANGO.clave][1] / RANGO.factor} {RANGO.unidad}. {RANGO.nota}</>}
                   </p>
                 </div>
@@ -537,7 +529,7 @@ export default function PriorsPanel({ valores, onChange, origenT2bm, base = null
             className="mt-3 flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5
                        text-xs text-gray-500 disabled:opacity-40 dark:border-navy-600"
           >
-            <MdRestartAlt className="h-4 w-4" /> Restaurar valores por defecto
+            <MdRestartAlt className="h-4 w-4" /> {uiText("Restaurar valores por defecto")}
           </button>
         </div>
       )}

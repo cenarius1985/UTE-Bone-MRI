@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * DistribucionCharts
  * ==================
@@ -90,6 +91,7 @@ interface MarcoProps {
 }
 
 function Marco({ titulo, alto, x, y, ticksY, nota, children }: MarcoProps) {
+  const uiText = useUiText();
   const ref = useRef<HTMLDivElement>(null);
   const ancho = useAncho(ref) || ANCHO_INICIAL;
   const x0 = MARGEN.izq;
@@ -106,14 +108,14 @@ function Marco({ titulo, alto, x, y, ticksY, nota, children }: MarcoProps) {
 
   return (
     <div ref={ref} className="w-full">
-      <p className={CLS_TITULO}>{titulo}</p>
+      <p className={CLS_TITULO}>{uiText(titulo)}</p>
       {/* Fondo blanco siempre: es una figura, igual impresa o en pantalla. */}
       <svg
         width={ancho}
         height={alto}
         className="block max-w-full rounded bg-white"
         role="img"
-        aria-label={titulo}
+        aria-label={uiText(titulo)}
       >
         {/* Rejilla horizontal */}
         {my.filter((v) => v > y.min).map((v) => (
@@ -142,7 +144,7 @@ function Marco({ titulo, alto, x, y, ticksY, nota, children }: MarcoProps) {
         ))}
         {/* Rótulos de los ejes */}
         <text x={(x0 + x1) / 2} y={alto - 7} fontSize={11} textAnchor="middle" fill={TEXTO}>
-          {x.titulo}
+          {uiText(x.titulo)}
         </text>
         <text
           transform={`rotate(-90 12 ${(y0 + y1) / 2})`}
@@ -152,11 +154,11 @@ function Marco({ titulo, alto, x, y, ticksY, nota, children }: MarcoProps) {
           textAnchor="middle"
           fill={TEXTO}
         >
-          {y.titulo}
+          {uiText(y.titulo)}
         </text>
         {nota ? (
           <text x={(x0 + x1) / 2} y={(y0 + y1) / 2} fontSize={12} textAnchor="middle" fill={GRIS}>
-            {nota}
+            {uiText(nota)}
           </text>
         ) : (
           children?.(ex, ey)
@@ -168,12 +170,13 @@ function Marco({ titulo, alto, x, y, ticksY, nota, children }: MarcoProps) {
 
 /** Qué serie es cada color (y con cuántos píxeles), debajo de las gráficas superpuestas. */
 function LeyendaSeries({ series }: { series: SerieDistribucion[] }) {
+  const uiText = useUiText();
   return (
     <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-300">
       {series.map((s) => (
         <span key={s.t2_map_id} className="inline-flex items-center gap-1.5">
           <span className="inline-block h-[3px] w-5 rounded" style={{ background: colorDe(s) }} />
-          {s.label}
+          {uiText(s.label)}
           <span className="text-gray-500 dark:text-gray-400">(n = {formatoNumero(s.n_pixels)})</span>
         </span>
       ))}
@@ -185,6 +188,7 @@ function LeyendaSeries({ series }: { series: SerieDistribucion[] }) {
 // ── 1. Histograma propio de cada serie sobre un eje lineal común ──────────────
 
 function GraficaHistograma({ series }: { series: SerieDistribucion[] }) {
+  const uiText = useUiText();
   const conDatos = series.filter((s) => (s.histograma?.counts.length ?? 0) > 0);
   const rango = rangoDe(conDatos.map((s) => s.histograma?.bins_us ?? []));
   const maxConteo = Math.max(0, ...conDatos.map((s) => Math.max(...(s.histograma?.counts ?? [0]))));
@@ -211,7 +215,7 @@ function GraficaHistograma({ series }: { series: SerieDistribucion[] }) {
   });
   return (
     <Marco
-      titulo="Distribución T2* (µs) — histogramas superpuestos"
+      titulo={uiText("Distribución T2* (µs) — histogramas superpuestos")}
       alto={alto}
       x={{ min: rango?.[0] ?? 0, max: rango?.[1] ?? 1, titulo: 'T2* (µs)' }}
       y={{ min: 0, max: techoRedondo(maxConteo * 1.08), titulo: 'Píxeles' }}
@@ -247,7 +251,7 @@ function GraficaHistograma({ series }: { series: SerieDistribucion[] }) {
               height={alto - MARGEN.abajo - MARGEN.arriba}
               fill="transparent"
             >
-              <title>{z.texto}</title>
+              <title>{uiText(z.texto)}</title>
             </rect>
           ))}
         </g>
@@ -260,6 +264,7 @@ function GraficaHistograma({ series }: { series: SerieDistribucion[] }) {
 // ── 2. Escala logarítmica: fracción de píxeles en bins comunes ────────────────
 
 function GraficaLog({ series, noDisponible }: { series: SerieDistribucion[]; noDisponible: string | null }) {
+  const uiText = useUiText();
   const vivos = series.filter((s) => (s.log?.centros_us.length ?? 0) > 0);
   const centros = vivos[0]?.log?.centros_us ?? [];        // comunes a todas las series
   const lo = centros[0] ?? 1;
@@ -267,7 +272,7 @@ function GraficaLog({ series, noDisponible }: { series: SerieDistribucion[]; noD
   const maxFraccion = Math.max(0, ...vivos.map((s) => Math.max(...(s.log?.fraccion ?? [0]))));
   return (
     <Marco
-      titulo="Escala logarítmica — fracción de píxeles"
+      titulo={uiText("Escala logarítmica — fracción de píxeles")}
       alto={260}
       x={{ min: lo / 1.15, max: hi * 1.15, log: true, titulo: 'T2* (µs)', maxTicks: 9 }}
       y={{ min: 0, max: vivos.length ? techoRedondo(maxFraccion * 1.08) : 1, titulo: 'Fracción de píxeles' }}
@@ -284,7 +289,7 @@ function GraficaLog({ series, noDisponible }: { series: SerieDistribucion[]; noD
           {s.log!.centros_us.map((c, i) => (
             <circle key={i} cx={x(c)} cy={y(s.log!.fraccion[i])} r={2.2} fill={colorDe(s)}>
               <title>
-                {`${s.label} · ${formatoNumero(c)} µs: ${formatoNumero(s.log!.fraccion[i], 3)} de los píxeles`}
+                {uiText("{{0}} · {{1}} µs: {{2}} de los píxeles", s.label, formatoNumero(c), formatoNumero(s.log!.fraccion[i], 3))}
               </title>
             </circle>
           ))}
@@ -298,6 +303,7 @@ function GraficaLog({ series, noDisponible }: { series: SerieDistribucion[]; noD
 // ── 3. Distribución acumulada en el mismo eje lineal ──────────────────────────
 
 function GraficaAcumulada({ series }: { series: SerieDistribucion[] }) {
+  const uiText = useUiText();
   const vivos = series.filter((s) => (s.acumulada?.t2_us.length ?? 0) > 0);
   const rango = rangoDe(vivos.map((s) => s.acumulada?.t2_us ?? []));
   let min = rango?.[0] ?? 0;
@@ -310,7 +316,7 @@ function GraficaAcumulada({ series }: { series: SerieDistribucion[] }) {
   }
   return (
     <Marco
-      titulo="Distribución acumulada"
+      titulo={uiText("Distribución acumulada")}
       alto={260}
       x={{ min, max, titulo: 'T2* (µs)', maxTicks: 6 }}
       y={{ min: 0, max: 100, titulo: 'Píxeles acumulados (%)' }}
@@ -334,6 +340,7 @@ function GraficaAcumulada({ series }: { series: SerieDistribucion[] }) {
 // ── 4. Señal media por eco de una serie, con su curva guía ────────────────────
 
 function GraficaSenal({ serie }: { serie: SerieDistribucion }) {
+  const uiText = useUiText();
   const s = serie.senal_por_eco!;
   const c = colorDe(serie);
   const teMs = s.te_us.map((v) => v / 1000);          // el informe grafica el TE en ms
@@ -367,7 +374,7 @@ function GraficaSenal({ serie }: { serie: SerieDistribucion }) {
   return (
     <div>
       <Marco
-        titulo={`Señal media por eco — ${serie.label}`}
+        titulo={uiText("Señal media por eco — {{0}}", serie.label)}
         alto={250}
         x={{ min: 0, max: teMax * 1.04, titulo: 'TE (ms)', maxTicks: 10 }}
         y={{
@@ -411,7 +418,7 @@ function GraficaSenal({ serie }: { serie: SerieDistribucion }) {
       <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-gray-600 dark:text-gray-300">
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-2 w-2 rounded-full" style={{ background: c }} />
-          {`Media de los ${formatoNumero(serie.n_pixels)} píxeles ajustados ± 1 desviación estándar`}
+          {uiText("Media de los {{0}} píxeles ajustados ± 1 desviación estándar", formatoNumero(serie.n_pixels))}
         </span>
         {t2 != null && t2 > 0 && (
           <span className="inline-flex items-center gap-1.5">
@@ -419,7 +426,7 @@ function GraficaSenal({ serie }: { serie: SerieDistribucion }) {
               className="inline-block w-5 border-t-2 border-dashed"
               style={{ borderColor: TEXTO }}
             />
-            {`Curva guía: decae con la T2* mediana (${formatoNumero(t2, 1)} µs)`}
+            {uiText("Curva guía: decae con la T2* mediana ({{0}} µs)", formatoNumero(t2, 1))}
           </span>
         )}
       </div>
@@ -431,6 +438,7 @@ function GraficaSenal({ serie }: { serie: SerieDistribucion }) {
 // ── La pestaña: las cuatro familias con los títulos del informe ──────────────
 
 export default function DistribucionCharts({ jobId }: { jobId: string }) {
+  const uiText = useUiText();
   const [datos, setDatos] = useState<DistribucionResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -446,12 +454,12 @@ export default function DistribucionCharts({ jobId }: { jobId: string }) {
   // Mientras llega la de este mapa no se enseñan las del anterior.
   const cargando = error === null && datos?.t2_map_id !== jobId;
   if (cargando) {
-    return <p className="py-12 text-center text-xs text-gray-400">Calculando las gráficas…</p>;
+    return <p className="py-12 text-center text-xs text-gray-400">{uiText("Calculando las gráficas…")}</p>;
   }
   if (error || !datos) {
     return (
       <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-900/20 dark:text-amber-200 dark:border-amber-700">
-        No se pudieron cargar las gráficas: {error}
+        {uiText("No se pudieron cargar las gráficas:")} {uiText(error)}
       </div>
     );
   }
@@ -480,8 +488,7 @@ export default function DistribucionCharts({ jobId }: { jobId: string }) {
       </div>
       {sinSenal.length > 0 && (
         <p className="text-xs text-amber-700 dark:text-amber-300">
-          Sin señal por eco para {sinSenal.map((s) => s.label).join(', ')}: la serie con la que se
-          calculó ese mapa ya no está en disco.
+          {uiText("Sin señal por eco para")} {sinSenal.map((s) => s.label).join(', ')}{uiText(": la serie con la que se calculó ese mapa ya no está en disco.")}
         </p>
       )}
       <p className="text-[11px] text-gray-500 dark:text-gray-400">{datos.nota_senal}</p>

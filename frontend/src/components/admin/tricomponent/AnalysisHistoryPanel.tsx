@@ -1,5 +1,6 @@
 'use client';
 
+import { currentRegion, useUiText } from 'components/Language';
 import { UnifiedPanel } from './UnifiedPanel';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -87,6 +88,7 @@ function HistoryItem({
   hermanosLote?: AnalysisHistoryItem[];
   onRecalculated?: () => void;
 }) {
+  const uiText = useUiText();
   const [open, setOpen] = useState(false);
   const [plotData, setPlotData] = useState<T2StarPlotData | null>(null);
   const [results, setResults] = useState<T2StarResults | null>(null);
@@ -193,8 +195,8 @@ function HistoryItem({
       void Swal.fire({
         icon: errores ? 'warning' : 'success',
         title: errores
-          ? `Recálculo: ${objetivos.length - errores} ok, ${errores} fallaron`
-          : (lote ? `Lote recalculado (${objetivos.length})` : 'Análisis recalculado'),
+          ? uiText("Recálculo: {{0}} ok, {{1}} fallaron", objetivos.length - errores, errores)
+          : (lote ? uiText("Lote recalculado ({{0}})", objetivos.length) : uiText("Análisis recalculado")),
         html: `<span class="text-xs font-mono">${ultimo.analysis_id}</span>`
           + (aviso ? `<br/><span class="text-xs text-amber-600 text-left">${aviso}</span>` : ''),
       });
@@ -247,26 +249,26 @@ function HistoryItem({
         <div className="flex flex-col gap-0.5">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-medium text-sm text-gray-800 dark:text-white">
-              Paciente {item.paciente_id}
+              {uiText("Paciente")} {item.paciente_id}
             </span>
             <span className="rounded-full bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 text-xs px-2 py-0.5 font-medium">
               {tejidoLabel(item.tipo_tejido)}
             </span>
-            <span className="text-xs uppercase text-gray-400">{item.algoritmo}{item.algoritmo==='m2' && (item.fase_m2==null?' · fase sin registro':item.fase_m2?' · con corrección':' · sin corrección')}</span>
+            <span className="text-xs uppercase text-gray-400">{item.algoritmo}{item.algoritmo==='m2' && (item.fase_m2==null?uiText(" · fase sin registro"):item.fase_m2?uiText(" · con corrección"):uiText(" · sin corrección"))}</span>
             {item.batch_id && (
               <span
                 className="rounded-full bg-brand-100 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 text-xs px-2 py-0.5 font-semibold"
-                title={`Lanzado junto a otros análisis (lote ${item.batch_id})`}
+                title={uiText("Lanzado junto a otros análisis (lote {{0}})", item.batch_id)}
               >
-                ⧉ lote·{item.batch_total ?? '—'}
+                {uiText("⧉ lote·")}{item.batch_total ?? '—'}
               </span>
             )}
             {item.batch_id && <a className="text-sm text-brand-600 underline" onClick={e=>e.stopPropagation()}
-              href={'/admin/analisis-t2?repetir='+encodeURIComponent(item.batch_id)}>Reabrir ROI del lote</a>}
+              href={'/admin/analisis-t2?repetir='+encodeURIComponent(item.batch_id)}>{uiText("Reabrir ROI del lote")}</a>}
             {item.etiqueta_roi && (
               <span
                 className="rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 text-xs px-2 py-0.5 font-semibold"
-                title={`Sección ${item.roi_indice ?? 0} del set del lote`}
+                title={uiText("Sección {{0}} del set del lote", item.roi_indice ?? 0)}
               >
                 {item.etiqueta_roi}
               </span>
@@ -276,20 +278,20 @@ function HistoryItem({
                 className="rounded-full bg-teal-100 dark:bg-teal-900/30 text-teal-800 dark:text-teal-300 text-xs px-2 py-0.5 font-semibold"
                 title={
                   item.sitio_anatomico_origen === 'analisis'
-                    ? 'Sitio declarado por el análisis'
-                    : 'Sitio heredado del registro del paciente'
+                    ? uiText("Sitio declarado por el análisis")
+                    : uiText("Sitio heredado del registro del paciente")
                 }
               >
                 🦴 {item.sitio_anatomico}
               </span>
             )}
             {item.usar_alineadas && (
-              <span className="text-xs text-teal-600 dark:text-teal-400">alineado</span>
+              <span className="text-xs text-teal-600 dark:text-teal-400">{uiText("alineado")}</span>
             )}
             {item.modo_tejido === 'pixeles' && (
               ['reloj_t2','franjas_t2'].includes(item.seleccion_origen??'') ? (
                 <span className="rounded-full bg-teal-100 px-2 py-0.5 text-xs text-teal-800">
-                  {item.seleccion_origen==='reloj_t2'?'Reloj T2':'Franja T2'} · {item.seleccion_n_pixeles} px
+                  {item.seleccion_origen==='reloj_t2'?uiText("Reloj T2"):uiText("Franja T2")} · {item.seleccion_n_pixeles} px
                 </span>
               ) : item.seleccion_origen === 'lineas_segmentacion' ? (
                 <span
@@ -299,7 +301,7 @@ function HistoryItem({
                     (item.seleccion_n_pixeles != null ? ` · ${item.seleccion_n_pixeles} px` : '')
                   }
                 >
-                  📏 Líneas{item.seleccion_n_pixeles != null ? ` · ${item.seleccion_n_pixeles} px` : ''}
+                  {uiText("📏 Líneas")}{item.seleccion_n_pixeles != null ? ` · ${item.seleccion_n_pixeles} px` : ''}
                 </span>
               ) : (
               <span
@@ -310,22 +312,22 @@ function HistoryItem({
                   (item.seleccion_umbral_t2_us != null ? ` · T2 ≤ ${item.seleccion_umbral_t2_us.toFixed(0)} µs` : '')
                 }
               >
-                ⚡ Mapa T2{item.seleccion_percentil != null ? ` · P=${item.seleccion_percentil}%` : ''}
+                {uiText("⚡ Mapa T2")}{item.seleccion_percentil != null ? ` · P=${item.seleccion_percentil}%` : ''}
               </span>
               )
             )}
           </div>
           <span className="text-xs text-gray-400">
             {item.fecha_reconstruccion}
-            {item.created_at && ` · ${new Date(item.created_at).toLocaleString('es-CL')}`}
+            {item.created_at && ` · ${new Date(item.created_at).toLocaleString(currentRegion())}`}
           </span>
         </div>
         <div className="flex items-center gap-3 shrink-0 ml-2">
           {item.recalculo_de && (
             <span className="rounded-md bg-purple-100 px-2 py-0.5 text-[11px] font-semibold
                              text-purple-700 dark:bg-purple-500/20 dark:text-purple-300"
-                  title={`Recálculo de ${item.recalculo_de} — el original no se tocó`}>
-              ↻ recálculo
+                  title={uiText("Recálculo de {{0}} — el original no se tocó", item.recalculo_de)}>
+              {uiText("↻ recálculo")}
             </span>
           )}
           {item.t2_bw_us != null && (
@@ -346,16 +348,16 @@ function HistoryItem({
               }}
               title="Abrir reporte imprimible (PDF)"
               className="flex items-center justify-center rounded-lg border border-brand-200 p-1.5 text-brand-500 hover:bg-brand-50 dark:border-brand-800 dark:hover:bg-brand-900/20 transition-colors"
-              aria-label="Imprimir reporte"
+              aria-label={uiText("Imprimir reporte")}
             >
               <MdPrint className="h-4 w-4" />
             </button>
           )}
           <button
             onClick={e => { e.stopPropagation(); onDelete(item); }}
-            title="Eliminar análisis y todos sus archivos"
+            title={uiText("Eliminar análisis y todos sus archivos")}
             className="flex items-center justify-center rounded-lg border border-red-200 p-1.5 text-red-500 hover:bg-red-50 dark:border-red-800 dark:hover:bg-red-900/20 transition-colors"
-            aria-label="Eliminar análisis"
+            aria-label={uiText("Eliminar análisis")}
           >
             <MdDelete className="h-4 w-4" />
           </button>
@@ -369,7 +371,7 @@ function HistoryItem({
           {/* Métricas + Descargas */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex flex-col gap-1 text-sm">
-              <p className="font-semibold text-xs text-gray-400 uppercase mb-1">Resultados</p>
+              <p className="font-semibold text-xs text-gray-400 uppercase mb-1">{uiText("Resultados")}</p>
               {item.t2_bw_us != null && <p>T2* BW: <span className="font-mono">{fmtMs(item.t2_bw_us)}</span></p>}
               {item.t2_pw_us != null && <p>T2* PW: <span className="font-mono">{fmtMs(item.t2_pw_us)}</span></p>}
               {item.t2_bm_us != null && <p>T2* BM: <span className="font-mono">{fmtMs(item.t2_bm_us)}</span></p>}
@@ -377,7 +379,7 @@ function HistoryItem({
               {item.r2_ajuste != null && <p>R²: <span className="font-mono">{item.r2_ajuste.toFixed(4)}</span></p>}
               {item.rmse != null && <p>RMSE: <span className="font-mono">{item.rmse.toFixed(2)}</span></p>}
               <p className="text-xs text-gray-400 mt-1">
-                Modelo: {item.modelo_principal} · {item.converged ? '✓ Convergió' : '⚠ No convergió'}
+                {uiText("Modelo:")} {item.modelo_principal} · {item.converged ? uiText("✓ Convergió") : uiText("⚠ No convergió")}
               </p>
               {/*
                 Marca de no fiable en el listado. Aquí importa porque el
@@ -391,27 +393,27 @@ function HistoryItem({
                 fiable sin haberlo comprobado.
               */}
               {item.fiable_pw!=null && <span className="rounded border px-2 text-xs">
-                Ligada · {item.fiable_bw?'Fiable':'Revisar'} · Poro · {item.fiable_pw?'Fiable':'Revisar'} · Grasa · {item.fiable_fat?'Fiable':'Revisar'}
+                {uiText("Ligada ·")} {item.fiable_bw?uiText("Fiable"):uiText("Revisar")} {uiText("· Poro ·")} {item.fiable_pw?uiText("Fiable"):uiText("Revisar")} {uiText("· Grasa ·")} {item.fiable_fat?uiText("Fiable"):uiText("Revisar")}
               </span>}
               {item.fiable_complejo!=null && <span className="rounded border px-2 text-xs">
-                Complejo conjunto · {item.fiable_complejo?'Fiable':'Revisar'}
+                {uiText("Complejo conjunto ·")} {item.fiable_complejo?uiText("Fiable"):uiText("Revisar")}
               </span>}
               {item.fiable === false && (
                 <p className="mt-1 inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5
                               text-xs font-semibold text-amber-800
                               dark:bg-amber-500/20 dark:text-amber-300">
-                  ⚠ {item.fiable_complejo==null?"No fiable":"Revisar criterio combinado"}
+                  ⚠ {item.fiable_complejo==null?uiText("No fiable"):uiText("Revisar criterio combinado")}
                   {item.motivos_fiabilidad?.length ? ' · ' + item.motivos_fiabilidad.join(', ') : ''}
                   {(item.params_en_tope ?? []).length > 0 && (
                     <span className="font-mono font-normal">
-                      · {(item.params_en_tope ?? []).map(p => p.split('@')[0]).join(', ')} en el límite
+                      · {(item.params_en_tope ?? []).map(p => p.split('@')[0]).join(', ')} {uiText("en el límite")}
                     </span>
                   )}
                 </p>
               )}
               {item.fiable !== false && item.modelo_recomendado === '2-Comp-CS' && (
                 <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
-                  ⚠ AICc recomienda 2 componentes
+                  {uiText("⚠ AICc recomienda 2 componentes")}
                 </p>
               )}
 
@@ -420,23 +422,23 @@ function HistoryItem({
                 <div className="mt-2 rounded-lg border border-brand-100 dark:border-brand-900/40 bg-brand-50/50 dark:bg-brand-900/10 p-2">
                   <p className="font-semibold text-xs text-brand-600 dark:text-brand-400 uppercase mb-1">
                     {item.seleccion_origen === 'lineas_segmentacion'
-                      ? '📏 Líneas de segmentación · perfil de porosidad'
-                      : item.seleccion_origen === 'franjas_t2' ? 'Barrido continuo por franjas' : item.seleccion_origen === 'reloj_t2' ? 'Reloj cortical · Mapas T2' : '⚡ Mapa T2 · decaimiento rápido'}
+                      ? uiText("📏 Líneas de segmentación · perfil de porosidad")
+                      : item.seleccion_origen === 'franjas_t2' ? uiText("Barrido continuo por franjas") : item.seleccion_origen === 'reloj_t2' ? uiText("Reloj cortical · Mapas T2") : uiText("⚡ Mapa T2 · decaimiento rápido")}
                   </p>
                   {item.seleccion_percentil != null && (
-                    <p className="text-xs">Percentil: <span className="font-mono font-semibold">{item.seleccion_percentil}%</span> más rápido</p>
+                    <p className="text-xs">{uiText("Percentil:")} <span className="font-mono font-semibold">{item.seleccion_percentil}%</span> {uiText("más rápido")}</p>
                   )}
                   {item.seleccion_n_pixeles != null && (
-                    <p className="text-xs">Píxeles TEJIDO: <span className="font-mono">{item.seleccion_n_pixeles}</span></p>
+                    <p className="text-xs">{uiText("Píxeles TEJIDO:")} <span className="font-mono">{item.seleccion_n_pixeles}</span></p>
                   )}
                   {item.seleccion_umbral_t2_us != null && (
-                    <p className="text-xs">Umbral T2 ≤ <span className="font-mono">{item.seleccion_umbral_t2_us.toFixed(0)}</span> µs</p>
+                    <p className="text-xs">{uiText("Umbral T2 ≤")} <span className="font-mono">{item.seleccion_umbral_t2_us.toFixed(0)}</span> µs</p>
                   )}
                   {(item.fraccion_agua != null || item.fraccion_grasa != null) && (
                     <p className="text-xs text-gray-500 mt-0.5">
-                      {item.fraccion_agua != null && <>Agua (BW+PW): <span className="font-mono">{item.fraccion_agua.toFixed(1)} %</span></>}
+                      {item.fraccion_agua != null && <>{uiText("Agua (BW+PW):")} <span className="font-mono">{item.fraccion_agua.toFixed(1)} %</span></>}
                       {item.fraccion_agua != null && item.fraccion_grasa != null && ' · '}
-                      {item.fraccion_grasa != null && <>Grasa (BM): <span className="font-mono">{item.fraccion_grasa.toFixed(1)} %</span></>}
+                      {item.fraccion_grasa != null && <>{uiText("Grasa (BM):")} <span className="font-mono">{item.fraccion_grasa.toFixed(1)} %</span></>}
                     </p>
                   )}
                 </div>
@@ -446,12 +448,12 @@ function HistoryItem({
             {/* Archivos descargables */}
             {item.analysis_id && (
               <div className="flex flex-col gap-2">
-                <p className="font-semibold text-xs text-gray-400 uppercase mb-1">Archivos</p>
+                <p className="font-semibold text-xs text-gray-400 uppercase mb-1">{uiText("Archivos")}</p>
                 <a
                   href={TricomponentService.getPreviewRoiUrl(item.analysis_id)}
                   download={`preview_rois_${item.paciente_id}_${item.tipo_tejido}.jpg`}
                   className="flex items-center gap-2 rounded-lg border border-gray-200 dark:border-navy-700 px-3 py-2 text-sm text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-900/20 transition-colors"
-                  title="Descargar preview de ROIs"
+                  title={uiText("Descargar preview de ROIs")}
                 >
                   <MdImage className="h-4 w-4 shrink-0" />
                   Preview ROIs (.jpg)
@@ -460,20 +462,20 @@ function HistoryItem({
                   href={TricomponentService.getROIDataExportUrl(item.analysis_id)}
                   download={`analisis_${item.paciente_id}_${item.tipo_tejido}.xlsx`}
                   className="flex items-center gap-2 rounded-lg border border-gray-200 dark:border-navy-700 px-3 py-2 text-sm text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-900/20 transition-colors"
-                  title="Descargar Excel completo (DatosROI + ResultadosT2 + Curvas + Métricas)"
+                  title={uiText("Descargar Excel completo (DatosROI + ResultadosT2 + Curvas + Métricas)")}
                 >
                   <MdTableChart className="h-4 w-4 shrink-0" />
-                  Excel completo (.xlsx)
+                  {uiText("Excel completo (.xlsx)")}
                 </a>
                 <button
                   type="button"
                   onClick={abrirRecalc}
                   disabled={!item.object_id}
                   className="flex items-center gap-2 rounded-lg border border-purple-200 dark:border-purple-800 px-3 py-2 text-sm text-purple-600 dark:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-colors disabled:opacity-40"
-                  title="M9: re-ajustar con las series ya extraídas (sin re-dibujar ROIs) y los priors que elijas. Escribe un análisis NUEVO; el original no se toca."
+                  title={uiText("M9: re-ajustar con las series ya extraídas (sin re-dibujar ROIs) y los priors que elijas. Escribe un análisis NUEVO; el original no se toca.")}
                 >
                   <MdAutorenew className="h-4 w-4 shrink-0" />
-                  Recalcular
+                  {uiText("Recalcular")}
                 </button>
               </div>
             )}
@@ -483,7 +485,7 @@ function HistoryItem({
           {item.analysis_id && (
             <div>
               <div className="flex items-center justify-between mb-1">
-                <p className="font-semibold text-xs text-gray-400 uppercase">Gráfico T2*</p>
+                <p className="font-semibold text-xs text-gray-400 uppercase">{uiText("Gráfico T2*")}</p>
                 {/*
                   Exportar métricas (LSQ + MLE + Marrow) en formato ancho. Sólo
                   aparecen si hay plotData con métricas — mismo criterio que las
@@ -495,24 +497,24 @@ function HistoryItem({
                       type="button"
                       onClick={handleCopyMetricas}
                       className="flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1.5 text-xs text-gray-600 hover:border-brand-400 hover:text-brand-600 dark:border-navy-700 dark:text-gray-300 transition-colors"
-                      title="Copia T2* y fracciones de todos los modelos al portapapeles (TSV, para pegar en Excel)"
+                      title={uiText("Copia T2* y fracciones de todos los modelos al portapapeles (TSV, para pegar en Excel)")}
                     >
                       <MdContentCopy className="h-4 w-4" />
-                      {copiado ? '✓ Copiado' : 'Copiar métricas'}
+                      {copiado ? uiText("✓ Copiado") : uiText("Copiar métricas")}
                     </button>
                     <button
                       type="button"
                       onClick={handleDownloadXlsx}
                       className="flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1.5 text-xs text-gray-600 hover:border-brand-400 hover:text-brand-600 dark:border-navy-700 dark:text-gray-300 transition-colors"
-                      title="Descarga las métricas como archivo .xlsx (una fila por análisis)"
+                      title={uiText("Descarga las métricas como archivo .xlsx (una fila por análisis)")}
                     >
                       <MdDownload className="h-4 w-4" />
-                      Descargar .xlsx
+                      {uiText("Descargar .xlsx")}
                     </button>
                     {piCfg && piRes?.pi != null && (
                       <span className="rounded-lg bg-brand-100 dark:bg-brand-900/30 px-2.5 py-1 text-xs font-bold text-brand-700 dark:text-brand-300"
-                            title="PI clásico dual-eco con los TEs elegidos (viaja al Excel con sus intensidades)">
-                        PI clásico: {piRes.pi.toFixed(2)} %
+                            title={uiText("PI clásico dual-eco con los TEs elegidos (viaja al Excel con sus intensidades)")}>
+                        {uiText("PI clásico:")} {piRes.pi.toFixed(2)} %
                       </span>
                     )}
                   </div>
@@ -525,11 +527,11 @@ function HistoryItem({
               )}
               {plotLoading && (
                 <div className="h-32 rounded-lg bg-gray-100 dark:bg-navy-800 animate-pulse flex items-center justify-center text-sm text-gray-400">
-                  Cargando gráfico…
+                  {uiText("Cargando gráfico…")}
                 </div>
               )}
               {!plotLoading && plotError && (
-                <p className="text-sm text-red-500">No se pudo cargar el gráfico: {plotError}</p>
+                <p className="text-sm text-red-500">{uiText("No se pudo cargar el gráfico:")} {plotError}</p>
               )}
               {!plotLoading && !plotError && plotData && (
                 <T2StarPlotlyChart data={plotData} notaAncla={notaBmCongelado(results, plotData.metrics)} />
@@ -540,7 +542,7 @@ function HistoryItem({
               {!plotLoading && formatearPriors(results?.priors_usados).length > 0 && (
                 <div className="mt-2 rounded-lg border border-gray-100 bg-gray-50 px-3 py-2 dark:border-navy-700 dark:bg-navy-800">
                   <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-                    Priors usados
+                    {uiText("Priors usados")}
                   </p>
                   <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-gray-500 dark:text-gray-400">
                     {formatearPriors(results?.priors_usados).map(pr => (
@@ -553,7 +555,7 @@ function HistoryItem({
               )}
               {!plotLoading && !plotError && plotFetched && !plotData && (
                 <p className="text-sm text-gray-400">
-                  Este análisis no tiene datos Plotly persistidos (análisis antiguo previo a esta feature).
+                  {uiText("Este análisis no tiene datos Plotly persistidos (análisis antiguo previo a esta feature).")}
                 </p>
               )}
             </div>
@@ -588,8 +590,7 @@ function HistoryItem({
           )}
           {item.analysis_id && plotFetched && !results && !plotError && (
             <p className="text-xs text-gray-400 italic">
-              Sin <code>results</code> persistidos para este análisis — el pre-análisis IA no está
-              disponible (análisis muy antiguo previo a esta feature).
+              {uiText("Sin")} <code>results</code> {uiText("persistidos para este análisis — el pre-análisis IA no está disponible (análisis muy antiguo previo a esta feature).")}
             </p>
           )}
         </div>
@@ -605,19 +606,16 @@ function HistoryItem({
                 <div className="mb-2 flex items-center gap-2">
                   <MdAutorenew className="h-5 w-5 text-purple-500" />
                   <p className="text-sm font-bold text-gray-700 dark:text-gray-200">
-                    Recalcular {item.etiqueta_roi ? `· ${item.etiqueta_roi}` : ''} · {item.algoritmo.toUpperCase()}
+                    {uiText("Recalcular")} {item.etiqueta_roi ? `· ${item.etiqueta_roi}` : ''} · {item.algoritmo.toUpperCase()}
                   </p>
                   <button type="button" onClick={() => setRecalcOpen(false)} disabled={recalcBusy}
                           className="ml-auto text-gray-400 hover:text-gray-600 disabled:opacity-40">✕</button>
                 </div>
                 <p className="mb-3 text-xs leading-snug text-gray-500 dark:text-gray-400">
-                  Re-ajusta con las <b>series ya extraídas</b> de este análisis — sin re-dibujar
-                  ROIs. Escribe un análisis <b>NUEVO</b> que copia paciente, recon y etiqueta;
-                  el original no se toca. Los priors arrancan como los de este análisis.
+                  {uiText("Re-ajusta con las")} <b>{uiText("series ya extraídas")}</b> {uiText("de este análisis — sin re-dibujar ROIs. Escribe un análisis")} <b>{uiText("NUEVO")}</b> {uiText("que copia paciente, recon y etiqueta; el original no se toca. Los priors arrancan como los de este análisis.")}
                   {item.algoritmo === 'rss' && !results?.datos_promedio_ruido && (
                     <span className="mt-1 block text-amber-600 dark:text-amber-400">
-                      ⚠ RSS sin media del fondo persistida: el recálculo usará ruido Rician
-                      (N=1) en vez de la chi-N del original.
+                      {uiText("⚠ RSS sin media del fondo persistida: el recálculo usará ruido Rician (N=1) en vez de la chi-N del original.")}
                     </span>
                   )}
                 </p>
@@ -630,7 +628,7 @@ function HistoryItem({
                           disabled={recalcBusy}
                           className="rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold
                                      text-white hover:bg-purple-700 disabled:opacity-40">
-                    {recalcBusy ? (recalcProg ?? 'Calculando…') : 'Recalcular'}
+                    {recalcBusy ? (recalcProg ?? uiText("Calculando…")) : uiText("Recalcular")}
                   </button>
                   {(hermanosLote?.length ?? 0) > 1 && (
                     <button type="button" onClick={() => handleRecalcular(true)}
@@ -638,8 +636,8 @@ function HistoryItem({
                             className="rounded-lg border border-purple-300 px-4 py-2 text-sm
                                        font-semibold text-purple-600 hover:bg-purple-50
                                        disabled:opacity-40 dark:border-purple-700 dark:text-purple-300"
-                            title={`Recalcula los ${hermanosLote!.length} análisis del lote con ESTOS priors (mismo batch nuevo)`}>
-                      {recalcBusy ? (recalcProg ?? '…') : `Recalcular lote (${hermanosLote!.length})`}
+                            title={uiText("Recalcula los {{0}} análisis del lote con ESTOS priors (mismo batch nuevo)", hermanosLote!.length)}>
+                      {recalcBusy ? (recalcProg ?? '…') : uiText("Recalcular lote ({{0}})", hermanosLote!.length)}
                     </button>
                   )}
                   {recalcBusy && recalcProg && (
@@ -703,6 +701,7 @@ function HistoryPagination({
 }
 
 export default function AnalysisHistoryPanel() {
+  const uiText = useUiText();
   const [allItems, setAllItems]   = useState<AnalysisHistoryItem[]>([]);
   const [loading, setLoading]     = useState(false);
   const [error, setError]         = useState<string | null>(null);
@@ -802,9 +801,9 @@ export default function AnalysisHistoryPanel() {
     if (fechaDesde && fechaHasta && fechaDesde > fechaHasta) {
       void Swal.fire({
         icon: 'warning',
-        title: 'Rango de fechas invertido',
-        html: `La fecha <b>desde</b> (${fechaDesde}) es posterior a la <b>hasta</b> (${fechaHasta}).<br/><span class="text-xs text-gray-500">Corrige las fechas y vuelve a intentar.</span>`,
-        confirmButtonText: 'Entendido',
+        title: uiText("Rango de fechas invertido"),
+        html: uiText("La fecha <b>desde</b> ({{0}}) es posterior a la <b>hasta</b> ({{1}}).<br/><span class=\"text-xs text-gray-500\">Corrige las fechas y vuelve a intentar.</span>", fechaDesde, fechaHasta),
+        confirmButtonText: uiText("Entendido"),
       });
       return;
     }
@@ -824,16 +823,16 @@ export default function AnalysisHistoryPanel() {
   const handleDelete = async (item: AnalysisHistoryItem) => {
     const confirm = await Swal.fire({
       icon: 'warning',
-      title: '¿Eliminar análisis?',
+      title: uiText("¿Eliminar análisis?"),
       html:
-        `Se borrará <b>permanentemente</b>:<br/>` +
-        `<span class="text-xs">• Documento Parse <b>AnalisisT2Star</b></span><br/>` +
-        `<span class="text-xs">• Todas las filas <b>DatosROI</b> asociadas</span><br/>` +
-        `<span class="text-xs">• Archivos en disco (preview JPG, Excel)</span><br/><br/>` +
+        uiText("Se borrará <b>permanentemente</b>:<br/>") +
+        uiText("<span class=\"text-xs\">• Documento Parse <b>AnalisisT2Star</b></span><br/>") +
+        uiText("<span class=\"text-xs\">• Todas las filas <b>DatosROI</b> asociadas</span><br/>") +
+        uiText("<span class=\"text-xs\">• Archivos en disco (preview JPG, Excel)</span><br/><br/>") +
         `<span class="font-mono text-xs text-gray-500">${item.analysis_id}</span>`,
       showCancelButton: true,
-      confirmButtonText: 'Sí, eliminar',
-      cancelButtonText: 'Cancelar',
+      confirmButtonText: uiText("Sí, eliminar"),
+      cancelButtonText: uiText("Cancelar"),
       confirmButtonColor: '#EF4444',
       cancelButtonColor: '#6B7280',
       focusCancel: true,
@@ -842,7 +841,7 @@ export default function AnalysisHistoryPanel() {
 
     try {
       Swal.fire({
-        title: 'Eliminando…',
+        title: uiText("Eliminando…"),
         allowOutsideClick: false,
         didOpen: () => Swal.showLoading(),
       });
@@ -856,19 +855,19 @@ export default function AnalysisHistoryPanel() {
       }));
       Swal.fire({
         icon: 'success',
-        title: 'Análisis eliminado',
+        title: uiText("Análisis eliminado"),
         html:
-          `DatosROI borrados: <b>${result.parse.roi_deleted}</b><br/>` +
-          `Carpeta del análisis: <b>${result.disk_deleted ? 'eliminada' : 'sin archivos'}</b><br/>` +
-          `Previews residuales eliminados: <b>${result.residual_previews_deleted}</b>`,
+          uiText("DatosROI borrados: <b>{{0}}</b><br/>", result.parse.roi_deleted) +
+          uiText("Carpeta del análisis: <b>{{0}}</b><br/>", result.disk_deleted ? uiText('eliminada') : uiText('sin archivos')) +
+          uiText("Previews residuales eliminados: <b>{{0}}</b>", result.residual_previews_deleted),
         confirmButtonColor: '#422AFB',
         timer: 3000,
       });
     } catch (e) {
       Swal.fire({
         icon: 'error',
-        title: 'Error al eliminar',
-        text: e instanceof Error ? e.message : String(e),
+        title: uiText("Error al eliminar"),
+        text: e instanceof Error ? uiText(e.message) : String(e),
         confirmButtonColor: '#422AFB',
       });
     }
@@ -907,16 +906,16 @@ export default function AnalysisHistoryPanel() {
       ? ` (${todoDesde || '…'} → ${todoHasta || '…'}, por fecha de CREACIÓN)` : ' (histórico completo)';
     const confirm = await Swal.fire({
       icon: 'warning',
-      title: '¿Recalcular todo?',
-      html: 'Se lanzará un job en background que recalcula <b>todos los análisis</b> '
-        + `del rango${rango}, con las series ya extraídas y los priors del diálogo `
-        + '(perfil activo). Cada uno escribe un análisis <b>NUEVO</b>; los originales no se '
-        + 'tocan y los recálculos previos se excluyen.<br/>'
-        + '<span class="text-xs text-gray-500">Secuencial (~2-4 s por análisis). El job sigue '
-        + 'en el servidor aunque cierres la página.</span>',
+      title: uiText("¿Recalcular todo?"),
+      html: uiText("Se lanzará un job en background que recalcula <b>todos los análisis</b> ")
+        + uiText("del rango{{0}}, con las series ya extraídas y los priors del diálogo ", rango)
+        + uiText("(perfil activo). Cada uno escribe un análisis <b>NUEVO</b>; los originales no se ")
+        + uiText("tocan y los recálculos previos se excluyen.<br/>")
+        + uiText("<span class=\"text-xs text-gray-500\">Secuencial (~2-4 s por análisis). El job sigue ")
+        + uiText("en el servidor aunque cierres la página.</span>"),
       showCancelButton: true,
-      confirmButtonText: 'Lanzar recálculo masivo',
-      cancelButtonText: 'Cancelar',
+      confirmButtonText: uiText("Lanzar recálculo masivo"),
+      cancelButtonText: uiText("Cancelar"),
       confirmButtonColor: '#7C3AED',
       cancelButtonColor: '#6B7280',
       focusCancel: true,
@@ -927,9 +926,9 @@ export default function AnalysisHistoryPanel() {
     if (todoDesde && todoHasta && todoDesde > todoHasta) {
       void Swal.fire({
         icon: 'warning',
-        title: 'Rango de fechas invertido',
-        html: `La fecha <b>desde</b> (${todoDesde}) es posterior a la <b>hasta</b> (${todoHasta}).`,
-        confirmButtonText: 'Entendido',
+        title: uiText("Rango de fechas invertido"),
+        html: uiText("La fecha <b>desde</b> ({{0}}) es posterior a la <b>hasta</b> ({{1}}).", todoDesde, todoHasta),
+        confirmButtonText: uiText("Entendido"),
       });
       return;
     }
@@ -957,15 +956,15 @@ export default function AnalysisHistoryPanel() {
             void Swal.fire({
               icon: job.fallidos.length ? 'warning' : 'success',
               title: job.fallidos.length
-                ? `Recálculo masivo: ${job.ok} ok, ${job.fallidos.length} fallaron`
-                : `Recalculados: ${job.ok}`,
+                ? uiText("Recálculo masivo: {{0}} ok, {{1}} fallaron", job.ok, job.fallidos.length)
+                : uiText("Recalculados: {{0}}", job.ok),
               html: (job.avisos.length
                     ? `<span class="text-xs text-amber-600 text-left">${job.avisos.join('<br/>')}</span><br/>` : '')
                 + (job.fallidos.length
-                    ? `<details class="text-xs text-left text-gray-500"><summary>Ver fallidos</summary>`
+                    ? uiText("<details class=\"text-xs text-left text-gray-500\"><summary>Ver fallidos</summary>")
                       + job.fallidos.map(f => `${f.analysis_id}: ${f.error}`).join('<br/>')
                       + `</details><br/>` : '')
-                + '<span class="text-xs text-gray-500">Batch propio compartido; los nuevos llevan badge «recálculo».</span>',
+                + uiText("<span class=\"text-xs text-gray-500\">Batch propio compartido; los nuevos llevan badge «recálculo».</span>"),
             });
             load();
           }
@@ -978,8 +977,8 @@ export default function AnalysisHistoryPanel() {
       setTodoProg(null);
       void Swal.fire({
         icon: 'error',
-        title: 'No se pudo lanzar el recálculo masivo',
-        text: e instanceof Error ? e.message : String(e),
+        title: uiText("No se pudo lanzar el recálculo masivo"),
+        text: e instanceof Error ? uiText(e.message) : String(e),
         confirmButtonColor: '#7C3AED',
       });
     }
@@ -989,22 +988,22 @@ export default function AnalysisHistoryPanel() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="font-semibold text-gray-700 dark:text-gray-200 text-base">
-          Historial de análisis
+          {uiText("Historial de análisis")}
           <span className="ml-2 text-xs text-gray-400">
-            ({methodFilter||filter.trim() ? `${filtered.length} de ${allItems.length}` : allItems.length})
+            ({methodFilter||filter.trim() ? uiText("{{0}} de {{1}}", filtered.length, allItems.length) : allItems.length})
           </span>
         </h2>
         <div className="flex gap-2 ml-auto items-center flex-wrap">
-          <select aria-label="Reconstrucción del análisis" value={methodFilter}
+          <select aria-label={uiText("Reconstrucción del análisis")} value={methodFilter}
             className="rounded-lg border p-2 text-sm dark:bg-navy-900" onChange={e=>setMethodFilter(e.target.value)}>
-            <option value="">Todas las reconstrucciones</option>
+            <option value="">{uiText("Todas las reconstrucciones")}</option>
             {[...new Set(allItems.map(i=>i.algoritmo))].sort().map(a=><option key={a} value={a}>{a.toUpperCase()}</option>)}
-            <option value="m2_on">M2 con corrección de fase</option>
-            <option value="m2_off">M2 sin corrección de fase</option>
+            <option value="m2_on">{uiText("M2 con corrección de fase")}</option>
+            <option value="m2_off">{uiText("M2 sin corrección de fase")}</option>
           </select>
           <input
             type="text"
-            placeholder="Filtrar por paciente…"
+            placeholder={uiText("Filtrar por paciente…")}
             value={searchInput}
             onChange={e => { setSearchInput(e.target.value); setFilter(e.target.value); }}
             onKeyDown={e => e.key === 'Enter' && handleSearch()}
@@ -1014,14 +1013,14 @@ export default function AnalysisHistoryPanel() {
             onClick={handleSearch}
             className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-600 hover:border-brand-400 dark:text-gray-300 dark:border-navy-600"
           >
-            Buscar
+            {uiText("Buscar")}
           </button>
           {/* Export masivo: rango de fechas + descarga del Excel con todos los análisis */}
           <input
             type="date"
             value={fechaDesde}
             onChange={e => setFechaDesde(e.target.value)}
-            title="Export masivo: fecha desde (por fecha de CREACIÓN del análisis; vacío = sin límite)"
+            title={uiText("Export masivo: fecha desde (por fecha de CREACIÓN del análisis; vacío = sin límite)")}
             className="rounded-lg border border-gray-200 dark:border-navy-700 bg-white dark:bg-navy-800 px-2 py-1.5 text-sm text-gray-700 dark:text-white focus:outline-none focus:border-brand-400"
           />
           <span className="text-xs text-gray-400">→</span>
@@ -1029,43 +1028,43 @@ export default function AnalysisHistoryPanel() {
             type="date"
             value={fechaHasta}
             onChange={e => setFechaHasta(e.target.value)}
-            title="Export masivo: fecha hasta (por fecha de CREACIÓN del análisis, inclusiva; vacío = sin límite)"
+            title={uiText("Export masivo: fecha hasta (por fecha de CREACIÓN del análisis, inclusiva; vacío = sin límite)")}
             className="rounded-lg border border-gray-200 dark:border-navy-700 bg-white dark:bg-navy-800 px-2 py-1.5 text-sm text-gray-700 dark:text-white focus:outline-none focus:border-brand-400"
           />
           <button
             onClick={handleDescargarExcel}
-            title="Descarga un Excel con TODOS los análisis del rango: una fila por análisis con fecha y hora (HH:MM:SS), métricas T2* (LSQ/MLE Short/Long/BM, fracciones, porosidad S/(S+L)), PI clásico dual-eco con los TEs objetivo, datos del registro del paciente y link al Preview ROIs. Incluye hoja Diccionario."
+            title={uiText("Descarga un Excel con TODOS los análisis del rango: una fila por análisis con fecha y hora (HH:MM:SS), métricas T2* (LSQ/MLE Short/Long/BM, fracciones, porosidad S/(S+L)), PI clásico dual-eco con los TEs objetivo, datos del registro del paciente y link al Preview ROIs. Incluye hoja Diccionario.")}
             className="flex items-center gap-1.5 rounded-lg bg-brand-500 hover:bg-brand-600 text-white px-3 py-1.5 text-sm font-medium transition-colors"
           >
             <MdDownload className="h-4 w-4" />
-            Excel (todos)
+            {uiText("Excel (todos)")}
           </button>
           <button
             onClick={abrirTodo}
             disabled={todoBusy || loading}
             className="flex items-center gap-1.5 rounded-lg border border-purple-300 dark:border-purple-700 px-3 py-1.5 text-sm font-medium text-purple-600 dark:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-colors disabled:opacity-40"
-            title="M9: recalcula TODO el histórico (o el rango de fechas de análisis que elijas) con las series ya extraídas y los priors del diálogo — precargado del perfil activo. Job en background con progreso; los recálculos previos se excluyen y los originales no se tocan."
+            title={uiText("M9: recalcula TODO el histórico (o el rango de fechas de análisis que elijas) con las series ya extraídas y los priors del diálogo — precargado del perfil activo. Job en background con progreso; los recálculos previos se excluyen y los originales no se tocan.")}
           >
             <MdAutorenew className="h-4 w-4" />
-            {todoBusy ? (todoProg ?? '…') : 'Recalcular todo'}
+            {todoBusy ? (todoProg ?? '…') : uiText("Recalcular todo")}
           </button>
           {/* PI clásico del export masivo (M8): TEs elegidos de la LISTA de
               disponibles (unión del historial reciente, con nº de análisis por
               eco) — la MISMA elección se aplica a todos los del rango; cada
               análisis usa su eco más cercano y el Excel lleva los efectivos. */}
           <label className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400"
-                 title="PI clásico del export masivo: elección aplicada a TODOS los análisis del rango">
+                 title={uiText("PI clásico del export masivo: elección aplicada a TODOS los análisis del rango")}>
             PI
             <select
               value={piTeCorto}
               onChange={e => setPiTeCorto(Number(e.target.value))}
-              title="TE corto (primer eco)"
+              title={uiText("TE corto (primer eco)")}
               className="rounded border border-gray-200 dark:border-navy-700 bg-white dark:bg-navy-800 px-1.5 py-1 text-xs"
             >
               {tesLista.length > 0
                 ? tesLista.map(t => (
                     <option key={t.te_us} value={t.te_us}>
-                      {t.te_us >= 1000 ? `${(t.te_us / 1000).toLocaleString('es-CL', { maximumFractionDigits: 3 })} ms` : `${t.te_us} µs`}
+                      {t.te_us >= 1000 ? `${(t.te_us / 1000).toLocaleString(currentRegion(), { maximumFractionDigits: 3 })} ms` : `${t.te_us} µs`}
                     </option>
                   ))
                 : <option value={piTeCorto}>{piTeCorto} µs</option>}
@@ -1074,20 +1073,20 @@ export default function AnalysisHistoryPanel() {
             <select
               value={piTeLargo}
               onChange={e => setPiTeLargo(Number(e.target.value))}
-              title="TE largo (segundo eco); 12.200 µs = primer en-fase a 0,55 T"
+              title={uiText("TE largo (segundo eco); 12.200 µs = primer en-fase a 0,55 T")}
               className="rounded border border-gray-200 dark:border-navy-700 bg-white dark:bg-navy-800 px-1.5 py-1 text-xs"
             >
               {tesLista.length > 0
                 ? tesLista.map(t => (
                     <option key={t.te_us} value={t.te_us}>
-                      {t.te_us >= 1000 ? `${(t.te_us / 1000).toLocaleString('es-CL', { maximumFractionDigits: 3 })} ms` : `${t.te_us} µs`} ({t.n_analisis})
+                      {t.te_us >= 1000 ? `${(t.te_us / 1000).toLocaleString(currentRegion(), { maximumFractionDigits: 3 })} ms` : `${t.te_us} µs`} ({t.n_analisis})
                     </option>
                   ))
                 : <option value={piTeLargo}>{(piTeLargo / 1000).toFixed(3)} ms</option>}
             </select>
           </label>
           {piTeLargo <= piTeCorto && (
-            <span className="text-[11px] text-red-500" title="El PI saldría > 100 %">
+            <span className="text-[11px] text-red-500" title={uiText("El PI saldría > 100 %")}>
               ⚠
             </span>
           )}
@@ -1095,14 +1094,14 @@ export default function AnalysisHistoryPanel() {
             value={pageSize}
             onChange={e => setPageSize(Number(e.target.value))}
             className="rounded-lg border border-gray-200 dark:border-navy-700 bg-white dark:bg-navy-800 px-2 py-1.5 text-xs"
-            title="Filas por página"
+            title={uiText("Filas por página")}
           >
-            {PAGE_SIZES_HIST.map(s => <option key={s} value={s}>{s} / pág</option>)}
+            {PAGE_SIZES_HIST.map(s => <option key={s} value={s}>{s} {uiText('/ pág')}</option>)}
           </select>
           <button
             onClick={handleReset}
             className="rounded-lg p-1.5 text-gray-400 hover:text-gray-600"
-            title="Limpiar filtro y recargar"
+            title={uiText("Limpiar filtro y recargar")}
           >
             <MdRefresh className="h-5 w-5" />
           </button>
@@ -1116,12 +1115,12 @@ export default function AnalysisHistoryPanel() {
           ))}
         </div>
       )}
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="text-sm text-red-500">{uiText(error)}</p>}
       {!loading && !error && filtered.length === 0 && (
         <p className="text-sm text-gray-400">
           {filter.trim()
-            ? `Sin resultados para "${filter}".`
-            : 'No hay análisis guardados aún.'}
+            ? uiText("Sin resultados para \"{{0}}\".", filter)
+            : uiText("No hay análisis guardados aún.")}
         </p>
       )}
 
@@ -1129,7 +1128,7 @@ export default function AnalysisHistoryPanel() {
       {!loading && filtered.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500 dark:text-gray-400">
           <span>
-            {`${pageStart + 1}–${Math.min(pageStart + pageSize, filtered.length)} de ${filtered.length}`}
+            {uiText("{{0}}–{{1}} de {{2}}", pageStart + 1, Math.min(pageStart + pageSize, filtered.length), filtered.length)}
           </span>
           <HistoryPagination currentPage={currentPage} totalPages={totalPages} onChange={setPage} />
         </div>
@@ -1161,28 +1160,24 @@ export default function AnalysisHistoryPanel() {
             <div className="mb-2 flex items-center gap-2">
               <MdAutorenew className="h-5 w-5 text-purple-500" />
               <p className="text-sm font-bold text-gray-700 dark:text-gray-200">
-                Recalcular todo · histórico
+                {uiText("Recalcular todo · histórico")}
               </p>
               <button type="button" onClick={() => setTodoOpen(false)} disabled={todoBusy}
                       className="ml-auto text-gray-400 hover:text-gray-600 disabled:opacity-40">✕</button>
             </div>
             <p className="mb-3 text-xs leading-snug text-gray-500 dark:text-gray-400">
-              Re-ajusta <b>todo el histórico</b> (sin el tope de 200 de la lista) con las series
-              ya extraídas y estos priors (precargados del <b>perfil activo</b>). Cada análisis
-              escribe uno NUEVO que copia paciente, recon y etiqueta — los originales no se
-              tocan, los recálculos previos se excluyen y los nuevos comparten batch propio.
-              Job en background: sigue en el servidor aunque cierres la página.
+              {uiText('Re-ajusta')} <b>{uiText("todo el histórico")}</b> {uiText("(sin el tope de 200 de la lista) con las series ya extraídas y estos priors (precargados del")} <b>{uiText("perfil activo")}</b>{uiText("). Cada análisis escribe uno NUEVO que copia paciente, recon y etiqueta — los originales no se tocan, los recálculos previos se excluyen y los nuevos comparten batch propio. Job en background: sigue en el servidor aunque cierres la página.")}
             </p>
             <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-              <span className="font-semibold">Rango (fecha de ANÁLISIS):</span>
+              <span className="font-semibold">{uiText("Rango (fecha de ANÁLISIS):")}</span>
               <input type="date" value={todoDesde} onChange={e => setTodoDesde(e.target.value)}
-                     title="Fecha de CREACIÓN del análisis desde (inclusiva; vacío = sin límite) — misma semántica que el export masivo"
+                     title={uiText("Fecha de CREACIÓN del análisis desde (inclusiva; vacío = sin límite) — misma semántica que el export masivo")}
                      className="rounded-lg border border-gray-200 dark:border-navy-700 bg-white dark:bg-navy-800 px-2 py-1" />
               <span>→</span>
               <input type="date" value={todoHasta} onChange={e => setTodoHasta(e.target.value)}
-                     title="Fecha de CREACIÓN hasta (inclusiva; vacío = sin límite)"
+                     title={uiText("Fecha de CREACIÓN hasta (inclusiva; vacío = sin límite)")}
                      className="rounded-lg border border-gray-200 dark:border-navy-700 bg-white dark:bg-navy-800 px-2 py-1" />
-              <span className="text-gray-400">(vacío = todo)</span>
+              <span className="text-gray-400">{uiText("(vacío = todo)")}</span>
             </div>
             <div className="max-h-[55vh] overflow-y-auto pr-1">
               <PriorsPanel valores={todoPriors} onChange={setTodoPriors}
@@ -1193,7 +1188,7 @@ export default function AnalysisHistoryPanel() {
                       disabled={todoBusy}
                       className="rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold
                                  text-white hover:bg-purple-700 disabled:opacity-40">
-                {todoBusy ? (todoProg ?? 'Lanzando…') : 'Recalcular todo'}
+                {todoBusy ? (todoProg ?? uiText("Lanzando…")) : uiText("Recalcular todo")}
               </button>
               {todoBusy && todoProg && (
                 <span className="text-xs font-mono text-gray-500">{todoProg}</span>

@@ -1,7 +1,11 @@
 'use client';
-import {useSyncExternalStore} from 'react';
+import en from '../i18n/en.json';
+import es from '../i18n/es.json';
+import {settingsLabels} from './settingsLabels';
+import {useCallback, useSyncExternalStore} from 'react';
 
 const labels: Record<string,string> = {
+  ...en,
   "Solo investigación · Sin uso diagnóstico": "Research only · Not for diagnosis",
   "Carpeta de proyectos": "Project storage",
   "Cambiar carpeta": "Change folder",
@@ -10,6 +14,32 @@ const labels: Record<string,string> = {
   "Confirma el cambio en Windows. Sigue el progreso en la consola y vuelve a abrir el panel cuando termine.": "Confirm the move in Windows. Follow progress in the console and reopen the dashboard when finished.",
   "Abre el lanzador instalado en Windows con --settings. En instalaciones manuales configura los volúmenes de Compose.": "Run the installed Windows launcher with --settings. For manual installations configure the Compose volumes.",
   "No se pudo abrir el selector. Comprueba tu acceso de administrador.": "Could not open the picker. Check your administrator permissions.",
+  ...settingsLabels,
+  "Panel MRI-UTE": "Dashboard MRI-UTE",
+  "Estado:": "Status:",
+  "Restablecer a 0°": "Reset 0°",
+  "Alejar": "Zoom out",
+  "Acercar": "Zoom in",
+  "Restablecer vista": "Reset view",
+  "Restablecer": "Reset",
+  "CORREO": "EMAIL",
+  "ROL": "ROLE",
+  "ESTADO": "STATUS",
+  "ACCIONES": "ACTIONS",
+  "ASIGNADO POR": "ASSIGNED BY",
+  ".dat (datos crudos) · .npz (trayectorias) · .dcm (DICOM)": ".dat (raw data) · .npz (trajectories) · .dcm (DICOM)",
+  "Perfil de intensidad. Selecciona un punto del primer gráfico para ver su perfil.": "Intensity profile: click a point in the first chart to show that profile.",
+  "Cargando gráfico…": "Loading chart…",
+  "Avatar de usuario": "User Avatar",
+  "Nivel de ruido": "Noise Floor",
+  "Datos de médula": "Marrow Data",
+  "Médula": "Marrow",
+  "Calidad de la SNR": "SNR Quality",
+  "BAJA": "POOR",
+  "MUY BUENA": "VERY GOOD",
+  "BUENA": "GOOD",
+  "EXCELENTE": "EXCELLENT",
+  "Perfil": "Profile",
   "Main Dashboard": "Dashboard",
   "Registro y Carga MRI": "MRI registration and upload",
   "Reconstrucción MRI": "MRI reconstruction",
@@ -68,6 +98,17 @@ const labels: Record<string,string> = {
   "Error al enviar el correo de recuperación. Verifica que el correo sea correcto.": "Could not send the recovery email. Check your address."
 };
 const key = 'ute-bone-locale';
+export function initializeLocale() {
+  if (typeof window === 'undefined') return;
+  const requested = new URLSearchParams(window.location.search).get('lang');
+  if (requested !== 'es' && requested !== 'en') return;
+  try {
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, requested);
+  } catch { document.documentElement.lang = requested; }
+}
+export function currentRegion() {
+  return typeof window !== 'undefined' && snapshot() === 'es' ? 'es-CL' : 'en-US';
+}
 function snapshot() {
   try { return localStorage.getItem(key) === 'es' ? 'es' : 'en'; }
   catch { return document.documentElement.lang === 'es' ? 'es' : 'en'; }
@@ -82,13 +123,35 @@ function subscribe(fn: () => void) {
     window.removeEventListener(key, update);
   };
 }
+export function useLocale() {
+  return useSyncExternalStore(subscribe, snapshot, () => 'en' as const);
+}
+
+const spanish: Record<string, string> = {
+  ...es,
+  'Main Dashboard': 'Panel principal',
+  'Connection string (postgresql://…)': 'Cadena de conexión (postgresql://…)',
+  'Connection string guardado': 'Cadena de conexión guardada',
+  'Connection string copiado': 'Cadena de conexión copiada',
+  'Sin connection string': 'Sin cadena de conexión',
+  'Connection string inválido': 'Cadena de conexión inválida',
+  'Revelar connection string': 'Mostrar cadena de conexión',
+  'Copiar solo el connection string': 'Copiar solo la cadena de conexión',
+  'Pegá tu API key': 'Pega tu clave de API',
+  'API key — opcional en servidores locales': 'Clave de API opcional en servidores locales',
+  'Ahora mismo:': 'Modelo actual',
+};
+export function translate(text: string, locale: 'en'|'es') {
+  const dict = locale === 'es' ? spanish : labels;
+  return Object.prototype.hasOwnProperty.call(dict, text) ? dict[text] : text;
+}
 export function useLabels() {
-  const lang = useSyncExternalStore(subscribe, snapshot, () => 'en');
-  return (text: string) => lang === 'es' ? text : labels[text] ?? text;
+  const lang = useLocale();
+  return useCallback((text: string) => translate(text, lang), [lang]);
 }
 export function Language() {
-  const lang = useSyncExternalStore(subscribe, snapshot, () => 'en');
-  return <select aria-label="Language / Idioma" value={lang}
+  const lang = useLocale();
+  return <select aria-label={lang === 'en' ? 'Language' : 'Idioma'} value={lang}
     className="rounded-lg border bg-white px-1 py-1 text-xs font-semibold dark:bg-navy-800 dark:text-white"
     onChange={event => {
       const value = event.target.value;
@@ -98,4 +161,28 @@ export function Language() {
     }}>
     <option value="en">EN</option><option value="es">ES</option>
   </select>;
+}
+
+// Translate presentation strings only. Template arguments are inserted after lookup
+// so that identifiers, parameters and names are never translated as message keys.
+type Locale = 'en' | 'es';
+function display<T>(locale: Locale, value: T, ...args: unknown[]): T {
+  if (typeof value !== 'string') return value;
+  if (!args.length && value.includes('\n')) {
+    return value.split('\n').map(line => display(locale, line)).join('\n') as T;
+  }
+  const key = value.trim().replace(/\s+/g, ' ');
+  const text = translate(key, locale);
+  const translated = text === key ? value : value.replace(value.trim(), () => text);
+  return (args.length ? translated.replace(/\{\{(\d+)\}\}/g,
+    (token, i) => Number(i) < args.length ? String(args[i]) : token) : translated) as T;
+}
+
+export function currentText<T>(value: T, ...args: unknown[]): T {
+  return display(typeof window === 'undefined' ? 'en' : snapshot(), value, ...args);
+}
+
+export function useUiText() {
+  const locale = useLocale();
+  return useCallback(<T,>(value: T, ...args: unknown[]) => display(locale, value, ...args), [locale]);
 }

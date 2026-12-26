@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * /admin/otras-reconstrucciones — Módulo LIBRE (PRD 09).
  *
@@ -50,6 +51,7 @@ const CONFIG_DEFECTO: Propuesta = {
 const inputCls = 'w-full rounded-lg border border-gray-200 dark:border-navy-600 bg-white dark:bg-navy-700 px-2.5 py-1.5 text-sm text-navy-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500';
 
 export default function OtrasReconstruccionesPage() {
+  const uiText = useUiText();
   // ── 1. Subidas ──
   const [subidos, setSubidos] = useState<ArchivoSubido[]>([]);
   const [uploadId, setUploadId] = useState('');
@@ -208,22 +210,17 @@ export default function OtrasReconstruccionesPage() {
       <Card extra="p-5">
         <div className="flex items-center gap-2 mb-1">
           <MdScience className="h-6 w-6 text-brand-500" />
-          <h1 className="text-xl font-bold text-navy-700 dark:text-white">Otras Reconstrucciones</h1>
+          <h1 className="text-xl font-bold text-navy-700 dark:text-white">{uiText("Otras Reconstrucciones")}</h1>
         </div>
         <p className="text-sm text-gray-500 dark:text-gray-400">
-          Reconstrucción libre: inyectá tu k-space (.npy/.h5/.mat) o un .dat Siemens
-          cartesiano (se extrae automáticamente con el lector iterativo y el
-          protocolo Phoenix alimenta al asistente), declará —o dejá que la IA
-          proponga— dimensiones y trayectoria, y reconstruí con fft/SENSE
-          (cartesiano) o RSS/CS (radial/espiral). Las configuraciones que
-          funcionan se guardan como recetas.
+          {uiText("Reconstrucción libre: inyectá tu k-space (.npy/.h5/.mat) o un .dat Siemens cartesiano (se extrae automáticamente con el lector iterativo y el protocolo Phoenix alimenta al asistente), declará —o dejá que la IA proponga— dimensiones y trayectoria, y reconstruí con fft/SENSE (cartesiano) o RSS/CS (radial/espiral). Las configuraciones que funcionan se guardan como recetas.")}
         </p>
       </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* ── 1+2. Datos + asistente ── */}
         <Card extra="p-5 flex flex-col gap-4">
-          <h3 className="font-bold text-navy-700 dark:text-white text-sm uppercase tracking-wide">1 · Datos</h3>
+          <h3 className="font-bold text-navy-700 dark:text-white text-sm uppercase tracking-wide">{uiText("1 · Datos")}</h3>
           <div
             onClick={() => fileRef.current?.click()}
             onDragOver={(e) => e.preventDefault()}
@@ -232,7 +229,7 @@ export default function OtrasReconstruccionesPage() {
           >
             <MdUpload className="h-8 w-8 mx-auto text-gray-400 mb-2" />
             <p className="text-sm text-gray-500 dark:text-gray-400">
-              {subiendo ? 'Subiendo…' : 'Arrastrá o hacé clic para subir k-space o .dat (y trayectoria opcional)'}
+              {subiendo ? uiText("Subiendo…") : uiText("Arrastrá o hacé clic para subir k-space o .dat (y trayectoria opcional)")}
             </p>
             <input ref={fileRef} type="file" multiple hidden
               accept=".npy,.h5,.hdf5,.mat,.npz,.dat"
@@ -245,9 +242,9 @@ export default function OtrasReconstruccionesPage() {
               <select className={inputCls} value={ksName} onChange={(e) => setKsName(e.target.value)}>
                 {subidos.map((a) => <option key={a.name} value={a.name}>{a.name} ({a.size_mb} MB)</option>)}
               </select>
-              <label className="text-xs font-medium text-gray-500">Trayectoria (opcional)</label>
+              <label className="text-xs font-medium text-gray-500">{uiText("Trayectoria (opcional)")}</label>
               <select className={inputCls} value={trajName} onChange={(e) => setTrajName(e.target.value)}>
-                <option value="">— ninguna / generador —</option>
+                <option value="">{uiText("— ninguna / generador —")}</option>
                 {subidos.filter((a) => a.name !== ksName).map((a) => (
                   <option key={a.name} value={a.name}>{a.name}</option>
                 ))}
@@ -258,7 +255,7 @@ export default function OtrasReconstruccionesPage() {
           <div className="flex gap-2">
             <button onClick={analizar} disabled={!ksName || analizando}
               className="flex-1 rounded-lg bg-gray-100 dark:bg-navy-700 px-3 py-2 text-sm font-medium text-navy-700 dark:text-white disabled:opacity-40 hover:bg-gray-200 dark:hover:bg-navy-600">
-              {analizando ? 'Analizando…' : 'Analizar dato'}
+              {analizando ? uiText("Analizando…") : uiText("Analizar dato")}
             </button>
             {huella && (
               <span className="flex items-center gap-1 text-xs text-gray-500 bg-gray-50 dark:bg-navy-800 rounded-lg px-2">
@@ -270,24 +267,24 @@ export default function OtrasReconstruccionesPage() {
           </div>
 
           <h3 className="font-bold text-navy-700 dark:text-white text-sm uppercase tracking-wide pt-2 border-t border-gray-100 dark:border-navy-700">
-            2 · Asistente IA
+            {uiText("2 · Asistente IA")}
           </h3>
-          <textarea className={inputCls + ' min-h-[70px]'} placeholder="Describí el dato: «creo que es un cine radial de corazón, 12 frames, no sé el orden de los ejes»…"
+          <textarea className={inputCls + ' min-h-[70px]'} placeholder={uiText("Describí el dato: «creo que es un cine radial de corazón, 12 frames, no sé el orden de los ejes»…")}
             value={prompt} onChange={(e) => setPrompt(e.target.value)} />
           <button onClick={sugerir} disabled={!huella || sugiriendo}
             className="flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40 hover:opacity-90">
             <MdAutoAwesome className="h-4 w-4" />
-            {sugiriendo ? 'Consultando al modelo…' : 'Sugerir configuración'}
+            {sugiriendo ? uiText("Consultando al modelo…") : uiText("Sugerir configuración")}
           </button>
           {msgIA && (
             <p className="text-xs text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-900/20 rounded-lg px-3 py-2">{msgIA}</p>
           )}
           {config.razonamiento && (
             <div className="text-xs text-gray-500 bg-gray-50 dark:bg-navy-800 rounded-lg px-3 py-2">
-              <p className="font-semibold mb-1">Razonamiento del asistente (confianza {(config.confianza * 100).toFixed(0)}%):</p>
+              <p className="font-semibold mb-1">{uiText("Razonamiento del asistente (confianza")} {(config.confianza * 100).toFixed(0)}%):</p>
               <p>{config.razonamiento}</p>
               {config.inciertos?.length > 0 && (
-                <p className="mt-1 text-amber-600">A confirmar: {config.inciertos.join(' · ')}</p>
+                <p className="mt-1 text-amber-600">{uiText("A confirmar:")} {config.inciertos.join(' · ')}</p>
               )}
             </div>
           )}
@@ -296,19 +293,19 @@ export default function OtrasReconstruccionesPage() {
         {/* ── 3. Config editable ── */}
         <Card extra="p-5 flex flex-col gap-4">
           <h3 className="font-bold text-navy-700 dark:text-white text-sm uppercase tracking-wide">
-            3 · Configuración {recetaAplicada && <span className="text-brand-500 normal-case font-normal">(receta aplicada)</span>}
+            {uiText("3 · Configuración")} {recetaAplicada && <span className="text-brand-500 normal-case font-normal">{uiText("(receta aplicada)")}</span>}
           </h3>
 
           {ndim === 0 ? (
-            <p className="text-xs text-gray-400">Analizá el dato (o aplicá una receta) para configurar.</p>
+            <p className="text-xs text-gray-400">{uiText("Analizá el dato (o aplicá una receta) para configurar.")}</p>
           ) : (
             <>
               <div>
-                <p className="text-xs font-medium text-gray-500 mb-1">Dimensiones — un rol por eje (puede quedar vacío)</p>
+                <p className="text-xs font-medium text-gray-500 mb-1">{uiText("Dimensiones — un rol por eje (puede quedar vacío)")}</p>
                 <div className="grid grid-cols-2 gap-2">
                   {Array.from({ length: ndim }, (_, eje) => (
                     <label key={eje} className="flex items-center gap-2 text-xs">
-                      <span className="font-mono w-20 text-gray-500">eje {eje} <span className="text-gray-400">({shape[eje]})</span></span>
+                      <span className="font-mono w-20 text-gray-500">{uiText("eje")} {eje} <span className="text-gray-400">({shape[eje]})</span></span>
                       <select className={inputCls} value={rolDe(eje)} onChange={(e) => setDim(eje, e.target.value as Rol | '')}>
                         <option value="">—</option>
                         {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
@@ -319,7 +316,7 @@ export default function OtrasReconstruccionesPage() {
               </div>
 
               <div className="grid grid-cols-2 gap-2">
-                <label className="text-xs font-medium text-gray-500">Orden del archivo
+                <label className="text-xs font-medium text-gray-500">{uiText("Orden del archivo")}
                   <select className={inputCls} value={config.orden} onChange={(e) => setConfig({ ...config, orden: e.target.value as 'C' | 'F' })}>
                     <option value="C">C (numpy)</option>
                     <option value="F">F (MATLAB)</option>
@@ -334,29 +331,29 @@ export default function OtrasReconstruccionesPage() {
               </div>
 
               <div>
-                <label className="text-xs font-medium text-gray-500">Trayectoria</label>
+                <label className="text-xs font-medium text-gray-500">{uiText("Trayectoria")}</label>
                 <select className={inputCls} value={config.trayectoria.tipo}
                   onChange={(e) => setConfig({ ...config, trayectoria: { tipo: e.target.value as Propuesta['trayectoria']['tipo'], params: {} } })}>
-                  {TRAJ_TIPOS.map((t) => <option key={t} value={t}>{t}{t === 'archivo' || t === 'auto' ? ' (usa la subida)' : ''}</option>)}
+                  {TRAJ_TIPOS.map((t) => <option key={t} value={t}>{t}{t === 'archivo' || t === 'auto' ? uiText(" (usa la subida)") : ''}</option>)}
                 </select>
                 {config.trayectoria.tipo === 'radial' && (
                   <div className="grid grid-cols-3 gap-2 mt-2">
                     <input type="number" className={inputCls} placeholder="spokes (64)" defaultValue={64}
                       onBlur={(e) => setConfig({ ...config, trayectoria: { ...config.trayectoria, params: { ...config.trayectoria.params, spokes: +e.target.value } } })} />
-                    <input type="number" className={inputCls} placeholder="puntos (256)" defaultValue={256}
+                    <input type="number" className={inputCls} placeholder={uiText("puntos (256)")} defaultValue={256}
                       onBlur={(e) => setConfig({ ...config, trayectoria: { ...config.trayectoria, params: { ...config.trayectoria.params, puntos: +e.target.value } } })} />
                     <select className={inputCls} defaultValue="true"
                       onChange={(e) => setConfig({ ...config, trayectoria: { ...config.trayectoria, params: { ...config.trayectoria.params, golden: e.target.value === 'true' } } })}>
                       <option value="true">golden-angle</option>
-                      <option value="false">equidistante</option>
+                      <option value="false">{uiText("equidistante")}</option>
                     </select>
                   </div>
                 )}
                 {config.trayectoria.tipo === 'espiral' && (
                   <div className="grid grid-cols-3 gap-2 mt-2">
-                    <input type="number" className={inputCls} placeholder="vueltas (8)" defaultValue={8}
+                    <input type="number" className={inputCls} placeholder={uiText("vueltas (8)")} defaultValue={8}
                       onBlur={(e) => setConfig({ ...config, trayectoria: { ...config.trayectoria, params: { ...config.trayectoria.params, vueltas: +e.target.value } } })} />
-                    <input type="number" className={inputCls} placeholder="puntos (1024)" defaultValue={1024}
+                    <input type="number" className={inputCls} placeholder={uiText("puntos (1024)")} defaultValue={1024}
                       onBlur={(e) => setConfig({ ...config, trayectoria: { ...config.trayectoria, params: { ...config.trayectoria.params, puntos: +e.target.value } } })} />
                     <input type="number" className={inputCls} placeholder="interleaves (1)" defaultValue={1}
                       onBlur={(e) => setConfig({ ...config, trayectoria: { ...config.trayectoria, params: { ...config.trayectoria.params, interleaves: +e.target.value } } })} />
@@ -365,24 +362,24 @@ export default function OtrasReconstruccionesPage() {
               </div>
 
               <div className="grid grid-cols-2 gap-2">
-                <label className="text-xs font-medium text-gray-500">Algoritmo
+                <label className="text-xs font-medium text-gray-500">{uiText("Algoritmo")}
                   <select className={inputCls} value={config.motor.algoritmo}
                     onChange={(e) => setConfig({ ...config, motor: { ...config.motor, algoritmo: e.target.value as Propuesta['motor']['algoritmo'] } })}>
                     {ALGORITMOS.map((a) => (
                       <option key={a.id} value={a.id}>
-                        {a.label} {config.trayectoria.tipo === 'cartesiana' ? (a.cart ? '' : '(⚠ no-cartesiano)') : (a.cart ? '(⚠ cartesiano)' : '')}
+                        {uiText(a.label)} {config.trayectoria.tipo === 'cartesiana' ? (a.cart ? '' : uiText("(⚠ no-cartesiano)")) : (a.cart ? uiText("(⚠ cartesiano)") : '')}
                       </option>
                     ))}
                   </select>
                 </label>
-                <label className="text-xs font-medium text-gray-500">Matriz
+                <label className="text-xs font-medium text-gray-500">{uiText("Matriz")}
                   <select className={inputCls} value={config.motor.im_size}
                     onChange={(e) => setConfig({ ...config, motor: { ...config.motor, im_size: +e.target.value } })}>
                     {[128, 256, 512].map((n) => <option key={n} value={n}>{n}×{n}</option>)}
                   </select>
                 </label>
                 {config.trayectoria.tipo !== 'cartesiana' && (
-                  <label className="text-xs font-medium text-gray-500">Motor NUFFT
+                  <label className="text-xs font-medium text-gray-500">{uiText("Motor NUFFT")}
                     <select className={inputCls} value={config.motor.engine ?? 'cuda'}
                       onChange={(e) => setConfig({ ...config, motor: { ...config.motor, engine: e.target.value as 'cuda' | 'mrireco' } })}>
                       <option value="cuda">NFFT.jl · CUDA</option>
@@ -390,14 +387,14 @@ export default function OtrasReconstruccionesPage() {
                     </select>
                   </label>
                 )}
-                <label className="text-xs font-medium text-gray-500">Densidad (no-cartesiano)
+                <label className="text-xs font-medium text-gray-500">{uiText("Densidad (no-cartesiano)")}
                   <select className={inputCls} value={config.motor.density}
                     onChange={(e) => setConfig({ ...config, motor: { ...config.motor, density: e.target.value as 'pipe' | 'none' } })}>
                     <option value="pipe">Pipe-Menon</option>
-                    <option value="none">ninguna</option>
+                    <option value="none">{uiText("ninguna")}</option>
                   </select>
                 </label>
-                <label className="text-xs font-medium text-gray-500">Iteraciones (cs/sense)
+                <label className="text-xs font-medium text-gray-500">{uiText("Iteraciones (cs/sense)")}
                   <input type="number" className={inputCls} value={config.motor.max_iter}
                     onChange={(e) => setConfig({ ...config, motor: { ...config.motor, max_iter: +e.target.value } })} />
                 </label>
@@ -412,7 +409,7 @@ export default function OtrasReconstruccionesPage() {
         <Card extra="p-5 flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <h3 className="font-bold text-navy-700 dark:text-white text-sm uppercase tracking-wide flex items-center gap-1.5">
-              <MdBookmark className="h-4 w-4 text-brand-500" /> 4 · Recetas
+              <MdBookmark className="h-4 w-4 text-brand-500" /> {uiText("4 · Recetas")}
             </h3>
             <button onClick={cargarRecetas} className="text-brand-500 hover:opacity-70"><MdRefresh className="h-4 w-4" /></button>
           </div>
@@ -422,14 +419,14 @@ export default function OtrasReconstruccionesPage() {
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-navy-700 dark:text-white truncate">{r.nombre}</p>
                   <p className="text-[11px] text-gray-400">
-                    {r.fuente === 'semilla' ? 'semilla' : `${r.fuente}${r.veredicto ? ` · ${r.veredicto}` : ''}`}
-                    {r.usos ? ` · ${r.usos} usos` : ''}
+                    {r.fuente === 'semilla' ? uiText("semilla") : `${r.fuente}${r.veredicto ? ` · ${r.veredicto}` : ''}`}
+                    {r.usos ? uiText(" · {{0}} usos", r.usos) : ''}
                     {' · '}{r.config.motor.algoritmo} / {r.config.trayectoria.tipo}
                   </p>
                 </div>
                 <button onClick={() => aplicarReceta(r)}
                   className="text-xs px-2 py-1 rounded-md bg-brand-50 dark:bg-brand-900/30 text-brand-600 dark:text-brand-300 hover:bg-brand-100">
-                  Aplicar
+                  {uiText("Aplicar")}
                 </button>
                 {r.fuente !== 'semilla' && (
                   <button onClick={async () => { await S.borrarReceta(r.id); cargarRecetas(); }}
@@ -439,33 +436,33 @@ export default function OtrasReconstruccionesPage() {
             ))}
           </div>
           <div className="flex gap-2">
-            <input className={inputCls} placeholder="Nombre de la receta (config actual)" value={nombreReceta} onChange={(e) => setNombreReceta(e.target.value)} />
+            <input className={inputCls} placeholder={uiText("Nombre de la receta (config actual)")} value={nombreReceta} onChange={(e) => setNombreReceta(e.target.value)} />
             <button onClick={guardarComoReceta} disabled={!nombreReceta.trim()}
               className="rounded-lg bg-gray-100 dark:bg-navy-700 px-3 text-sm font-medium text-navy-700 dark:text-white disabled:opacity-40">
-              Guardar
+              {uiText("Guardar")}
             </button>
           </div>
         </Card>
 
         {/* ── 5. Lanzar + job ── */}
         <Card extra="p-5 flex flex-col gap-3">
-          <h3 className="font-bold text-navy-700 dark:text-white text-sm uppercase tracking-wide">5 · Lanzar</h3>
-          <input className={inputCls} placeholder="Nombre del job (p.ej. cine_corazon_01)" value={jobName} onChange={(e) => setJobName(e.target.value)} />
+          <h3 className="font-bold text-navy-700 dark:text-white text-sm uppercase tracking-wide">{uiText("5 · Lanzar")}</h3>
+          <input className={inputCls} placeholder={uiText("Nombre del job (p.ej. cine_corazon_01)")} value={jobName} onChange={(e) => setJobName(e.target.value)} />
           <button onClick={lanzar} disabled={launching || !ksName || !jobName.trim()}
             className="flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40 hover:opacity-90">
             <MdPlayArrow className="h-5 w-5" />
-            {launching ? 'Lanzando…' : 'Reconstruir'}
+            {launching ? uiText("Lanzando…") : uiText("Reconstruir")}
           </button>
           {jobId && (
             <div className="rounded-xl border border-gray-200 dark:border-navy-600 p-3 flex flex-col gap-2">
-              {!job && <p className="text-xs text-gray-400 animate-pulse flex items-center gap-1"><MdAccessTime /> esperando…</p>}
+              {!job && <p className="text-xs text-gray-400 animate-pulse flex items-center gap-1"><MdAccessTime /> {uiText("esperando…")}</p>}
               {job && (
                 <>
                   <div className="flex items-center gap-2 text-sm">
                     {job.status === 'done' && <MdCheckCircle className="h-5 w-5 text-green-500" />}
                     {job.status === 'error' && <MdError className="h-5 w-5 text-red-500" />}
                     {(job.status === 'running' || job.status === 'queued') && <MdAccessTime className="h-5 w-5 text-brand-500 animate-pulse" />}
-                    <span className="font-medium">{job.status}</span>
+                    <span className="font-medium">{uiText(job.status)}</span>
                     {job.status !== 'done' && job.status !== 'error' && (
                       <span className="ml-auto text-xs text-gray-400">{job.progress}%</span>
                     )}
@@ -476,8 +473,8 @@ export default function OtrasReconstruccionesPage() {
                   {job.error_msg && <p className="text-xs text-red-600">{job.error_msg}</p>}
                   {job.status === 'done' && (
                     <p className="text-xs text-green-600">
-                      {job.algorithms_completed.join(', ')} — ver el resultado en
-                      <a className="ml-1 underline" href={`/admin/reconstruccion-radial`} target="_blank" rel="noreferrer">Reconstrucción MRI → Explorador</a>
+                      {job.algorithms_completed.join(', ')} {uiText("— ver el resultado en")}
+                      <a className="ml-1 underline" href={`/admin/reconstruccion-radial`} target="_blank" rel="noreferrer">{uiText("Reconstrucción MRI → Explorador")}</a>
                     </p>
                   )}
                 </>
@@ -485,9 +482,9 @@ export default function OtrasReconstruccionesPage() {
             </div>
           )}
 
-          <h3 className="font-bold text-navy-700 dark:text-white text-sm uppercase tracking-wide pt-2 border-t border-gray-100 dark:border-navy-700 mt-2">6 · Historial</h3>
+          <h3 className="font-bold text-navy-700 dark:text-white text-sm uppercase tracking-wide pt-2 border-t border-gray-100 dark:border-navy-700 mt-2">{uiText("6 · Historial")}</h3>
           <div className="flex flex-col gap-1.5 max-h-44 overflow-y-auto pr-1">
-            {historial.length === 0 && <p className="text-xs text-gray-400">sin jobs libres aún</p>}
+            {historial.length === 0 && <p className="text-xs text-gray-400">{uiText("sin jobs libres aún")}</p>}
             {historial.map((j) => (
               <div key={j.job_id} className="flex items-center gap-2 text-xs rounded-lg bg-gray-50 dark:bg-navy-800 px-3 py-2">
                 <span className="font-mono text-gray-400">{(j.created_at ?? '').slice(0, 16).replace('T', ' ')}</span>

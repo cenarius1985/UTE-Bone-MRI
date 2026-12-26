@@ -1,5 +1,6 @@
 'use client';
 
+import { currentRegion, useUiText } from 'components/Language';
 /**
  * PiMapPanel / PiMapsSection
  * ==========================
@@ -269,6 +270,7 @@ const CLS_SELECT =
 function PiControles({
   tes, teC, teL, escala, busy, tesSucios, onTe, onEscala, onRecalcular,
 }: PiControlesProps) {
+  const uiText = useUiText();
   // Sin par de ecos no hay PI dual-eco: el contenedor explica cuál es el caso
   // (cargando todavía, o mapa sin rejilla).
   if (tes.length < 2) return null;
@@ -276,9 +278,9 @@ function PiControles({
     <>
       <label
         className="flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-300"
-        title="Ecos con los que se calcula el PI. Al cambiar uno, el mapa se recalcula con esos dos ecos."
+        title={uiText("Ecos con los que se calcula el PI. Al cambiar uno, el mapa se recalcula con esos dos ecos.")}
       >
-        <span className="text-gray-500 dark:text-gray-400">TE corto</span>
+        <span className="text-gray-500 dark:text-gray-400">{uiText("TE corto")}</span>
         <select
           value={teC ?? tes[0]}
           onChange={(e) => onTe('corto', Number(e.target.value))}
@@ -290,9 +292,9 @@ function PiControles({
       <span className="text-gray-300">→</span>
       <label
         className="flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-300"
-        title="Ecos con los que se calcula el PI. Al cambiar uno, el mapa se recalcula con esos dos ecos."
+        title={uiText("Ecos con los que se calcula el PI. Al cambiar uno, el mapa se recalcula con esos dos ecos.")}
       >
-        <span className="text-gray-500 dark:text-gray-400">TE largo</span>
+        <span className="text-gray-500 dark:text-gray-400">{uiText("TE largo")}</span>
         <select
           value={teL ?? tes[tes.length - 1]}
           onChange={(e) => onTe('largo', Number(e.target.value))}
@@ -303,16 +305,16 @@ function PiControles({
       </label>
       <label
         className="flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-300"
-        title="0–100 %: el mismo color es el mismo PI en todos los mapas y sujetos. Automática: estira el rango a los percentiles 5–95 de cada mapa — más contraste, pero sus colores no se comparan con los de otros mapas."
+        title={uiText("0–100 %: el mismo color es el mismo PI en todos los mapas y sujetos. Automática: estira el rango a los percentiles 5–95 de cada mapa — más contraste, pero sus colores no se comparan con los de otros mapas.")}
       >
-        <span className="text-gray-500 dark:text-gray-400">Escala</span>
+        <span className="text-gray-500 dark:text-gray-400">{uiText("Escala")}</span>
         <select
           value={escala}
           onChange={(e) => onEscala(e.target.value as PiEscala)}
           className={CLS_SELECT}
         >
-          <option value="0-100">0–100 % (igual en todos los mapas)</option>
-          <option value="auto">Automática (p5–p95 del mapa)</option>
+          <option value="0-100">{uiText("0–100 % (igual en todos los mapas)")}</option>
+          <option value="auto">{uiText("Automática (p5–p95 del mapa)")}</option>
         </select>
       </label>
       <button
@@ -325,7 +327,7 @@ function PiControles({
         }`}
       >
         <MdRefresh className={busy ? 'animate-spin' : ''} />
-        {busy ? 'Calculando…' : tesSucios ? 'Calcular PI con los nuevos TEs' : 'Recalcular PI'}
+        {busy ? uiText("Calculando…") : tesSucios ? uiText("Calcular PI con los nuevos TEs") : uiText("Recalcular PI")}
       </button>
     </>
   );
@@ -347,11 +349,12 @@ interface PiResultCardProps {
 }
 
 export function PiResultCard({ label, jobId, res, nota, compact, sinMarco }: PiResultCardProps) {
+  const uiText = useUiText();
   const esPng = res.fuente?.formato === 'png';
   const aviso = typeof res.fuente?.aviso === 'string' ? res.fuente.aviso : null;
   const s = res.stats;
   const fmt = (v: number | null | undefined, d = 1) =>
-    v == null ? '—' : v.toLocaleString('es-CL', { maximumFractionDigits: d });
+    v == null ? '—' : v.toLocaleString(currentRegion(), { maximumFractionDigits: d });
   const tick = encodeURIComponent(String(res.params?.generated_at ?? jobId));
   const sobre100 = s?.n_sobre_100 ?? 0;
   const escala = etiquetaEscalaPi(res);
@@ -360,11 +363,11 @@ export function PiResultCard({ label, jobId, res, nota, compact, sinMarco }: PiR
   return (
     <div className={marco}>
       <p className="mb-2 text-center text-sm font-semibold text-gray-700 dark:text-gray-200">
-        {nota && <span className="mr-1.5 inline-flex">{nota}</span>}
-        {label}
+        {nota && <span className="mr-1.5 inline-flex">{uiText(nota)}</span>}
+        {uiText(label)}
         <span
           className="ml-2 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
-          title="Ecos con los que se calculó este PI (corto → largo) y escala con la que está pintado"
+          title={uiText("Ecos con los que se calculó este PI (corto → largo) y escala con la que está pintado")}
         >
           PI {fmt(res.te_corto_efectivo_us, 0)}→{fmt(res.te_largo_efectivo_us, 0)} µs · {escala}
         </span>
@@ -386,7 +389,7 @@ export function PiResultCard({ label, jobId, res, nota, compact, sinMarco }: PiR
         <img
           key={tick}
           src={`${res.figura_url ?? res.overlay_url}?v=${tick}`}
-          alt={`Mapa PI ${label}`}
+          alt={uiText("Mapa PI {{0}}", label)}
           className="mx-auto block max-h-[70vh] max-w-full h-auto"
           style={{ imageRendering: 'pixelated' }}
           onError={(e) => {
@@ -404,18 +407,18 @@ export function PiResultCard({ label, jobId, res, nota, compact, sinMarco }: PiR
         <img
           key={`cb-${tick}`}
           src={`${res.colorbar_url}?v=${tick}`}
-          alt="Escala PI"
+          alt={uiText("Escala PI")}
           className="mx-auto mt-2 block max-w-full"
         />
       )}
 
       <p className="mt-2 text-center text-xs text-gray-600 dark:text-gray-300">
-        media <strong>{fmt(s?.pi_mean)} %</strong> · mediana {fmt(s?.pi_median)} ·
-        p5 {fmt(s?.pi_p05)} · p95 {fmt(s?.pi_p95)} · {(s?.n_pixels ?? 0).toLocaleString('es-CL')} px
+        {uiText("media")} <strong>{fmt(s?.pi_mean)} %</strong> {uiText("· mediana")} {fmt(s?.pi_median)} ·
+        p5 {fmt(s?.pi_p05)} · p95 {fmt(s?.pi_p95)} · {(s?.n_pixels ?? 0).toLocaleString(currentRegion())} px
       </p>
       {sobre100 > 0 && (
         <p className="mt-1 text-center text-[11px] text-amber-700 dark:text-amber-300">
-          ⚠ {sobre100.toLocaleString('es-CL')} {(sobre100 === 1 ? 'píxel' : 'píxeles')} sobre 100 %: se {(sobre100 === 1 ? 'pinta' : 'pintan')} como 100 %
+          ⚠ {sobre100.toLocaleString(currentRegion())} {(sobre100 === 1 ? uiText("píxel") : uiText("píxeles"))} {uiText("sobre 100 %: se")} {(sobre100 === 1 ? uiText("pinta") : uiText("pintan"))} {uiText("como 100 %")}
         </p>
       )}
 
@@ -427,7 +430,7 @@ export function PiResultCard({ label, jobId, res, nota, compact, sinMarco }: PiR
               download
               className="inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 font-semibold text-emerald-700 hover:underline dark:bg-emerald-900/30 dark:text-emerald-300"
             >
-              <MdDownload /> PI_figura.png (artículo, 4×, con colorbar)
+              <MdDownload /> {uiText("PI_figura.png (artículo, 4×, con colorbar)")}
             </a>
           )}
           <a
@@ -469,6 +472,7 @@ export default function PiMapPanel({
   jobId, vecinos = [], colormap = 'viridis', alpha = 0.65,
   encuadre = ENCUADRE_POR_DEFECTO,
 }: PiMapPanelProps) {
+  const uiText = useUiText();
   const vecinosKey = vecinos.map((v) => `${v.id}|${v.label}`).join(',');
   const slots = useMemo(
     () => [{ id: jobId, label: 'Mapa PI' }, ...vecinos.filter((v) => v.id !== jobId)],
@@ -486,7 +490,7 @@ export default function PiMapPanel({
     <>
     <Card extra="p-4">
       <h2 className="mb-3 text-sm font-bold text-gray-700 dark:text-gray-200">
-        Índice de porosidad dual-eco
+        {uiText("Índice de porosidad dual-eco")}
       </h2>
       <div className="flex flex-wrap items-center gap-3">
         <PiControles
@@ -502,21 +506,21 @@ export default function PiMapPanel({
         />
       </div>
       <p className="mt-2 text-[10px] text-gray-500 dark:text-gray-400">
-        PI = 100 · S(TE largo) / S(TE corto) · señal cruda sobre la máscara del mapa · recalcula sin re-ajustar
+        {uiText("PI = 100 · S(TE largo) / S(TE corto) · señal cruda sobre la máscara del mapa · recalcula sin re-ajustar")}
       </p>
-      {pi.error && <p className="mt-2 text-xs text-red-600">{pi.error}</p>}
+      {pi.error && <p className="mt-2 text-xs text-red-600">{uiText(pi.error)}</p>}
       {res ? (
         <div className="mt-3">
-          <PiResultCard label="Mapa PI" jobId={jobId} res={res} sinMarco />
+          <PiResultCard label={uiText("Mapa PI")} jobId={jobId} res={res} sinMarco />
         </div>
       ) : (
         !pi.error && (
           <p className="mt-3 text-xs text-gray-500">
             {pi.cargando
-              ? 'Cargando los ecos del mapa…'
+              ? uiText("Cargando los ecos del mapa…")
               : pi.busy
-                ? 'Calculando el mapa PI…'
-                : 'Este mapa no tiene un par de ecos para el PI dual-eco.'}
+                ? uiText("Calculando el mapa PI…")
+                : uiText("Este mapa no tiene un par de ecos para el PI dual-eco.")}
           </p>
         )
       )}
@@ -527,15 +531,15 @@ export default function PiMapPanel({
     {otros.length > 0 && (
       <div className="rounded-md border border-gray-200 bg-white p-3 dark:bg-navy-800 dark:border-navy-600 lg:col-span-2">
         <p className="mb-2 text-xs font-bold text-gray-700 dark:text-gray-200">
-          PI de los demás mapas de esta sesión
+          {uiText("PI de los demás mapas de esta sesión")}
           <span className="ml-2 text-[10px] font-normal text-gray-500 dark:text-gray-400">
-            mismos ecos y escala — en la pestaña de cada mapa está junto a su T2*
+            {uiText("mismos ecos y escala — en la pestaña de cada mapa está junto a su T2*")}
           </span>
         </p>
         <div className={`grid ${gridCols} gap-3`}>
           {otros.map((s) => (
             <PiResultCard
-              key={s.id} label={s.label} jobId={s.id} res={pi.results[s.id]} nota={s.nota} compact
+              key={s.id} label={uiText(s.label)} jobId={s.id} res={pi.results[s.id]} nota={s.nota} compact
             />
           ))}
         </div>
@@ -563,6 +567,7 @@ export function PiMapsSection({
   slots, baseTeUs, colormap = 'viridis', alpha = 0.65,
   encuadre = ENCUADRE_POR_DEFECTO, repintar = 0,
 }: PiMapsSectionProps) {
+  const uiText = useUiText();
   const pi = usePiMaps(slots, colormap, alpha, baseTeUs, encuadre, repintar);
   const visibles = slots.filter((s) => pi.results[s.id]);
   const gridCols = slots.length === 1 ? 'grid-cols-1' : slots.length === 2 ? 'grid-cols-2' : 'grid-cols-3';
@@ -572,7 +577,7 @@ export function PiMapsSection({
       <div className="rounded-md border border-gray-200 bg-white p-3 dark:bg-navy-800 dark:border-navy-600">
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
-            Índice de porosidad (dual-eco)
+            {uiText("Índice de porosidad (dual-eco)")}
           </p>
           <PiControles
             tes={pi.tes}
@@ -587,23 +592,23 @@ export function PiMapsSection({
           />
         </div>
         <p className="mt-2 text-[10px] text-gray-500 dark:text-gray-400">
-          PI = 100 · S(TE largo) / S(TE corto) · señal cruda sobre la máscara de cada mapa · un PI por mapa, debajo de su mapa T2*
+          {uiText("PI = 100 · S(TE largo) / S(TE corto) · señal cruda sobre la máscara de cada mapa · un PI por mapa, debajo de su mapa T2*")}
         </p>
-        {pi.error && <p className="mt-2 text-xs text-red-600">{pi.error}</p>}
+        {pi.error && <p className="mt-2 text-xs text-red-600">{uiText(pi.error)}</p>}
       </div>
 
       {visibles.length > 0 ? (
         <div className={`grid ${gridCols} gap-3`}>
           {visibles.map((s) => (
             <PiResultCard
-              key={s.id} label={s.label} jobId={s.id} res={pi.results[s.id]} nota={s.nota} compact
+              key={s.id} label={uiText(s.label)} jobId={s.id} res={pi.results[s.id]} nota={s.nota} compact
             />
           ))}
         </div>
       ) : (
         !pi.error && (
           <p className="text-xs text-gray-500">
-            {pi.cargando ? 'Cargando los ecos de los mapas…' : pi.busy ? 'Calculando los mapas PI…' : 'Ninguno de estos mapas tiene un par de ecos para el PI dual-eco.'}
+            {pi.cargando ? uiText("Cargando los ecos de los mapas…") : pi.busy ? uiText("Calculando los mapas PI…") : uiText("Ninguno de estos mapas tiene un par de ecos para el PI dual-eco.")}
           </p>
         )
       )}

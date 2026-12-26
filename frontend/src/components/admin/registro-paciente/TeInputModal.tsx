@@ -1,4 +1,5 @@
 'use client';
+import { useUiText } from 'components/Language';
 import { useState } from 'react';
 import { MdClose, MdCheck } from 'react-icons/md';
 import type { DatInfo, ScanResult, TeAsignacion } from 'types/patient';
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export default function TeInputModal({ scanResult, onConfirm, onCancel }: Props) {
+  const uiText = useUiText();
   const faltantes = scanResult.archivos_dat.filter(d => d.te_faltante);
   const [values, setValues] = useState<Record<string, string>>(
     Object.fromEntries(faltantes.map(d => [d.nombre, '']))
@@ -56,7 +58,7 @@ export default function TeInputModal({ scanResult, onConfirm, onCancel }: Props)
       <div className="w-full max-w-lg rounded-2xl bg-white shadow-2xl dark:bg-navy-800">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-gray-100 p-4 dark:border-navy-700">
-          <h2 className="text-sm font-bold text-gray-700 dark:text-white">Asignar tiempo de eco (µs)</h2>
+          <h2 className="text-sm font-bold text-gray-700 dark:text-white">{uiText("Asignar tiempo de eco (µs)")}</h2>
           <button onClick={onCancel} className="rounded-lg p-1 hover:bg-gray-100 dark:hover:bg-navy-700">
             <MdClose className="h-4 w-4" />
           </button>
@@ -64,8 +66,7 @@ export default function TeInputModal({ scanResult, onConfirm, onCancel }: Props)
 
         <div className="p-4 space-y-3">
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            Confirme el TE efectivo de cada archivo. En UTE2DCS, revise si 20 y 50 corresponden a 30 y 60 µs.
-            Ingrese el valor en <strong>microsegundos</strong> (ej: 10000 = 10 ms).
+            {uiText("Confirme el TE efectivo de cada archivo. En UTE2DCS, revise si 20 y 50 corresponden a 30 y 60 µs. Ingrese el valor en")} <strong>{uiText("microsegundos")}</strong> {uiText("(ej: 10000 = 10 ms).")}
           </p>
 
           {faltantes.map(d => (
@@ -75,29 +76,29 @@ export default function TeInputModal({ scanResult, onConfirm, onCancel }: Props)
                 <input
                   type="number" min={1} max={500000} step={1}
                   className="flex-1 rounded-lg border border-gray-200 px-3 py-1.5 text-sm dark:border-navy-600 dark:bg-navy-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-400"
-                  placeholder="ej: 10000"
+                  placeholder={uiText("ej: 10000")}
                   value={values[d.nombre]}
                   onChange={e => setValues(v => ({ ...v, [d.nombre]: e.target.value }))}
                 />
                 <span className="text-xs text-gray-400">µs</span>
               </div>
               <p className="text-xs text-gray-400">
-                Nombre destino: <span className="font-mono text-brand-500">{preview(d.nombre, values[d.nombre])}</span>
+                {uiText("Nombre destino:")} <span className="font-mono text-brand-500">{preview(d.nombre, values[d.nombre])}</span>
               </p>
             </div>
           ))}
 
-          {error && <p className="rounded-lg bg-red-50 p-2 text-xs text-red-600 dark:bg-red-900/20">{error}</p>}
+          {error && <p className="rounded-lg bg-red-50 p-2 text-xs text-red-600 dark:bg-red-900/20">{uiText(error)}</p>}
         </div>
 
         <div className="flex justify-end gap-2 border-t border-gray-100 p-4 dark:border-navy-700">
           <button onClick={onCancel} className="rounded-xl px-4 py-2 text-sm text-gray-500 hover:bg-gray-100 dark:hover:bg-navy-700">
-            Cancelar
+            {uiText("Cancelar")}
           </button>
           <button onClick={handleConfirm} disabled={loading}
             className="flex items-center gap-2 rounded-xl bg-brand-500 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-50">
             <MdCheck className="h-4 w-4" />
-            {loading ? 'Aplicando…' : 'Confirmar TEs'}
+            {loading ? uiText("Aplicando…") : uiText("Confirmar TEs")}
           </button>
         </div>
       </div>

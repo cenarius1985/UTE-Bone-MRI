@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 import { useDrawings, type Study, type Entry } from './useDrawings';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -163,6 +164,7 @@ export default function TriComponentROICanvas({
   tipoTejido, onSubmit, onValidate, disabled = false,
   study, runsControl, roiOrderOverride, permitirSecciones = false,
 }: TriComponentROICanvasProps) {
+  const uiText = useUiText();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imgRef    = useRef<HTMLImageElement | null>(null);
 
@@ -680,7 +682,7 @@ export default function TriComponentROICanvas({
         )}
         {!library.active && allROIsDone && (
           <span className="rounded-full bg-green-500 px-3 py-1 text-sm font-bold text-white">
-            Todas las ROIs completadas
+            {uiText("Todas las ROIs completadas")}
           </span>
         )}
       </div>
@@ -690,7 +692,7 @@ export default function TriComponentROICanvas({
       {!library.active && permitirSecciones && (
         <div className="rounded-lg bg-gray-50 dark:bg-navy-800 p-3">
           <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-2">
-            Secciones de cortical — cada una se analiza en cada recon marcada (médula y ruido son compartidas)
+            {uiText("Secciones de cortical — cada una se analiza en cada recon marcada (médula y ruido son compartidas)")}
           </p>
           <div className="flex flex-col gap-1.5">
             {secciones.map((sec, i) => (
@@ -702,7 +704,7 @@ export default function TriComponentROICanvas({
                   onChange={e => setSecciones(prev =>
                     prev.map((s, j) => j === i ? { ...s, etiqueta: e.target.value } : s))}
                   className="w-28 rounded border border-gray-300 bg-white px-2 py-0.5 text-xs dark:border-navy-600 dark:bg-navy-900 dark:text-gray-200"
-                  aria-label={`Etiqueta de la sección ${i + 1}`}
+                  aria-label={uiText("Etiqueta de la sección {{0}}", i + 1)}
                 />
                 {/* Sitio de la sección (M7-A): pisa el del análisis/registro */}
                 <select
@@ -710,12 +712,12 @@ export default function TriComponentROICanvas({
                   onChange={e => setSecciones(prev =>
                     prev.map((s, j) => j === i ? { ...s, sitio: e.target.value === 'otro' ? ' ' : e.target.value } : s))}
                   className="rounded border border-gray-300 bg-white px-1.5 py-0.5 text-xs dark:border-navy-600 dark:bg-navy-900 dark:text-gray-200"
-                  title="Sitio anatómico de esta sección"
+                  title={uiText("Sitio anatómico de esta sección")}
                 >
-                  <option value="">— hueso —</option>
+                  <option value="">{uiText("— hueso —")}</option>
                   <option value="tibia">tibia</option>
-                  <option value="peroné">peroné</option>
-                  <option value="otro">otro…</option>
+                  <option value="peroné">{uiText("peroné")}</option>
+                  <option value="otro">{uiText("otro…")}</option>
                 </select>
                 {!['', 'tibia', 'peroné'].includes(sec.sitio) && sec.sitio !== ' ' && (
                   <input
@@ -732,14 +734,14 @@ export default function TriComponentROICanvas({
                         ? `(${sec.roi.cx},${sec.roi.cy}) r=${sec.roi.r}`
                         : sec.roi.tipo === 'libre'
                           ? `${sec.roi.points.length} pts`
-                          : 'pixeles')
-                    : 'pendiente'}
+                          : uiText("pixeles"))
+                    : uiText("pendiente")}
                 </span>
                 {secciones.length > 1 && (
                   <button
                     onClick={() => setSecciones(prev => prev.filter((_, j) => j !== i))}
                     className="ml-auto rounded px-1.5 text-xs text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
-                    title="Quitar sección"
+                    title={uiText("Quitar sección")}
                   >✕</button>
                 )}
               </div>
@@ -748,10 +750,10 @@ export default function TriComponentROICanvas({
           <button
             onClick={() => setSecciones(prev => [...prev, { etiqueta: `ROI ${prev.length + 1}`, roi: null, sitio: '' }])}
             disabled={rois.length > 0 || !!drawingCircle || !!drawingPoly}
-            title={rois.length > 0 ? 'Las secciones se definen antes de las ROIs compartidas' : undefined}
+            title={rois.length > 0 ? uiText("Las secciones se definen antes de las ROIs compartidas") : undefined}
             className="mt-2 rounded border border-brand-400 px-3 py-1 text-xs font-medium text-brand-600 hover:bg-brand-50 disabled:opacity-40 dark:text-brand-300"
           >
-            + Añadir sección
+            {uiText("+ Añadir sección")}
           </button>
         </div>
       )}
@@ -760,7 +762,7 @@ export default function TriComponentROICanvas({
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {!allROIsDone && (
           <>
-            <span className="font-medium text-gray-600 dark:text-gray-300">Modo:</span>
+            <span className="font-medium text-gray-600 dark:text-gray-300">{uiText("Modo:")}</span>
             {(['circulo', 'poligono', 'pan'] as DrawMode[]).map(mode => (
               <button
                 key={mode}
@@ -771,13 +773,13 @@ export default function TriComponentROICanvas({
                     : 'border-gray-300 text-gray-600 hover:border-brand-400 dark:text-gray-300'
                 }`}
               >
-                {mode === 'circulo' ? '⊙ Círculo' : mode === 'poligono' ? '⬡ Polígono' : '✋ Pan'}
+                {mode === 'circulo' ? uiText("⊙ Círculo") : mode === 'poligono' ? uiText("⬡ Polígono") : '✋ Pan'}
               </button>
             ))}
             <span className="text-gray-400 dark:text-gray-500 text-xs">
-              {drawMode === 'circulo'  && (nextLabel ? `Arrastrar → ${nextLabel}` : '')}
-              {drawMode === 'poligono' && 'Click = punto · Doble-click = cerrar'}
-              {drawMode === 'pan'      && 'Arrastrar para desplazar'}
+              {drawMode === 'circulo'  && (nextLabel ? uiText("Arrastrar → {{0}}", nextLabel) : '')}
+              {drawMode === 'poligono' && uiText("Click = punto · Doble-click = cerrar")}
+              {drawMode === 'pan'      && uiText("Arrastrar para desplazar")}
             </span>
             <span className="text-gray-300 dark:text-gray-600">|</span>
           </>
@@ -785,13 +787,13 @@ export default function TriComponentROICanvas({
 
         {/* Zoom controls */}
         <div className="flex items-center gap-1">
-          <button onClick={zoomOut} className="rounded border border-gray-300 px-2 py-1 text-gray-600 hover:border-gray-400 dark:text-gray-300" title="Alejar">−</button>
+          <button onClick={zoomOut} className="rounded border border-gray-300 px-2 py-1 text-gray-600 hover:border-gray-400 dark:text-gray-300" title={uiText("Alejar")}>−</button>
           <span className="min-w-[52px] text-center text-xs text-gray-500 dark:text-gray-400 tabular-nums">
             {Math.round(totalScale * 100)}%
           </span>
-          <button onClick={zoomIn}  className="rounded border border-gray-300 px-2 py-1 text-gray-600 hover:border-gray-400 dark:text-gray-300" title="Acercar">+</button>
+          <button onClick={zoomIn}  className="rounded border border-gray-300 px-2 py-1 text-gray-600 hover:border-gray-400 dark:text-gray-300" title={uiText("Acercar")}>+</button>
           {zoomFactor !== 1.0 && (
-            <button onClick={resetView} className="rounded border border-gray-200 px-2 py-1 text-xs text-gray-500 hover:border-gray-400 dark:text-gray-400" title="Restablecer vista">↺</button>
+            <button onClick={resetView} className="rounded border border-gray-200 px-2 py-1 text-xs text-gray-500 hover:border-gray-400 dark:text-gray-400" title={uiText("Restablecer vista")}>↺</button>
           )}
           <button
             onClick={() => setSaturar(v => !v)}
@@ -800,13 +802,13 @@ export default function TriComponentROICanvas({
                 ? 'bg-amber-400 text-gray-900 border-amber-500'
                 : 'border-gray-300 text-gray-600 hover:border-amber-400 dark:text-gray-300'
             }`}
-            title="Saturar imagen: realza la señal baja del fondo para ubicar la ROI de ruido (sólo pantalla — no afecta el análisis)"
+            title={uiText("Saturar imagen: realza la señal baja del fondo para ubicar la ROI de ruido (sólo pantalla — no afecta el análisis)")}
           >
-            {saturar ? '☀ Saturado' : '☀ Saturar'}
+            {saturar ? uiText("☀ Saturado") : uiText("☀ Saturar")}
           </button>
         </div>
         <span className="text-xs text-gray-400 dark:text-gray-500">
-          Rueda = zoom · Clic medio = pan · {imageWidth}×{imageHeight}px
+          {uiText("Rueda = zoom · Clic medio = pan ·")} {imageWidth}×{imageHeight}px
         </span>
       </div>
 
@@ -817,7 +819,7 @@ export default function TriComponentROICanvas({
       >
         {!imageLoaded && (
           <div className="flex items-center justify-center text-gray-400 w-full h-full">
-            Cargando imagen…
+            {uiText("Cargando imagen…")}
           </div>
         )}
         <canvas
@@ -843,14 +845,14 @@ export default function TriComponentROICanvas({
             : 'border-yellow-300 bg-yellow-50 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300'
         }`}>
           <p className="font-semibold mb-1">
-            {validation.valid ? '✓ ROIs válidas' : '⚠ ROIs ajustadas automáticamente'}
+            {validation.valid ? uiText("✓ ROIs válidas") : uiText("⚠ ROIs ajustadas automáticamente")}
           </p>
           {validation.errores.map((e, i)     => <p key={i} className="text-xs">{e}</p>)}
           {validation.advertencias.map((a, i) => <p key={i} className="text-xs opacity-80">{a}</p>)}
           {!validation.valid && (
             <button onClick={handleApplyAdjusted}
               className="mt-2 rounded bg-yellow-500 px-3 py-1 text-xs font-medium text-white hover:bg-yellow-600">
-              Aplicar ROIs ajustadas
+              {uiText("Aplicar ROIs ajustadas")}
             </button>
           )}
         </div>
@@ -862,19 +864,19 @@ export default function TriComponentROICanvas({
           onClick={handleUndo}
           disabled={(library.active&&!drawingCircle&&!drawingPoly)||rois.length === 0 && (!permitirSecciones || secciones.every(s => s.roi === null)) && !drawingCircle && !drawingPoly}
           className="rounded border border-gray-300 px-3 py-1.5 text-sm text-gray-600 hover:border-gray-400 disabled:opacity-40 dark:text-gray-300"
-        >↩ Deshacer</button>
+        >{uiText("↩ Deshacer")}</button>
 
         {!library.active && onValidate && (rois.length > 0 || (permitirSecciones && secciones.some(s => s.roi !== null))) && (
           <button onClick={handleValidate} disabled={validating}
             className="rounded border border-brand-400 px-3 py-1.5 text-sm text-brand-600 hover:bg-brand-50 disabled:opacity-40 dark:text-brand-300">
-            {validating ? 'Validando…' : '✓ Validar ROI'}
+            {validating ? uiText("Validando…") : uiText("✓ Validar ROI")}
           </button>
         )}
 
         {!library.active && allROIsDone && (
           <button onClick={handleSubmit}
             className="rounded bg-brand-500 px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-600">
-            Confirmar ROIs →
+            {uiText("Confirmar ROIs →")}
           </button>
         )}
       </div>
@@ -883,7 +885,7 @@ export default function TriComponentROICanvas({
       {!library.active && rois.length > 0 && (
         <div className="rounded-lg bg-gray-50 dark:bg-navy-800 p-3">
           <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">
-            ROIs definidas (coords. imagen original)
+            {uiText("ROIs definidas (coords. imagen original)")}
           </p>
           <div className="flex flex-wrap gap-2">
             {rois.map((roi, i) => (

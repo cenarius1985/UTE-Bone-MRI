@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * LiveConsole — terminal en vivo + barra de progreso para la simulación (Fase D).
  * Recibe el texto del log acumulado (por polling de /jobs/log) y un estado.
@@ -23,6 +24,7 @@ function extractProgress(log: string): number | null {
 }
 
 export default function LiveConsole({ log, running }: Props) {
+  const uiText = useUiText();
   const preRef = useRef<HTMLPreElement>(null);
   const pct = extractProgress(log);
 
@@ -45,19 +47,19 @@ export default function LiveConsole({ log, running }: Props) {
           )}
         </div>
         <span className="w-20 text-right text-xs font-medium text-gray-600 dark:text-gray-300">
-          {pct !== null ? `${pct}%` : running ? 'en curso…' : ''}
+          {pct !== null ? `${pct}%` : running ? uiText("en curso…") : ''}
         </span>
       </div>
 
       {/* Terminal */}
       <div className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-navy-700 dark:text-white">
-        <MdTerminal /> Salida en vivo
+        <MdTerminal /> {uiText("Salida en vivo")}
       </div>
       <pre
         ref={preRef}
         className="max-h-72 overflow-auto rounded-xl bg-navy-900 p-4 text-xs leading-relaxed text-green-300"
       >
-        {log || (running ? 'Iniciando…' : '(sin salida)')}
+        {log || (running ? uiText("Iniciando…") : uiText("(sin salida)"))}
       </pre>
     </div>
   );

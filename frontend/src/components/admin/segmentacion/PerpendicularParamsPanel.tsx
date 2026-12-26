@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * PerpendicularParamsPanel
  * ========================
@@ -67,6 +68,7 @@ function CampoNumero({ valor, alCambiar, spec, deshabilitado = false }: {
   spec: ParametroNumerico;
   deshabilitado?: boolean;
 }) {
+  const uiText = useUiText();
   const { label, ayuda, min, max, step, unidad, entero } = spec;
   const [texto, setTexto] = useState(String(valor));
   useEffect(() => { setTexto(String(valor)); }, [valor]);
@@ -78,9 +80,9 @@ function CampoNumero({ valor, alCambiar, spec, deshabilitado = false }: {
     <div>
       <label className="block text-sm">
         <span className="flex items-baseline justify-between gap-2">
-          <span>{label}</span>
+          <span>{uiText(label)}</span>
           <span className="text-[11px] text-gray-400">
-            {min} a {max !== null ? max : 'sin tope'}{entero ? ' · entero' : ''} {unidad}
+            {min} {uiText("a")} {max !== null ? max : uiText("sin tope")}{entero ? uiText(" · entero") : ''} {unidad}
           </span>
         </span>
         <input
@@ -95,7 +97,7 @@ function CampoNumero({ valor, alCambiar, spec, deshabilitado = false }: {
           className={INPUT}
         />
       </label>
-      <p className={AYUDA}>{ayuda}</p>
+      <p className={AYUDA}>{uiText(ayuda)}</p>
     </div>
   );
 }
@@ -103,6 +105,7 @@ function CampoNumero({ valor, alCambiar, spec, deshabilitado = false }: {
 /** Histograma de intensidades crudas del rectángulo, con el umbral marcado.
  *  Escala logarítmica en altura: cuando un nivel domina, el otro sigue visible. */
 function HistogramaUmbral({ hist, thr }: { hist: RoiHistogram; thr: number }) {
+  const uiText = useUiText();
   const n = hist.counts.length;
   const vmaxC = Math.max(...hist.counts, 1);
   const vmin = hist.edges[0];
@@ -125,7 +128,7 @@ function HistogramaUmbral({ hist, thr }: { hist: RoiHistogram; thr: number }) {
       <div className="mt-0.5 flex justify-between text-[10px] text-gray-400">
         <span>{vmin}</span>
         <span>
-          {(hist.dark_fraction * 100).toFixed(1)} % del rectángulo bajo el umbral
+          {(hist.dark_fraction * 100).toFixed(1)} {uiText("% del rectángulo bajo el umbral")}
         </span>
         <span>{vmax}</span>
       </div>
@@ -137,6 +140,7 @@ export default function PerpendicularParamsPanel({
   params, onParams, headerSpacing, spacingModo, onSpacingModo, spacingFila, spacingColumna,
   onSpacingFila, onSpacingColumna, fovMm, nx, onFovMm, onNx, onAplicarFov, thrAid,
 }: Props) {
+  const uiText = useUiText();
   const cambiar = (clave: keyof PerpendicularParams) => (v: unknown) => onParams({ ...params, [clave]: v });
   const enReplica = params.sampling === 'replica';
   const fovOk = fovEntreMatriz(fovMm, parseNumero(nx) ?? 0, parseNumero(nx) ?? 0) !== null;
@@ -151,7 +155,7 @@ export default function PerpendicularParamsPanel({
     <div className="space-y-4">
       {/* ── Tamaño de píxel ── */}
       <div className="rounded-md border border-indigo-200 bg-indigo-50/60 p-3 dark:border-indigo-800 dark:bg-indigo-900/20">
-        <div className="text-sm font-semibold text-indigo-700 dark:text-indigo-300">Tamaño de píxel</div>
+        <div className="text-sm font-semibold text-indigo-700 dark:text-indigo-300">{uiText("Tamaño de píxel")}</div>
 
         {headerSpacing && (
           <label className="mt-1.5 flex items-start gap-2 text-sm">
@@ -159,11 +163,11 @@ export default function PerpendicularParamsPanel({
               checked={spacingModo === 'manual'}
               onChange={(e) => onSpacingModo(e.target.checked ? 'manual' : 'header')} />
             <span>
-              Header del .dcm:{' '}
+              {uiText("Header del .dcm:")}{' '}
               <b>{espaciadoTexto(headerSpacing[0])} × {espaciadoTexto(headerSpacing[1])} mm/px</b>
               {spacingModo === 'header'
-                ? ' (fila × columna) — es el que se usa.'
-                : ' — marcado: se usa el valor ingresado a mano.'}
+                ? uiText(" (fila × columna) — es el que se usa.")
+                : uiText(" — marcado: se usa el valor ingresado a mano.")}
             </span>
           </label>
         )}
@@ -171,39 +175,38 @@ export default function PerpendicularParamsPanel({
         {spacingModo === 'manual' && (
           <>
             <div className="mt-2 grid grid-cols-2 gap-2">
-              <label className="text-sm">Fila (mm/px)
+              <label className="text-sm">{uiText("Fila (mm/px)")}
                 <input type="number" min={0} step="any" value={spacingFila}
                   onChange={(e) => onSpacingFila(e.target.value)} className={INPUT} />
               </label>
-              <label className="text-sm">Columna (mm/px)
+              <label className="text-sm">{uiText("Columna (mm/px)")}
                 <input type="number" min={0} step="any" value={spacingColumna}
                   onChange={(e) => onSpacingColumna(e.target.value)} className={INPUT} />
               </label>
             </div>
             <p className={AYUDA}>
-              Ingresado a mano (queda registrado como «manual»). Para una matriz cuadrada ambos
-              valores son iguales: FOV ÷ N.
+              {uiText("Ingresado a mano (queda registrado como «manual»). Para una matriz cuadrada ambos valores son iguales: FOV ÷ N.")}
             </p>
             <div className="mt-2 flex flex-wrap items-end gap-2">
               <label className="text-xs">FOV (mm)
                 <input type="number" min={0} step="any" value={fovMm}
                   onChange={(e) => onFovMm(e.target.value)} className={`${INPUT} w-24`} />
               </label>
-              <span className="pb-2 text-xs text-gray-500">÷ matriz N</span>
+              <span className="pb-2 text-xs text-gray-500">{uiText("÷ matriz N")}</span>
               <label className="text-xs">N
                 <input type="number" min={1} step={1} value={nx}
                   onChange={(e) => onNx(e.target.value)} className={`${INPUT} w-20`} />
               </label>
               <button type="button" onClick={onAplicarFov} disabled={!fovOk}
                 className="rounded-md border border-gray-300 px-2 py-1 text-xs font-medium hover:bg-gray-50 disabled:opacity-40 dark:border-navy-600 dark:text-white">
-                Calcular
+                {uiText("Calcular")}
               </button>
             </div>
             {!espaciadoListo && (
               <p className={`${AYUDA} text-amber-700 dark:text-amber-400`}>
                 {headerSpacing
-                  ? 'Ingresa los dos valores (mayores que cero) o vuelve al valor del header.'
-                  : 'Esta imagen no trae el tamaño de píxel: ingrésalo para medir en milímetros.'}
+                  ? uiText("Ingresa los dos valores (mayores que cero) o vuelve al valor del header.")
+                  : uiText("Esta imagen no trae el tamaño de píxel: ingrésalo para medir en milímetros.")}
               </p>
             )}
           </>
@@ -217,17 +220,16 @@ export default function PerpendicularParamsPanel({
           <>
             <input type="range" min={sMin} max={sMax} step={Math.max(1, (sMax - sMin) / 400)}
               value={Math.min(Math.max(params.thr, sMin), sMax)}
-              aria-label="Umbral de intensidad"
+              aria-label={uiText("Umbral de intensidad")}
               onChange={(e) => onParams({ ...params, thr: Number(e.target.value) })}
               className="mt-2 w-full" />
             <HistogramaUmbral hist={hist} thr={params.thr} />
             <p className={AYUDA}>
-              Histograma de intensidades del rectángulo (rojo = bajo el umbral). El control deslizante
-              abarca ese rango ({sMin}–{sMax}); en rojo sobre la imagen se ven los píxeles que quedan por debajo.
+              {uiText("Histograma de intensidades del rectángulo (rojo = bajo el umbral). El control deslizante abarca ese rango (")}{sMin}–{sMax}{uiText("); en rojo sobre la imagen se ven los píxeles que quedan por debajo.")}
             </p>
           </>
         )}
-        {!hist && <p className={AYUDA}>Dibuja el rectángulo para ver el histograma de intensidades y el control deslizante del umbral.</p>}
+        {!hist && <p className={AYUDA}>{uiText("Dibuja el rectángulo para ver el histograma de intensidades y el control deslizante del umbral.")}</p>}
       </div>
 
       {/* ── Resto de los parámetros numéricos (los que la réplica no usa, deshabilitados) ── */}
@@ -243,41 +245,38 @@ export default function PerpendicularParamsPanel({
       {/* Rango de grosor: la única regla que cruza dos campos */}
       {params.max_mm <= params.min_mm && (
         <p className="text-xs text-amber-700 dark:text-amber-400">
-          El grosor máximo ({params.max_mm} mm) debe ser mayor que el mínimo ({params.min_mm} mm).
+          {uiText("El grosor máximo (")}{params.max_mm} {uiText("mm) debe ser mayor que el mínimo (")}{params.min_mm} mm).
         </p>
       )}
 
       {/* ── Opciones (dos por fila: con tres, las etiquetas largas se cortaban) ── */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label className="block text-sm">Estadística principal
+          <label className="block text-sm">{uiText("Estadística principal")}
             <select value={params.statistic} onChange={(e) => cambiar('statistic')(e.target.value)} className={SELECT}>
-              {ESTADISTICAS.map((e) => <option key={e.valor} value={e.valor}>{e.label}</option>)}
+              {ESTADISTICAS.map((e) => <option key={e.valor} value={e.valor}>{uiText(e.label)}</option>)}
             </select>
           </label>
           <p className={AYUDA}>{ESTADISTICAS.find((e) => e.valor === params.statistic)?.ayuda}</p>
         </div>
         <div>
-          <label className="block text-sm">Muestreo
+          <label className="block text-sm">{uiText("Muestreo")}
             <select value={params.sampling} onChange={(e) => cambiar('sampling')(e.target.value)} className={SELECT}>
-              {MUESTREOS.map((m) => <option key={m.valor} value={m.valor}>{m.label}</option>)}
+              {MUESTREOS.map((m) => <option key={m.valor} value={m.valor}>{uiText(m.label)}</option>)}
             </select>
           </label>
           <p className={AYUDA}>{MUESTREOS.find((m) => m.valor === params.sampling)?.ayuda}</p>
           {enReplica && (
             <p className={`${AYUDA} text-amber-700 dark:text-amber-400`}>
-              Con la réplica exacta los perfiles salen del borde, avanzan una línea entera del eje de
-              rastreo por muestra y son perpendiculares a la recta ajustada del tramo. Por eso aquí
-              no se usan «Dirección del perfil», «Ventana de la normal local», «Paso de muestreo» e
-              «Inicio antes del borde»: quedan deshabilitados.
+              {uiText("Con la réplica exacta los perfiles salen del borde, avanzan una línea entera del eje de rastreo por muestra y son perpendiculares a la recta ajustada del tramo. Por eso aquí no se usan «Dirección del perfil», «Ventana de la normal local», «Paso de muestreo» e «Inicio antes del borde»: quedan deshabilitados.")}
             </p>
           )}
         </div>
         <div className={enReplica ? 'opacity-50' : ''}>
-          <label className="block text-sm">Dirección del perfil
+          <label className="block text-sm">{uiText("Dirección del perfil")}
             <select value={params.normals} onChange={(e) => cambiar('normals')(e.target.value)}
               disabled={enReplica} className={SELECT}>
-              {NORMALES.map((n) => <option key={n.valor} value={n.valor}>{n.label}</option>)}
+              {NORMALES.map((n) => <option key={n.valor} value={n.valor}>{uiText(n.label)}</option>)}
             </select>
           </label>
           <p className={AYUDA}>{NORMALES.find((n) => n.valor === params.normals)?.ayuda}</p>
@@ -286,7 +285,7 @@ export default function PerpendicularParamsPanel({
 
       <button type="button" onClick={() => onParams({ ...PERP_PARAMS_DEFAULT })}
         className="inline-flex items-center gap-1 rounded-md border border-gray-300 px-2 py-1 text-xs text-gray-700 hover:bg-gray-50 dark:border-navy-600 dark:text-gray-300">
-        <MdRestore className="h-3.5 w-3.5" /> Restablecer valores por defecto
+        <MdRestore className="h-3.5 w-3.5" /> {uiText("Restablecer valores por defecto")}
       </button>
     </div>
   );

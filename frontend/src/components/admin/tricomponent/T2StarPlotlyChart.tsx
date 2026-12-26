@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText, currentText } from 'components/Language';
 /**
  * T2StarPlotlyChart
  * =================
@@ -12,6 +13,7 @@
  * pueda recortarlos con herramientas de edición sin afectar las curvas.
  */
 
+import { useLabels } from 'components/Language';
 import dynamic from 'next/dynamic';
 import { useCallback, useMemo } from 'react';
 
@@ -36,7 +38,7 @@ const Plot = dynamic(
     ]);
     return createPlotlyComponent(Plotly as any);
   },
-  { ssr: false, loading: () => <div className="h-[520px] flex items-center justify-center text-sm text-gray-400">Cargando gráfico…</div> },
+  { ssr: false, loading: () => <div className="h-[520px] flex items-center justify-center text-sm text-gray-400">{currentText("Cargando gráfico…")}</div> },
 );
 
 // ── Helpers de formato ──────────────────────────────────────────────────────
@@ -80,6 +82,8 @@ interface Props {
 // ── Componente ────────────────────────────────────────────────────────────────
 
 export default function T2StarPlotlyChart({ data, hojaAngosta = false, notaAncla }: Props) {
+  const uiText = useUiText();
+  const tr = useLabels();
   /**
    * Divisor de normalización: la señal del PRIMER eco (S₀).
    *
@@ -197,9 +201,9 @@ export default function T2StarPlotlyChart({ data, hojaAngosta = false, notaAncla
         y: [norm(data.noise_floor), norm(data.noise_floor)],
         mode: 'lines',
         type: 'scatter',
-        name: 'Noise Floor',
+        name: tr('Nivel de ruido'),
         line: { color: '#e74c3c', dash: 'dash', width: 1.5 },
-        hovertemplate: `Noise Floor = ${fmtSenal(norm(data.noise_floor), 4)} · S/S₀<extra></extra>`,
+        hovertemplate: `${tr('Nivel de ruido')} = ${fmtSenal(norm(data.noise_floor), 4)} · S/S₀<extra></extra>`,
       });
     }
 
@@ -210,7 +214,7 @@ export default function T2StarPlotlyChart({ data, hojaAngosta = false, notaAncla
         y: normArr(data.marrow_signal),
         mode: 'markers',
         type: 'scatter',
-        name: 'Marrow Data',
+        name: tr('Datos de médula'),
         yaxis: 'y2',
         marker: {
           color: 'gold',
@@ -218,7 +222,7 @@ export default function T2StarPlotlyChart({ data, hojaAngosta = false, notaAncla
           symbol: 'square',
           line: { color: 'orange', width: 1.2 },
         },
-        hovertemplate: 'TE = %{x:.0f} µs<br>Médula = %{y:.4f}<extra>Marrow Data</extra>',
+        hovertemplate: `TE = %{x:.0f} µs<br>${tr('Médula')} = %{y:.4f}<extra>${tr('Datos de médula')}</extra>`,
       });
     }
 
@@ -243,7 +247,7 @@ export default function T2StarPlotlyChart({ data, hojaAngosta = false, notaAncla
       });
 
     return traces;
-  }, [data, norm, normArr, recomendadas]);
+  }, [data, norm, normArr, recomendadas, tr]);
 
   // Layout del decay. La construcción vive en `t2StarLayout` para poder probar
   // que nunca emite una clave `undefined` — ver el comentario de ese módulo.
@@ -283,7 +287,7 @@ export default function T2StarPlotlyChart({ data, hojaAngosta = false, notaAncla
   const snrLayout = useMemo<any>(() => {
     const snrMax = Math.max(30, data.snr_db.length ? Math.max(...data.snr_db) * 1.1 : 30);
     return {
-      title: { text: '<b>SNR Quality</b>', font: { size: 15 } },
+      title: { text: `<b>${tr('Calidad de la SNR')}</b>`, font: { size: 15 } },
       xaxis: { title: 'TE (µs)', rangemode: 'tozero' },
       yaxis: { title: 'SNR (dB)', range: [0, snrMax] },
       legend: { orientation: 'h', x: 0, y: -0.2 },
@@ -298,15 +302,15 @@ export default function T2StarPlotlyChart({ data, hojaAngosta = false, notaAncla
         { type: 'rect', xref: 'paper', yref: 'y', x0: 0, x1: 1, y0: 25, y1: snrMax, fillcolor: 'rgba(39,174,96,0.18)', line: { width: 0 } },
       ],
       annotations: [
-        { xref: 'paper', yref: 'y', x: 0.98, y: 7.5,  text: 'POOR', showarrow: false, font: { color: '#c0392b', size: 10 } },
-        { xref: 'paper', yref: 'y', x: 0.98, y: 17.5, text: 'GOOD', showarrow: false, font: { color: '#d35400', size: 10 } },
-        { xref: 'paper', yref: 'y', x: 0.98, y: 22.5, text: 'VERY GOOD', showarrow: false, font: { color: '#27ae60', size: 10 } },
+        { xref: 'paper', yref: 'y', x: 0.98, y: 7.5,  text: tr('BAJA'), showarrow: false, font: { color: '#c0392b', size: 10 } },
+        { xref: 'paper', yref: 'y', x: 0.98, y: 17.5, text: tr('BUENA'), showarrow: false, font: { color: '#d35400', size: 10 } },
+        { xref: 'paper', yref: 'y', x: 0.98, y: 22.5, text: tr('MUY BUENA'), showarrow: false, font: { color: '#27ae60', size: 10 } },
         ...(snrMax > 27
-          ? [{ xref: 'paper', yref: 'y', x: 0.98, y: 27, text: 'EXCELLENT', showarrow: false, font: { color: '#1e8449', size: 10 } }]
+          ? [{ xref: 'paper', yref: 'y', x: 0.98, y: 27, text: tr('EXCELENTE'), showarrow: false, font: { color: '#1e8449', size: 10 } }]
           : []),
       ],
     };
-  }, [data.te_us, data.snr_db]);
+  }, [data.te_us, data.snr_db, tr]);
 
   const plotlyConfig = {
     responsive: true,
@@ -323,8 +327,8 @@ export default function T2StarPlotlyChart({ data, hojaAngosta = false, notaAncla
           {/* En S/S₀, igual que el gráfico: en unidades crudas no significan nada.
               σ es la GAUSSIANA estimada del fondo (la misma que usa el ajuste),
               no el STD crudo de la ROI — que salía ×1.5-2 más bajo (runbook §E). */}
-          {data.sigma_ruido != null && <span>σ ruido = <b>{fmtSenal(norm(data.sigma_ruido), 4)}</b> · S/S₀</span>}
-          {data.noise_floor != null && <span>Noise Floor = <b>{fmtSenal(norm(data.noise_floor), 4)}</b> · S/S₀</span>}
+          {data.sigma_ruido != null && <span>{uiText("σ ruido =")} <b>{fmtSenal(norm(data.sigma_ruido), 4)}</b> · S/S₀</span>}
+          {data.noise_floor != null && <span>{uiText("Noise Floor =")} <b>{fmtSenal(norm(data.noise_floor), 4)}</b> · S/S₀</span>}
           {data.n_coils_efectivo != null && (
             <span className="text-gray-500">
               N ef = <b>{data.n_coils_efectivo.toFixed(2)}</b> ·{' '}
@@ -398,7 +402,7 @@ export default function T2StarPlotlyChart({ data, hojaAngosta = false, notaAncla
               {vacio && congelado && (
                 <p className="text-[11px] leading-snug text-gray-400">
                   {notaAncla?.trim()
-                    || 'Congelado en el ancla (bi-comp de la ROI de médula) — sin señal en esta ROI (fracción < 0,5 %).'}
+                    || uiText("Congelado en el ancla (bi-comp de la ROI de médula) — sin señal en esta ROI (fracción < 0,5 %).")}
                 </p>
               )}
               {/*
@@ -409,18 +413,17 @@ export default function T2StarPlotlyChart({ data, hojaAngosta = false, notaAncla
               */}
               {vacio && podado && (
                 <p className="text-[11px] leading-snug text-amber-600 dark:text-amber-400">
-                  Podado por AICc (parsimonia): la fracción fue fijada en 0
-                  porque el pool no paga sus grados de libertad.
+                  {uiText("Podado por AICc (parsimonia): la fracción fue fijada en 0 porque el pool no paga sus grados de libertad.")}
                 </p>
               )}
               {vacio && !congelado && !podado && (
                 <p className="text-[11px] leading-snug text-gray-400">
-                  Pool vacío (fracción &lt; 0,5 %): su T2* no es una medida.
+                  {uiText("Pool vacío (fracción < 0,5 %): su T2* no es una medida.")}
                 </p>
               )}
               {fracTotal != null && (
                 <p className="text-xs font-mono text-gray-600 dark:text-gray-400">
-                  Fracción (total): {fmtPct(fracTotal)}
+                  {uiText("Fracción (total):")} {fmtPct(fracTotal)}
                 </p>
               )}
               {m.r2 != null && (

@@ -1,0 +1,27 @@
+name: Julia CPU
+description: Prepare pinned Julia workers for backend tests
+inputs:
+  service:
+    description: Service directory relative to the repository root
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: julia-actions/setup-julia@4c0cb0fce8556fdb04a90347310e5db8b1f98fb9 # v2
+      with:
+        version: '1.11.9'
+    - name: Instantiate service environments and check CPU worker startup
+      shell: bash
+      working-directory: ${{ inputs.service }}
+      run: |
+        set -euo pipefail
+        julia --version
+        for project in julia numerics; do
+          if [[ "$project" == numerics && ! -d numerics ]]; then continue; fi
+          test -s "$project/Manifest.toml"
+          julia --startup-file=no --project="$project" -e 'using Pkg; Pkg.instantiate(;allow_autoprecomp=false)'
+        done
+        julia --startup-file=no --project=julia julia/worker.jl < /dev/null
+        if [[ -f numerics/align.jl ]]; then
+          julia --startup-file=no --project=numerics numerics/align.jl < /dev/null
+        fi

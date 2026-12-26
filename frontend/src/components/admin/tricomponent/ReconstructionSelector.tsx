@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 import { useEffect, useRef, useState } from 'react';
 import { MdCheckCircle, MdClose, MdRefresh, MdSearch } from 'react-icons/md';
 
@@ -64,6 +65,7 @@ interface AlignState {
 // ── Componente ────────────────────────────────────────────────────────────────
 
 export default function ReconstructionSelector({ onConfirm }: Props) {
+  const uiText = useUiText();
   const [reconstructions, setReconstructions] = useState<ReconstructionInfo[]>([]);
   const [loadingList, setLoadingList]   = useState(true);
   const [listError, setListError]       = useState<string | null>(null);
@@ -250,7 +252,7 @@ export default function ReconstructionSelector({ onConfirm }: Props) {
         normalizar(`${r.folder} ${r.patient_id ?? ''} ${r.date}`).includes(q))
     : reconstructions;
 
-  if (loadingList) return <p className="text-gray-500 text-sm animate-pulse">Cargando reconstrucciones…</p>;
+  if (loadingList) return <p className="text-gray-500 text-sm animate-pulse">{uiText("Cargando reconstrucciones…")}</p>;
   if (listError)   return <p className="text-red-500 text-sm">{listError}</p>;
 
   return (
@@ -259,7 +261,7 @@ export default function ReconstructionSelector({ onConfirm }: Props) {
       {/* ── Paso 1: Selección de reconstrucción ── */}
       <div>
         <h3 className="font-semibold text-gray-700 dark:text-gray-200 mb-2 text-sm uppercase tracking-wide">
-          1 · Selecciona una reconstrucción
+          {uiText("1 · Selecciona una reconstrucción")}
         </h3>
 
         {/* Búsqueda libre: carpeta (código sujeto TIBIA-…), id de paciente o fecha */}
@@ -270,13 +272,13 @@ export default function ReconstructionSelector({ onConfirm }: Props) {
               type="text"
               value={busqueda}
               onChange={e => setBusqueda(e.target.value)}
-              placeholder="Buscar por sujeto, código (TIBIA-…) o fecha…"
+              placeholder={uiText("Buscar por sujeto, código (TIBIA-…) o fecha…")}
               className="w-full rounded-lg border border-gray-300 bg-white pl-9 pr-8 py-2 text-sm dark:border-navy-600 dark:bg-navy-800 dark:text-gray-200 focus:border-brand-400 outline-none"
             />
             {busqueda && (
               <button
                 onClick={() => setBusqueda('')}
-                title="Limpiar búsqueda"
+                title={uiText("Limpiar búsqueda")}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
               >
                 <MdClose className="h-4 w-4" />
@@ -285,18 +287,18 @@ export default function ReconstructionSelector({ onConfirm }: Props) {
           </div>
           {q && (
             <span className="text-xs text-gray-400 whitespace-nowrap">
-              {reconsFiltradas.length} de {reconstructions.length}
+              {reconsFiltradas.length} {uiText("de")} {reconstructions.length}
             </span>
           )}
         </div>
 
         <div className="flex flex-col gap-2 max-h-56 overflow-y-auto pr-1">
           {reconstructions.length === 0 && (
-            <p className="text-gray-400 text-sm">No hay reconstrucciones disponibles.</p>
+            <p className="text-gray-400 text-sm">{uiText("No hay reconstrucciones disponibles.")}</p>
           )}
           {reconstructions.length > 0 && reconsFiltradas.length === 0 && (
             <p className="text-gray-400 text-sm">
-              Sin resultados para «{busqueda.trim()}».
+              {uiText("Sin resultados para «")}{busqueda.trim()}».
             </p>
           )}
           {reconsFiltradas.map(r => (
@@ -333,13 +335,13 @@ export default function ReconstructionSelector({ onConfirm }: Props) {
       {selected && (
         <div className="flex flex-col gap-4 border-t pt-4 dark:border-navy-700">
           <h3 className="font-semibold text-gray-700 dark:text-gray-200 text-sm uppercase tracking-wide">
-            2 · Opciones
+            {uiText("2 · Opciones")}
           </h3>
 
           {/* Algoritmos — multi-select; la primera marcada es la REFERENCIA */}
           <div>
             <label className="text-xs text-gray-500 dark:text-gray-400 mb-1.5 block">
-              Algoritmo — marca 1–3 (la primera marcada es la <b>referencia</b> sobre la que se dibuja la ROI)
+              {uiText("Algoritmo — marca 1–3 (la primera marcada es la")} <b>{uiText("referencia")}</b> {uiText("sobre la que se dibuja la ROI)")}
             </label>
             <div className="flex gap-2">
               {selected.algorithms.map(a => {
@@ -352,7 +354,7 @@ export default function ReconstructionSelector({ onConfirm }: Props) {
                     key={a.name}
                     onClick={() => toggleAlgorithm(a.name)}
                     disabled={sinImagenes}
-                    title={sinImagenes ? 'Sin imágenes en esta carpeta' : undefined}
+                    title={sinImagenes ? uiText("Sin imágenes en esta carpeta") : undefined}
                     className={[
                       'flex flex-col items-start rounded-lg px-4 py-1.5 text-sm font-medium transition-colors',
                       marcado
@@ -363,19 +365,19 @@ export default function ReconstructionSelector({ onConfirm }: Props) {
                   >
                     <span className="flex items-center gap-1.5">
                       {marcado && <span className="text-xs">✓</span>}
-                      {ALGO_LABELS[a.name] ?? a.name.toUpperCase()}
+                      {uiText(ALGO_LABELS[a.name]) ?? a.name.toUpperCase()}
                       <span className="text-xs opacity-70">({a.image_count})</span>
                       {esRef && <span className="rounded bg-white/25 px-1 text-[10px] font-bold uppercase">ref</span>}
                     </span>
                     {/* Estado de alineación propio de esta recon */}
                     {align?.status === 'aligning' && (
-                      <span className="text-[10px] animate-pulse">⟳ alineando…</span>
+                      <span className="text-[10px] animate-pulse">{uiText("⟳ alineando…")}</span>
                     )}
                     {align?.status === 'COMPLETED' && align.metrics && (
                       <span className="text-[10px]">✓ {align.metrics.desplazamiento_promedio.toFixed(1)} px</span>
                     )}
                     {align?.status === 'FAILED' && (
-                      <span className="text-[10px] text-red-200">✗ falló</span>
+                      <span className="text-[10px] text-red-200">{uiText("✗ falló")}</span>
                     )}
                   </button>
                 );
@@ -383,8 +385,8 @@ export default function ReconstructionSelector({ onConfirm }: Props) {
             </div>
             {algorithms.length > 1 && (
               <p className="mt-1 text-xs text-gray-400">
-                Lote: el mismo análisis en {algorithms.length} recons
-                {algunaAlineada && !alineadasCompletas && ' — las no alineadas correrán con crudas (queda registrado)'}
+                {uiText("Lote: el mismo análisis en")} {algorithms.length} recons
+                {algunaAlineada && !alineadasCompletas && uiText(" — las no alineadas correrán con crudas (queda registrado)")}
               </p>
             )}
           </div>
@@ -392,7 +394,7 @@ export default function ReconstructionSelector({ onConfirm }: Props) {
           {/* Tipo de tejido + sitio anatómico del análisis */}
           <div className="flex flex-wrap gap-4">
             <div>
-              <label className="text-xs text-gray-500 dark:text-gray-400 mb-1.5 block">Tipo de tejido</label>
+              <label className="text-xs text-gray-500 dark:text-gray-400 mb-1.5 block">{uiText("Tipo de tejido")}</label>
               <div className="flex flex-wrap gap-2">
                 {TEJIDOS.map(t => (
                   <button
@@ -404,14 +406,14 @@ export default function ReconstructionSelector({ onConfirm }: Props) {
                         : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-navy-700 dark:text-gray-300'
                     }`}
                   >
-                    {t.label}
+                    {uiText(t.label)}
                   </button>
                 ))}
               </div>
             </div>
             <div>
               <label className="text-xs text-gray-500 dark:text-gray-400 mb-1.5 block">
-                Sitio anatómico del análisis
+                {uiText("Sitio anatómico del análisis")}
               </label>
               <div className="flex items-center gap-2">
                 <select
@@ -419,24 +421,22 @@ export default function ReconstructionSelector({ onConfirm }: Props) {
                   onChange={e => setSitioAnatomico(e.target.value === 'otro' ? ' ' : e.target.value)}
                   className="rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm dark:border-navy-600 dark:bg-navy-800 dark:text-gray-200"
                 >
-                  <option value="">— usar el del registro —</option>
+                  <option value="">{uiText("— usar el del registro —")}</option>
                   {SITIOS_FRECUENTES.map(s => <option key={s} value={s}>{s}</option>)}
-                  <option value="otro">otro…</option>
+                  <option value="otro">{uiText("otro…")}</option>
                 </select>
                 {!SITIOS_FRECUENTES.includes(sitioAnatomico) && sitioAnatomico !== '' && (
                   <input
                     type="text"
                     value={sitioAnatomico.trim()}
                     onChange={e => setSitioAnatomico(e.target.value)}
-                    placeholder="escribir sitio…"
+                    placeholder={uiText("escribir sitio…")}
                     className="w-32 rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm dark:border-navy-600 dark:bg-navy-800 dark:text-gray-200"
                   />
                 )}
               </div>
               <p className="mt-1 text-[11px] text-gray-400">
-                Sobre qué hueso cayó el análisis. El vacío hereda el sitio del
-                registro del paciente; una sección puede declarar el suyo más
-                adelante y pisa este.
+                {uiText("Sobre qué hueso cayó el análisis. El vacío hereda el sitio del registro del paciente; una sección puede declarar el suyo más adelante y pisa este.")}
               </p>
             </div>
           </div>
@@ -444,43 +444,43 @@ export default function ReconstructionSelector({ onConfirm }: Props) {
           {/* Alineación + miniatura */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex flex-col gap-2">
-              <label className="text-xs text-gray-500 dark:text-gray-400">Alineación ECC (por recon)</label>
+              <label className="text-xs text-gray-500 dark:text-gray-400">{uiText("Alineación ECC (por recon)")}</label>
               <button
                 onClick={handleAlign}
                 disabled={aligning || algorithms.length === 0}
                 className="flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm hover:border-brand-400 disabled:opacity-60 dark:border-navy-600"
               >
                 {aligning ? <span className="animate-spin">⟳</span> : <MdRefresh className="h-4 w-4" />}
-                {aligning ? 'Comprobando alineación…' : 'Verificar alineación'}
+                {aligning ? uiText("Comprobando alineación…") : uiText("Verificar alineación")}
               </button>
               <p className="text-[11px] text-gray-400">
-                Reutiliza las series completas y repara las que tengan ecos ausentes.
+                {uiText("Reutiliza las series completas y repara las que tengan ecos ausentes.")}
               </p>
 
               {alineadasCompletas && alignPorAlgo[referencia!]?.metrics && (
                 <div className="rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 p-2 text-xs text-green-800 dark:text-green-300">
                   <p className="font-semibold">
-                    ✓ Alineadas ({alignPorAlgo[referencia!].metrics!.n_imagenes} imgs · desp. {alignPorAlgo[referencia!].metrics!.desplazamiento_promedio.toFixed(2)} px)
+                    {uiText("✓ Alineadas (")}{alignPorAlgo[referencia!].metrics!.n_imagenes} imgs · desp. {alignPorAlgo[referencia!].metrics!.desplazamiento_promedio.toFixed(2)} px)
                   </p>
                   <label className="mt-1 flex items-center gap-1.5 cursor-pointer">
                     <input type="checkbox" checked={usarAlineadas} onChange={e => setUsarAlineadas(e.target.checked)} />
-                    Usar imágenes alineadas
+                    {uiText("Usar imágenes alineadas")}
                   </label>
                 </div>
               )}
               {algunaAlineada && !alineadasCompletas && (
                 <p className="text-xs text-yellow-600 dark:text-yellow-400">
-                  ⚠ Algunas marcadas no están alineadas.
+                  {uiText("⚠ Algunas marcadas no están alineadas.")}
                 </p>
               )}
               {Object.entries(alignPorAlgo).map(([algo, s]) => s.status === 'FAILED' && (
-                <p key={algo} className="text-xs text-red-500">{ALGO_LABELS[algo] ?? algo.toUpperCase()}: {s.error}</p>
+                <p key={algo} className="text-xs text-red-500">{uiText(ALGO_LABELS[algo]) ?? algo.toUpperCase()}: {uiText(s.error)}</p>
               ))}
             </div>
 
             {previewUrl && (
               <div className="flex flex-col gap-1">
-                <label className="text-xs text-gray-500 dark:text-gray-400">Vista previa · serie completa ({ALGO_LABELS[referencia!] ?? referencia?.toUpperCase()})</label>
+                <label className="text-xs text-gray-500 dark:text-gray-400">{uiText("Vista previa · serie completa (")}{uiText(ALGO_LABELS[referencia!]) ?? referencia?.toUpperCase()})</label>
                 {loadingImages
                   ? <div className="h-64 rounded-lg bg-gray-100 dark:bg-navy-700 animate-pulse" />
                   : (
@@ -491,7 +491,7 @@ export default function ReconstructionSelector({ onConfirm }: Props) {
                   )
                 }
                 {dimensions && (
-                  <p className="text-xs text-gray-400">{dimensions.width}×{dimensions.height} px · {dimensions.count} imágenes</p>
+                  <p className="text-xs text-gray-400">{dimensions.width}×{dimensions.height} px · {dimensions.count} {uiText("imágenes")}</p>
                 )}
               </div>
             )}
@@ -500,8 +500,7 @@ export default function ReconstructionSelector({ onConfirm }: Props) {
           {imgError && <p className="text-xs text-red-500">{imgError}</p>}
           {dimsInconsistentes && (
             <p className="rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 p-2 text-xs text-red-600 dark:text-red-300">
-              ⚠ Las recons marcadas NO comparten dimensiones — el lote exige la misma
-              grilla (la ROI se replica tal cual). Verifica la carpeta de resultados.
+              {uiText("⚠ Las recons marcadas NO comparten dimensiones — el lote exige la misma grilla (la ROI se replica tal cual). Verifica la carpeta de resultados.")}
             </p>
           )}
 
@@ -510,7 +509,7 @@ export default function ReconstructionSelector({ onConfirm }: Props) {
             disabled={!dimensions || images.length === 0 || dimsInconsistentes || aligning || (usarAlineadas&&!alineadasCompletas)}
             className="self-start rounded-xl bg-brand-500 px-6 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-40"
           >
-            Continuar → Seleccionar ROI
+            {uiText("Continuar → Seleccionar ROI")}
           </button>
         </div>
       )}

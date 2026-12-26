@@ -1,4 +1,5 @@
 'use client';
+import { useUiText } from 'components/Language';
 import dynamic from 'next/dynamic';
 import Card from 'components/card';
 
@@ -9,6 +10,7 @@ interface T2StarBySitioProps {
 }
 
 const T2StarBySitio = ({ porSitio }: T2StarBySitioProps) => {
+  const uiText = useUiText();
   const entries = porSitio ? Object.entries(porSitio) : [];
 
   if (entries.length === 0) {
@@ -16,14 +18,14 @@ const T2StarBySitio = ({ porSitio }: T2StarBySitioProps) => {
       <Card extra="w-full p-4">
         <div className="mb-4 w-full text-left">
           <h4 className="text-xl font-bold text-navy-700 dark:text-white">
-            T2* por Sitio Anatomico
+            {uiText("T2* por Sitio Anatomico")}
           </h4>
           <p className="mt-1 text-sm text-gray-500">
-            Comparacion de valores T2* entre sitios
+            {uiText("Comparacion de valores T2* entre sitios")}
           </p>
         </div>
         <div className="flex h-[250px] items-center justify-center">
-          <p className="text-sm text-gray-400">Sin datos</p>
+          <p className="text-sm text-gray-400">{uiText("Sin datos")}</p>
         </div>
       </Card>
     );
@@ -79,9 +81,9 @@ const T2StarBySitio = ({ porSitio }: T2StarBySitioProps) => {
     <Card extra="w-full p-4">
       <div className="mb-4 w-full text-left">
         <h4 className="text-xl font-bold text-navy-700 dark:text-white">
-          T2* por Sitio Anatomico
+          {uiText("T2* por Sitio Anatomico")}
         </h4>
-        <p className="mt-1 text-sm text-gray-500">{subtitle}</p>
+        <p className="mt-1 text-sm text-gray-500">{uiText(subtitle)}</p>
       </div>
       <div className="h-[300px] w-full">
         <Chart options={options} series={series} type="bar" width="100%" height="100%" />

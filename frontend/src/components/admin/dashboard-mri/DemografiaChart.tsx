@@ -1,4 +1,5 @@
 'use client';
+import { useUiText } from 'components/Language';
 import dynamic from 'next/dynamic';
 import Card from 'components/card';
 
@@ -13,6 +14,7 @@ const SEXO_COLORS = ['#4318FF', '#E31A1A'];
 const SITIO_COLORS = ['#01B574', '#FFB547', '#7551FF'];
 
 const DemografiaChart = ({ porSexo, porSitio }: DemografiaChartProps) => {
+  const uiText = useUiText();
   const sexoEntries = porSexo ? Object.entries(porSexo) : [];
   const sitioEntries = porSitio ? Object.entries(porSitio) : [];
 
@@ -43,16 +45,16 @@ const DemografiaChart = ({ porSexo, porSitio }: DemografiaChartProps) => {
     <Card extra="w-full p-4">
       <div className="mb-4 w-full text-left">
         <h4 className="text-xl font-bold text-navy-700 dark:text-white">
-          Demografia de Pacientes
+          {uiText("Demografia de Pacientes")}
         </h4>
         <p className="mt-1 text-sm text-gray-500">
-          Distribucion por sexo y sitio anatomico
+          {uiText("Distribucion por sexo y sitio anatomico")}
         </p>
       </div>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <div className="flex flex-col items-center">
           <p className="mb-2 text-sm font-medium text-gray-600 dark:text-gray-300">
-            Por Sexo
+            {uiText("Por Sexo")}
           </p>
           <div className="h-[220px] w-full">
             {sexoTotal > 0 ? (
@@ -65,7 +67,7 @@ const DemografiaChart = ({ porSexo, porSitio }: DemografiaChartProps) => {
               />
             ) : (
               <div className="flex h-full items-center justify-center">
-                <p className="text-sm text-gray-400">Sin datos</p>
+                <p className="text-sm text-gray-400">{uiText("Sin datos")}</p>
               </div>
             )}
           </div>
@@ -78,7 +80,7 @@ const DemografiaChart = ({ porSexo, porSitio }: DemografiaChartProps) => {
             medido en ambos sitios cuenta en los dos.
           */}
           <p className="mb-2 text-sm font-medium text-gray-600 dark:text-gray-300">
-            Por Sitio Anatómico (medido)
+            {uiText("Por Sitio Anatómico (medido)")}
           </p>
           <div className="h-[220px] w-full">
             {sitioTotal > 0 ? (
@@ -91,7 +93,7 @@ const DemografiaChart = ({ porSexo, porSitio }: DemografiaChartProps) => {
               />
             ) : (
               <div className="flex h-full items-center justify-center">
-                <p className="text-sm text-gray-400">Sin datos</p>
+                <p className="text-sm text-gray-400">{uiText("Sin datos")}</p>
               </div>
             )}
           </div>

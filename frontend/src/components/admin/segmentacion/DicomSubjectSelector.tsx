@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * DicomSubjectSelector — Etapa 8 (3ª actualización: fuente DICOM).
  *
@@ -22,6 +23,7 @@ interface Props {
 }
 
 export default function DicomSubjectSelector({ onPicked, selectedFileId, onError }: Props) {
+  const uiText = useUiText();
   const [subjects, setSubjects] = useState<DicomSubject[]>([]);
   const [codigo, setCodigo] = useState<string | null>(null);
   const [files, setFiles] = useState<DicomFile[]>([]);
@@ -54,7 +56,7 @@ export default function DicomSubjectSelector({ onPicked, selectedFileId, onError
 
   return (
     <div className="space-y-3">
-      <div className="text-sm font-medium text-navy-700 dark:text-white">Sujeto (paciente registrado)</div>
+      <div className="text-sm font-medium text-navy-700 dark:text-white">{uiText("Sujeto (paciente registrado)")}</div>
       <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
         {subjects.map((s) => (
           <button
@@ -73,15 +75,15 @@ export default function DicomSubjectSelector({ onPicked, selectedFileId, onError
         ))}
         {subjects.length === 0 && (
           <p className="text-sm text-gray-500">
-            No hay pacientes con imágenes DICOM cargadas (categoría «Imágenes» en registro-paciente).
+            {uiText("No hay pacientes con imágenes DICOM cargadas (categoría «Imágenes» en registro-paciente).")}
           </p>
         )}
       </div>
 
       {codigo && (
         <div>
-          <div className="mb-1 text-sm font-medium text-navy-700 dark:text-white">Archivo DICOM</div>
-          {loadingFiles && <p className="text-sm text-gray-500">Cargando…</p>}
+          <div className="mb-1 text-sm font-medium text-navy-700 dark:text-white">{uiText("Archivo DICOM")}</div>
+          {loadingFiles && <p className="text-sm text-gray-500">{uiText("Cargando…")}</p>}
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {files.map((f) => (
               <button
@@ -104,7 +106,7 @@ export default function DicomSubjectSelector({ onPicked, selectedFileId, onError
               </button>
             ))}
             {!loadingFiles && files.length === 0 && (
-              <p className="text-sm text-gray-500">Este sujeto no tiene .dcm en «Imágenes».</p>
+              <p className="text-sm text-gray-500">{uiText("Este sujeto no tiene .dcm en «Imágenes».")}</p>
             )}
           </div>
         </div>

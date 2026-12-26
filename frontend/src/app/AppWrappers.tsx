@@ -8,7 +8,10 @@ import 'styles/MiniCalendar.css';
 import 'styles/index.css';
 
 import dynamic from 'next/dynamic';
+import { initializeLocale } from 'components/Language';
 import AuthGuard from './AuthGuard';
+
+initializeLocale();
 
 const _NoSSR = ({ children }) => <React.Fragment>{children}</React.Fragment>;
 

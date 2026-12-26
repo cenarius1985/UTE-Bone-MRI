@@ -1,4 +1,5 @@
 'use client';
+import { useUiText } from 'components/Language';
 import { useEffect, useRef, useState } from 'react';
 import { MdCheckCircle, MdError } from 'react-icons/md';
 import type { EstadoSesion } from 'types/patient';
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export default function UploadProgress({ sessionId, onComplete, onError }: Props) {
+  const uiText = useUiText();
   const [progress, setProgress] = useState(0);
   const [mensaje, setMensaje] = useState('Iniciando carga…');
   const [estado, setEstado] = useState<EstadoSesion>('activa');
@@ -42,7 +44,7 @@ export default function UploadProgress({ sessionId, onComplete, onError }: Props
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between text-sm">
-        <span className="text-gray-600 dark:text-gray-300">{mensaje}</span>
+        <span className="text-gray-600 dark:text-gray-300">{uiText(mensaje)}</span>
         <span className={`font-bold ${isDone ? 'text-green-600' : isError ? 'text-red-500' : 'text-brand-600'}`}>
           {Math.round(progress)}%
         </span>
@@ -57,12 +59,12 @@ export default function UploadProgress({ sessionId, onComplete, onError }: Props
 
       {isDone && (
         <div className="flex items-center gap-2 text-sm text-green-600">
-          <MdCheckCircle className="h-4 w-4" /> Carga completada
+          <MdCheckCircle className="h-4 w-4" /> {uiText("Carga completada")}
         </div>
       )}
       {isError && (
         <div className="flex items-center gap-2 text-sm text-red-500">
-          <MdError className="h-4 w-4" /> {mensaje}
+          <MdError className="h-4 w-4" /> {uiText(mensaje)}
         </div>
       )}
     </div>

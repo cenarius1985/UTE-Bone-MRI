@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * ParametrosReconstruccionPanel
  * =============================
@@ -48,6 +49,7 @@ export default function ParametrosReconstruccionPanel({
   base: Valores;
   onChange: (v: Valores) => void;
 }) {
+  const uiText = useUiText();
   const [abierto, setAbierto] = useState(false);
   const [gruposAbiertos, setGruposAbiertos] = useState<Record<string, boolean>>({ B: false, C: false });
 
@@ -118,7 +120,7 @@ export default function ParametrosReconstruccionPanel({
           <span className="w-8 text-xs text-gray-400">{c.unidad}</span>
         </div>
         <p className="mt-0.5 text-[11px] leading-snug text-gray-400">
-          Por defecto {String(porDefecto)}{c.unidad ? ` ${c.unidad}` : ''}. {c.nota}
+          {uiText("Por defecto")} {String(porDefecto)}{c.unidad ? ` ${c.unidad}` : ''}. {c.nota}
         </p>
       </div>
     );
@@ -132,16 +134,16 @@ export default function ParametrosReconstruccionPanel({
       >
         <MdTune className="h-4 w-4 text-brand-500" />
         <span className="text-xs font-bold uppercase tracking-wide text-brand-600 dark:text-brand-400">
-          Parámetros de reconstrucción
+          {uiText("Parámetros de reconstrucción")}
         </span>
         {nModificados > 0 && (
           <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-semibold
                            text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
-            {nModificados} modificado{nModificados > 1 ? 's' : ''}
+            {nModificados} {uiText("modificado")}{nModificados > 1 ? 's' : ''}
           </span>
         )}
         <span className="ml-auto text-[11px] text-gray-400">
-          defectos = histórico · se guardan con cada reconstrucción
+          {uiText("defectos = histórico · se guardan con cada reconstrucción")}
         </span>
         <MdExpandMore
           className={`h-5 w-5 text-gray-400 transition-transform ${abierto ? 'rotate-180' : ''}`}
@@ -151,10 +153,7 @@ export default function ParametrosReconstruccionPanel({
       {abierto && (
         <div className="border-t border-gray-100 px-4 py-3 dark:border-navy-700">
           <p className="mb-3 text-xs leading-snug text-gray-500 dark:text-gray-400">
-            Cambiarlos cambia la reconstrucción, así que quedan <b>registrados en el
-            metadata.json</b> de cada salida — dos reconstrucciones con parámetros
-            distintos nunca se confunden. Los defectos son los valores históricos
-            del pipeline.
+            {uiText("Cambiarlos cambia la reconstrucción, así que quedan")} <b>{uiText("registrados en el metadata.json")}</b> {uiText("de cada salida — dos reconstrucciones con parámetros distintos nunca se confunden. Los defectos son los valores históricos del pipeline.")}
           </p>
 
           <div className="flex flex-col gap-4">
@@ -173,7 +172,7 @@ export default function ParametrosReconstruccionPanel({
                       <MdExpandMore
                         className={`h-4 w-4 transition-transform ${abiertoGrupo ? 'rotate-180' : ''}`}
                       />
-                      {g.titulo}
+                      {uiText(g.titulo)}
                     </button>
                   )}
                   {abiertoGrupo && (
@@ -192,7 +191,7 @@ export default function ParametrosReconstruccionPanel({
             className="mt-3 flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5
                        text-xs text-gray-500 disabled:opacity-40 dark:border-navy-600"
           >
-            <MdRestartAlt className="h-4 w-4" /> Restaurar valores por defecto
+            <MdRestartAlt className="h-4 w-4" /> {uiText("Restaurar valores por defecto")}
           </button>
         </div>
       )}

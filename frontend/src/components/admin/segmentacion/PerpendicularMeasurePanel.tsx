@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * PerpendicularMeasurePanel
  * =========================
@@ -53,6 +54,7 @@ const ENLACE = 'inline-flex items-center gap-1 rounded border border-gray-300 px
 const ENLACE_EXCEL = 'inline-flex items-center gap-1 rounded border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
 
 function EnlacesGuardada({ g }: { g: PerpendicularResponse }) {
+  const uiText = useUiText();
   return (
     <div className="flex flex-wrap items-center gap-2">
       <a href={SegmentacionService.exportExcelUrl(g.thk_id)} target="_blank" rel="noopener noreferrer" className={ENLACE_EXCEL}>
@@ -69,7 +71,7 @@ function EnlacesGuardada({ g }: { g: PerpendicularResponse }) {
         </a>
       )}
       <Link href={`/admin/segmentacion/grosor/${g.thk_id}`} className={ENLACE}>
-        <MdOpenInNew className="h-3.5 w-3.5" /> Ver detalle
+        <MdOpenInNew className="h-3.5 w-3.5" /> {uiText("Ver detalle")}
       </Link>
     </div>
   );
@@ -101,6 +103,7 @@ export default function PerpendicularMeasurePanel({
   imageUrl, imageWidth, imageHeight, maskId, headerSpacing,
   fovMm, nx, onFovMm, onNx, analysisId, sujetoId, onMedidaGuardada, children,
 }: Props) {
+  const uiText = useUiText();
   const [herramienta, setHerramienta] = useState<HerramientaPerp>('rect');
   const [roi, setRoi] = useState<Roi | null>(null);
   const [seed, setSeed] = useState<Center | null>(null);
@@ -319,8 +322,7 @@ export default function PerpendicularMeasurePanel({
   return (
     <div className="space-y-4">
       <p className="text-xs text-gray-500">
-        Mide sobre la imagen original, sin usar la máscara: perfiles perpendiculares al borde cortical,
-        con el grosor entre los dos cruces del umbral.
+        {uiText("Mide sobre la imagen original, sin usar la máscara: perfiles perpendiculares al borde cortical, con el grosor entre los dos cruces del umbral.")}
       </p>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -339,20 +341,20 @@ export default function PerpendicularMeasurePanel({
           />
           <label className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
             <input type="checkbox" checked={verMascara} onChange={(e) => setVerMascara(e.target.checked)} />
-            Ver en rojo los píxeles bajo el umbral
+            {uiText("Ver en rojo los píxeles bajo el umbral")}
           </label>
 
           <div className="rounded-md border border-gray-200 p-3 dark:border-navy-600">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm font-semibold text-navy-700 dark:text-white">Resultado</span>
+              <span className="text-sm font-semibold text-navy-700 dark:text-white">{uiText("Resultado")}</span>
               {vista === preview && preview && (
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400">
-                  Vista previa · no guardada{recalculando || calculando ? ' · recalculando…' : ''}
+                  {uiText("Vista previa · no guardada")}{recalculando || calculando ? uiText(" · recalculando…") : ''}
                 </span>
               )}
               {esGuardada && guardada && (
                 <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-green-700 dark:text-green-400">
-                  <MdCheckCircle className="h-3.5 w-3.5" /> Guardada
+                  <MdCheckCircle className="h-3.5 w-3.5" /> {uiText("Guardada")}
                 </span>
               )}
             </div>
@@ -365,18 +367,17 @@ export default function PerpendicularMeasurePanel({
                   <div className="mt-3">
                     {preview.headline.value_mm == null ? (
                       <p className="text-xs text-amber-700 dark:text-amber-400">
-                        Ningún perfil del tramo tiene un grosor válido: no hay nada que guardar. Revisa el
-                        umbral, el rango válido, el punto de partida o el rectángulo.
+                        {uiText("Ningún perfil del tramo tiene un grosor válido: no hay nada que guardar. Revisa el umbral, el rango válido, el punto de partida o el rectángulo.")}
                       </p>
                     ) : (
                       <button
                         type="button"
                         onClick={guardar}
                         disabled={!puedeGuardar}
-                        title="Guarda la medición con las entradas que hay en pantalla y genera overlay, figura y Excel"
+                        title={uiText("Guarda la medición con las entradas que hay en pantalla y genera overlay, figura y Excel")}
                         className="inline-flex items-center gap-1.5 rounded-md bg-brand-500 px-3 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
                       >
-                        <MdSave className="h-4 w-4" /> {guardando ? 'Guardando…' : 'Guardar medición'}
+                        <MdSave className="h-4 w-4" /> {guardando ? uiText("Guardando…") : uiText("Guardar medición")}
                       </button>
                     )}
                   </div>
@@ -391,14 +392,14 @@ export default function PerpendicularMeasurePanel({
 
                 {guardada && vista !== guardada && (
                   <div className="mt-3 border-t border-gray-100 pt-2 text-xs text-gray-500 dark:border-navy-700">
-                    Última guardada en esta máscara: <b>{fmtMm(guardada.headline.value_mm)} mm</b>{' '}
-                    (<Link href={`/admin/segmentacion/grosor/${guardada.thk_id}`} className="hover:text-brand-600 hover:underline">ver detalle</Link>)
+                    {uiText("Última guardada en esta máscara:")} <b>{fmtMm(guardada.headline.value_mm)} mm</b>{' '}
+                    (<Link href={`/admin/segmentacion/grosor/${guardada.thk_id}`} className="hover:text-brand-600 hover:underline">{uiText("ver detalle")}</Link>)
                   </div>
                 )}
               </>
             ) : error ? (
               <div className="flex items-start gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-                <MdError className="mt-0.5" /> {error}
+                <MdError className="mt-0.5" /> {uiText(error)}
               </div>
             ) : (
               <p className="text-xs leading-relaxed text-gray-500">{falta}</p>
@@ -410,7 +411,7 @@ export default function PerpendicularMeasurePanel({
         <div className="space-y-3">
           {children}
           <div className="rounded-md border border-gray-200 p-3 dark:border-navy-600">
-            <div className="mb-2 text-sm font-semibold text-navy-700 dark:text-white">Parámetros del método</div>
+            <div className="mb-2 text-sm font-semibold text-navy-700 dark:text-white">{uiText("Parámetros del método")}</div>
             <PerpendicularParamsPanel
               params={params} onParams={onParams}
               headerSpacing={headerSpacing}
@@ -432,7 +433,7 @@ export default function PerpendicularMeasurePanel({
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={`${guardada.figure_url}?t=${guardada.thk_id}`}
-              alt="Figura del grosor cortical: imagen con los perfiles, gráfico de grosores y perfil de ejemplo"
+              alt={uiText("Figura del grosor cortical: imagen con los perfiles, gráfico de grosores y perfil de ejemplo")}
               className="w-full rounded-md border border-gray-200 dark:border-navy-600"
             />
           )}

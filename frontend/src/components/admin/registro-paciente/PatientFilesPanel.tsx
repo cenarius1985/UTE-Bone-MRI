@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * PatientFilesPanel
  * =================
@@ -128,6 +129,7 @@ function CategoryBox({
   grupo, categoria, archivos, remoteEnabled,
   onUpload, onAddUrl, onDelete, onDownload, onMigrate, uploading,
 }: CategoryBoxProps) {
+  const uiText = useUiText();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
   const [mode, setMode] = useState<'file' | 'url'>('file');
@@ -160,8 +162,8 @@ function CategoryBox({
     <div className="rounded-xl border border-gray-200 p-3 dark:border-navy-700">
       <div className="mb-2 flex items-center justify-between">
         <div>
-          <p className="text-xs font-semibold text-gray-700 dark:text-gray-200">{meta.label}</p>
-          <p className="text-[10px] text-gray-400">{meta.desc}</p>
+          <p className="text-xs font-semibold text-gray-700 dark:text-gray-200">{uiText(meta.label)}</p>
+          <p className="text-[10px] text-gray-400">{uiText(meta.desc)}</p>
         </div>
         <span className="rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-semibold text-brand-600 dark:bg-brand-900/30">
           {archivos.length}
@@ -175,7 +177,7 @@ function CategoryBox({
           onClick={() => setMode('file')}
           className={`flex-1 rounded-md px-2 py-1 transition-colors ${mode === 'file' ? 'bg-white text-brand-600 shadow-sm dark:bg-navy-600 dark:text-white' : 'text-gray-400'}`}
         >
-          Archivo
+          {uiText("Archivo")}
         </button>
         <button
           type="button"
@@ -201,7 +203,7 @@ function CategoryBox({
           ].join(' ')}
         >
           <MdUpload className="mx-auto mb-1 h-4 w-4" />
-          <p>{uploading ? 'Subiendo…' : 'Arrastra o haz clic para subir'}</p>
+          <p>{uploading ? uiText("Subiendo…") : uiText("Arrastra o haz clic para subir")}</p>
           <p className="mt-0.5 text-[10px] text-gray-400">.dcm .jpg .pdf .docx .xlsx .png .dat</p>
           <input
             ref={inputRef}
@@ -226,7 +228,7 @@ function CategoryBox({
             type="text"
             value={nombreValue}
             onChange={e => setNombreValue(e.target.value)}
-            placeholder="Nombre (opcional)"
+            placeholder={uiText("Nombre (opcional)")}
             className="w-full rounded-lg border border-gray-200 px-2 py-1.5 text-xs outline-none focus:border-brand-500 dark:border-navy-600 dark:bg-navy-900 dark:text-white"
           />
           <button
@@ -235,7 +237,7 @@ function CategoryBox({
             disabled={addingUrl || !urlValue.trim()}
             className="flex items-center justify-center gap-1 rounded-lg bg-brand-500 px-2 py-1.5 text-[11px] font-semibold text-white hover:bg-brand-600 disabled:opacity-40"
           >
-            <MdLink className="h-3.5 w-3.5" /> {addingUrl ? 'Agregando…' : 'Agregar enlace'}
+            <MdLink className="h-3.5 w-3.5" /> {addingUrl ? uiText("Agregando…") : uiText("Agregar enlace")}
           </button>
         </div>
       )}
@@ -262,7 +264,7 @@ function CategoryBox({
                       : 'bg-gray-200 text-gray-500 dark:bg-navy-700'
                   }`}
                 >
-                  {f.origen === 'remoto' ? 'Remoto' : 'Local'}
+                  {f.origen === 'remoto' ? uiText("Remoto") : 'Local'}
                 </span>
                 {f.tipo === 'url' && (
                   <span className="shrink-0 rounded bg-amber-100 px-1 py-0.5 text-[9px] font-semibold text-amber-700 dark:bg-amber-900/30">
@@ -273,7 +275,7 @@ function CategoryBox({
               <div className="flex shrink-0 items-center gap-1">
                 <button
                   onClick={() => onDownload(f)}
-                  title={f.tipo === 'url' ? 'Abrir enlace' : 'Descargar'}
+                  title={f.tipo === 'url' ? uiText("Abrir enlace") : uiText("Descargar")}
                   className="rounded p-1 text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-900/20"
                 >
                   <MdDownload className="h-3.5 w-3.5" />
@@ -281,7 +283,7 @@ function CategoryBox({
                 {remoteEnabled && f.origen === 'local' && (
                   <button
                     onClick={() => onMigrate(f)}
-                    title="Migrar adjunto a remoto (Neon)"
+                    title={uiText("Migrar adjunto a remoto (Neon)")}
                     className="rounded p-1 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20"
                   >
                     <MdCloudUpload className="h-3.5 w-3.5" />
@@ -289,7 +291,7 @@ function CategoryBox({
                 )}
                 <button
                   onClick={() => onDelete(f)}
-                  title="Eliminar"
+                  title={uiText("Eliminar")}
                   className="rounded p-1 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
                 >
                   <MdDelete className="h-3.5 w-3.5" />
@@ -312,6 +314,7 @@ interface Props {
 }
 
 export default function PatientFilesPanel({ paciente, origen = 'local' }: Props) {
+  const uiText = useUiText();
   const remoteOnly = origen === 'remoto';
   const [archivos, setArchivos] = useState<PacienteArchivo[]>([]);
   const [loading, setLoading] = useState(false);
@@ -382,11 +385,11 @@ export default function PatientFilesPanel({ paciente, origen = 'local' }: Props)
     if (!remoteEnabled) return false;
     const r = await Swal.fire({
       icon: 'question',
-      title: '¿Guardar también en remoto?',
-      text: 'El adjunto se guarda siempre en local. ¿Respaldarlo también en Neon?',
+      title: uiText("¿Guardar también en remoto?"),
+      text: uiText("El adjunto se guarda siempre en local. ¿Respaldarlo también en Neon?"),
       showCancelButton: true,
-      confirmButtonText: 'Sí, también remoto',
-      cancelButtonText: 'No, solo local',
+      confirmButtonText: uiText("Sí, también remoto"),
+      cancelButtonText: uiText("No, solo local"),
       confirmButtonColor: BRAND,
     });
     return r.isConfirmed;
@@ -433,7 +436,7 @@ export default function PatientFilesPanel({ paciente, origen = 'local' }: Props)
   // ── Agregar por URL ──────────────────────────────────────────────────────
   async function handleAddUrl(grupo: GrupoArchivo, categoria: CategoriaArchivo, url: string, nombre: string) {
     if (!/^https?:\/\//i.test(url)) {
-      Swal.fire({ icon: 'warning', title: 'URL inválida', text: 'Debe comenzar con http:// o https://', confirmButtonColor: BRAND });
+      Swal.fire({ icon: 'warning', title: uiText("URL inválida"), text: uiText("Debe comenzar con http:// o https://"), confirmButtonColor: BRAND });
       return;
     }
     const alsoRemote = remoteOnly ? true : await askRemote();
@@ -481,9 +484,9 @@ export default function PatientFilesPanel({ paciente, origen = 'local' }: Props)
   async function handleDelete(file: PacienteArchivo) {
     const r = await Swal.fire({
       icon: 'warning',
-      title: `¿Eliminar "${file.nombre_original}"?`,
-      text: file.origen === 'remoto' ? 'Se eliminará del respaldo remoto (Neon).' : 'Se eliminará del almacenamiento local.',
-      showCancelButton: true, confirmButtonText: 'Eliminar', cancelButtonText: 'Cancelar',
+      title: uiText("¿Eliminar \"{{0}}\"?", file.nombre_original),
+      text: file.origen === 'remoto' ? uiText("Se eliminará del respaldo remoto (Neon).") : uiText("Se eliminará del almacenamiento local."),
+      showCancelButton: true, confirmButtonText: uiText("Eliminar"), cancelButtonText: uiText("Cancelar"),
       confirmButtonColor: '#e11d48',
     });
     if (!r.isConfirmed) return;
@@ -499,9 +502,9 @@ export default function PatientFilesPanel({ paciente, origen = 'local' }: Props)
   // ── Migrar adjunto local → remoto ────────────────────────────────────────
   async function handleMigrate(file: PacienteArchivo) {
     const r = await Swal.fire({
-      icon: 'question', title: 'Migrar a remoto',
-      text: `Respaldar "${file.nombre_original}" en Neon.`,
-      showCancelButton: true, confirmButtonText: 'Migrar', cancelButtonText: 'Cancelar', confirmButtonColor: BRAND,
+      icon: 'question', title: uiText("Migrar a remoto"),
+      text: uiText("Respaldar \"{{0}}\" en Neon.", file.nombre_original),
+      showCancelButton: true, confirmButtonText: uiText("Migrar"), cancelButtonText: uiText("Cancelar"), confirmButtonColor: BRAND,
     });
     if (!r.isConfirmed) return;
     try {
@@ -521,7 +524,7 @@ export default function PatientFilesPanel({ paciente, origen = 'local' }: Props)
         });
       }
       await load();
-      Swal.fire({ icon: 'success', title: 'Migrado a remoto', timer: 1800, showConfirmButton: false });
+      Swal.fire({ icon: 'success', title: uiText("Migrado a remoto"), timer: 1800, showConfirmButton: false });
     } catch (e) {
       setError(`Error migrando: ${e instanceof Error ? e.message : String(e)}`);
     }
@@ -533,7 +536,7 @@ export default function PatientFilesPanel({ paciente, origen = 'local' }: Props)
         <div className="flex items-center gap-2">
           <MdAttachFile className="h-4 w-4 text-brand-500" />
           <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200">
-            Archivos adjuntos del paciente
+            {uiText("Archivos adjuntos del paciente")}
           </h3>
           <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-500 dark:bg-navy-700 dark:text-gray-400">
             {visibles.length}
@@ -555,24 +558,24 @@ export default function PatientFilesPanel({ paciente, origen = 'local' }: Props)
             </div>
           ) : (
             <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] text-gray-400 dark:bg-navy-800">
-              Remoto no configurado — solo local
+              {uiText("Remoto no configurado — solo local")}
             </span>
           )}
-          {loading && <span className="text-xs text-gray-400">Cargando…</span>}
+          {loading && <span className="text-xs text-gray-400">{uiText("Cargando…")}</span>}
         </div>
       </div>
 
       {error && (
         <div className="rounded-lg bg-red-50 p-2 text-xs text-red-600 dark:bg-red-900/20">
-          {error}
-          <button onClick={() => setError(null)} className="ml-2 underline">cerrar</button>
+          {uiText(error)}
+          <button onClick={() => setError(null)} className="ml-2 underline">{uiText("cerrar")}</button>
         </div>
       )}
 
       {GRUPOS.map(g => (
         <div key={g.id} className="rounded-xl border border-gray-100 p-3 dark:border-navy-700">
           <p className="mb-2 text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">
-            {g.label}
+            {uiText(g.label)}
           </p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {CATEGORIAS.map(c => (

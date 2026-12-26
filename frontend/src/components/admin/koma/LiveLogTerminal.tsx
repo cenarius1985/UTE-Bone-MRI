@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * LiveLogTerminal — muestra el console.log del job (modo post-mortem en Fase B:
  * se lee el archivo una vez completada la simulación). En Fase D pasará a stream en vivo.
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export default function LiveLogTerminal({ job }: Props) {
+  const uiText = useUiText();
   const [log, setLog] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const preRef = useRef<HTMLPreElement>(null);
@@ -49,17 +51,17 @@ export default function LiveLogTerminal({ job }: Props) {
     <div className="mt-4">
       <div className="mb-2 flex items-center justify-between">
         <span className="flex items-center gap-1.5 text-sm font-semibold text-navy-700 dark:text-white">
-          <MdTerminal /> Salida de consola
+          <MdTerminal /> {uiText("Salida de consola")}
         </span>
         <button onClick={load} className="flex items-center gap-1 text-xs text-brand-500 hover:underline">
-          <MdRefresh /> {loading ? 'Cargando…' : 'Actualizar'}
+          <MdRefresh /> {loading ? uiText("Cargando…") : uiText("Actualizar")}
         </button>
       </div>
       <pre
         ref={preRef}
         className="max-h-72 overflow-auto rounded-xl bg-navy-900 p-4 text-xs leading-relaxed text-green-300"
       >
-        {log || '(sin salida)'}
+        {log || uiText("(sin salida)")}
       </pre>
     </div>
   );

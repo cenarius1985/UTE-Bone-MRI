@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * Reporte de resultados T2*: hoja imprimible en pantalla e informe en PDF.
  *
@@ -36,6 +37,7 @@ function paramToString(v: string | string[] | undefined): string | null {
 type CollageUte = { collage: string | null; primerCorte: string | null };
 
 export default function ReporteT2Page() {
+  const uiText = useUiText();
   const params = useParams();
   const analysisId = paramToString(params?.analysisId as string | string[] | undefined);
 
@@ -65,14 +67,13 @@ export default function ReporteT2Page() {
 
       {!loading && error && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600">
-          Error al cargar el reporte: {error}
+          {uiText("Error al cargar el reporte:")} {uiText(error)}
         </div>
       )}
 
       {!loading && !error && faltaCollage && (
         <p className="report-no-print mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-          El PDF va a salir sin el collage de la serie porque todavía no está
-          generado: pulsá «Generar collage UTE» (más abajo) antes de descargarlo.
+          {uiText("El PDF va a salir sin el collage de la serie porque todavía no está generado: pulsá «Generar collage UTE» (más abajo) antes de descargarlo.")}
         </p>
       )}
 

@@ -20,6 +20,14 @@ export const findCurrentRoute = (
 };
 
 export const getActiveRoute = (routes: IRoute[], pathname: string): string => {
+  const titles: Record<string,string> = {
+    '/admin/settings/llm': 'Modelo de IA',
+    '/admin/settings/projects': 'Carpeta de proyectos',
+    '/admin/settings/remote-storage': 'Almacenamiento remoto',
+    '/admin/user-management': 'Gestión de usuarios',
+    '/admin/profile': 'Perfil',
+  };
+  if (titles[pathname]) return titles[pathname];
   const route = findCurrentRoute(routes, pathname);
   return route?.name || 'Main Dashboard';
 };

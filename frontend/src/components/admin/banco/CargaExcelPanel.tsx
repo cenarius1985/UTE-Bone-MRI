@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * Carga de datos propios desde Excel.
  *
@@ -42,6 +43,7 @@ interface Props {
 function TablaProblemas({ problemas, gravedad }: {
   problemas: ProblemaCelda[]; gravedad: 'error' | 'aviso';
 }) {
+  const uiText = useUiText();
   const filas = problemas.filter((p) => p.gravedad === gravedad);
   if (filas.length === 0) return null;
 
@@ -57,17 +59,17 @@ function TablaProblemas({ problemas, gravedad }: {
     <div className={`mt-3 rounded-xl border p-3 ${marco}`}>
       <p className={`text-xs font-bold uppercase tracking-wide ${texto}`}>
         {esError
-          ? `${filas.length} error${filas.length > 1 ? 'es' : ''} · impiden ajustar`
-          : `${filas.length} aviso${filas.length > 1 ? 's' : ''} · se puede ajustar igual`}
+          ? uiText("{{0}} error{{1}} · impiden ajustar", filas.length, filas.length > 1 ? 'es' : '')
+          : uiText("{{0}} aviso{{1}} · se puede ajustar igual", filas.length, filas.length > 1 ? 's' : '')}
       </p>
       <div className="mt-1.5 max-h-56 overflow-y-auto">
         <table className="w-full">
           <thead>
             <tr className={`text-[10px] uppercase tracking-wide ${texto} opacity-70`}>
-              <th className="py-1 pr-2 text-left font-semibold">Fila</th>
-              <th className="py-1 pr-2 text-left font-semibold">Columna</th>
-              <th className="py-1 pr-2 text-left font-semibold">Valor</th>
-              <th className="py-1 text-left font-semibold">Qué pasa</th>
+              <th className="py-1 pr-2 text-left font-semibold">{uiText("Fila")}</th>
+              <th className="py-1 pr-2 text-left font-semibold">{uiText("Columna")}</th>
+              <th className="py-1 pr-2 text-left font-semibold">{uiText("Valor")}</th>
+              <th className="py-1 text-left font-semibold">{uiText("Qué pasa")}</th>
             </tr>
           </thead>
           <tbody>
@@ -79,9 +81,9 @@ function TablaProblemas({ problemas, gravedad }: {
                 </td>
                 <td className="py-0.5 pr-2 font-mono">{p.columna ?? '—'}</td>
                 <td className="py-0.5 pr-2 font-mono opacity-70">
-                  {p.valor === '' ? '(vacío)' : p.valor}
+                  {p.valor === '' ? uiText("(vacío)") : p.valor}
                 </td>
-                <td className="py-0.5 leading-snug">{p.motivo}</td>
+                <td className="py-0.5 leading-snug">{uiText(p.motivo)}</td>
               </tr>
             ))}
           </tbody>
@@ -92,6 +94,7 @@ function TablaProblemas({ problemas, gravedad }: {
 }
 
 export default function CargaExcelPanel({ onSerie, cargando = false }: Props) {
+  const uiText = useUiText();
   const [lectura, setLectura] = useState<LecturaExcel | null>(null);
   const [fichero, setFichero] = useState<string>('');
   const [fallo, setFallo] = useState<string | null>(null);
@@ -127,7 +130,7 @@ export default function CargaExcelPanel({ onSerie, cargando = false }: Props) {
     <div className="rounded-2xl border border-gray-200 p-4 dark:border-navy-600">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <span className="text-xs font-bold uppercase tracking-wide text-brand-600 dark:text-brand-400">
-          Tus propios datos
+          {uiText("Tus propios datos")}
         </span>
         <button
           onClick={descargar}
@@ -137,15 +140,12 @@ export default function CargaExcelPanel({ onSerie, cargando = false }: Props) {
                      dark:text-brand-400"
         >
           <MdDownload className="h-4 w-4" />
-          {bajando ? 'Generando…' : 'Descargar plantilla'}
+          {bajando ? uiText("Generando…") : uiText("Descargar plantilla")}
         </button>
       </div>
 
       <p className="text-xs leading-snug text-gray-500 dark:text-gray-400">
-        Una fila por eco. La plantilla trae los TE del protocolo ya puestos, una
-        hoja de instrucciones y un <b>ejemplo real</b> generado por el propio
-        simulador — no números escritos a mano, para que no pueda desviarse de la
-        física del modelo.
+        {uiText("Una fila por eco. La plantilla trae los TE del protocolo ya puestos, una hoja de instrucciones y un")} <b>{uiText("ejemplo real")}</b> {uiText("generado por el propio simulador — no números escritos a mano, para que no pueda desviarse de la física del modelo.")}
       </p>
 
       {/* Se dice ANTES de subir nada, no después de que la tabla no aparezca. */}
@@ -154,10 +154,7 @@ export default function CargaExcelPanel({ onSerie, cargando = false }: Props) {
                     dark:bg-blue-500/10 dark:text-blue-300">
         <MdInfoOutline className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <span>
-          Con tus datos <b>no hay verdad conocida</b>, así que no habrá veredicto
-          ni tabla de errores: no existe contra qué compararlos. Sí verás el
-          ajuste, los <b>topes</b> y la <b>fiabilidad</b>, que es lo que dice si
-          el resultado sirve.
+          {uiText("Con tus datos")} <b>{uiText("no hay verdad conocida")}</b>{uiText(", así que no habrá veredicto ni tabla de errores: no existe contra qué compararlos. Sí verás el ajuste, los")} <b>{uiText("topes")}</b> {uiText("y la")} <b>{uiText("fiabilidad")}</b>{uiText(", que es lo que dice si el resultado sirve.")}
         </span>
       </p>
 
@@ -196,14 +193,14 @@ export default function CargaExcelPanel({ onSerie, cargando = false }: Props) {
       {lectura && (
         <>
           <p className="mt-3 text-xs text-gray-600 dark:text-gray-300">
-            Hoja <b className="font-mono">{lectura.hoja}</b> ·{' '}
-            <b>{lectura.n_filas}</b> fila{lectura.n_filas === 1 ? '' : 's'} leída
+            {uiText("Hoja")} <b className="font-mono">{lectura.hoja}</b> ·{' '}
+            <b>{lectura.n_filas}</b> {uiText("fila")}{lectura.n_filas === 1 ? '' : 's'} {uiText("leída")}
             {lectura.n_filas === 1 ? '' : 's'}
             {lectura.serie
               ? hayErrores
-                ? ' · hay filas descartadas, revisa los errores'
-                : ' · lista para ajustar'
-              : ' · no se pudo construir la serie'}
+                ? uiText(" · hay filas descartadas, revisa los errores")
+                : uiText(" · lista para ajustar")
+              : uiText(" · no se pudo construir la serie")}
           </p>
 
           <TablaProblemas problemas={lectura.problemas} gravedad="error" />
@@ -219,7 +216,7 @@ export default function CargaExcelPanel({ onSerie, cargando = false }: Props) {
       <details className="mt-3">
         <summary className="cursor-pointer text-[11px] font-semibold text-amber-700 dark:text-amber-400">
           <MdWarningAmber className="mr-1 inline h-3.5 w-3.5" />
-          Las dos columnas que se confunden — léelo antes de rellenar
+          {uiText("Las dos columnas que se confunden — léelo antes de rellenar")}
         </summary>
         <p className="mt-1.5 rounded-lg border border-amber-300 bg-amber-50 p-2.5
                       text-[11px] leading-snug text-amber-800
@@ -230,16 +227,16 @@ export default function CargaExcelPanel({ onSerie, cargando = false }: Props) {
 
       <details className="mt-2">
         <summary className="cursor-pointer text-[11px] font-semibold text-gray-500 dark:text-gray-400">
-          Las columnas del contrato
+          {uiText("Las columnas del contrato")}
         </summary>
         <div className="mt-1.5 overflow-x-auto">
           <table className="w-full text-[11px]">
             <thead>
               <tr className="text-[10px] uppercase tracking-wide text-gray-400">
-                <th className="py-1 pr-2 text-left font-semibold">Columna</th>
-                <th className="py-1 pr-2 text-left font-semibold">Unidad</th>
+                <th className="py-1 pr-2 text-left font-semibold">{uiText("Columna")}</th>
+                <th className="py-1 pr-2 text-left font-semibold">{uiText("Unidad")}</th>
                 <th className="py-1 pr-2 text-left font-semibold">Oblig.</th>
-                <th className="py-1 text-left font-semibold">Qué es</th>
+                <th className="py-1 text-left font-semibold">{uiText("Qué es")}</th>
               </tr>
             </thead>
             <tbody className="text-gray-600 dark:text-gray-300">
@@ -247,7 +244,7 @@ export default function CargaExcelPanel({ onSerie, cargando = false }: Props) {
                 <tr key={c.nombre} className="align-top">
                   <td className="py-0.5 pr-2 font-mono">{c.nombre}</td>
                   <td className="py-0.5 pr-2 font-mono opacity-70">{c.unidad}</td>
-                  <td className="py-0.5 pr-2">{c.obligatoria ? 'sí' : 'no'}</td>
+                  <td className="py-0.5 pr-2">{c.obligatoria ? uiText("sí") : 'no'}</td>
                   <td className="py-0.5 leading-snug">{c.que_es}</td>
                 </tr>
               ))}

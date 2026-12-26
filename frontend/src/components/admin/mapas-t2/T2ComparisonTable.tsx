@@ -1,5 +1,6 @@
 'use client';
 
+import { currentRegion, useUiText } from 'components/Language';
 /**
  * T2ComparisonTable
  * =================
@@ -50,7 +51,7 @@ function fmtInt(v: unknown): string {
   if (v === null || v === undefined) return '—';
   const n = Number(v);
   if (!Number.isFinite(n)) return '—';
-  return Math.round(n).toLocaleString('es-CL');
+  return Math.round(n).toLocaleString(currentRegion());
 }
 
 function isIntegerMetric(metric: string): boolean {
@@ -60,6 +61,7 @@ function isIntegerMetric(metric: string): boolean {
 export default function T2ComparisonTable({
   t2Id, t2WaterId, t2FatId, idSujeto, onComparisonLoaded,
 }: Props) {
+  const uiText = useUiText();
   const [data, setData] = useState<ComparisonResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -108,8 +110,8 @@ export default function T2ComparisonTable({
     });
   }, [t2Id, t2WaterId, t2FatId]);
 
-  if (loading) return <p className="text-sm text-gray-500">Cargando comparación…</p>;
-  if (error)   return <p className="text-sm text-red-500">Error: {error}</p>;
+  if (loading) return <p className="text-sm text-gray-500">{uiText("Cargando comparación…")}</p>;
+  if (error)   return <p className="text-sm text-red-500">Error: {uiText(error)}</p>;
   if (!data)   return null;
 
   /** Id del análisis bajo el nombre de cada serie: es con lo que se cruzan los datos. */
@@ -123,7 +125,7 @@ export default function T2ComparisonTable({
     <div className="space-y-4">
       {idSujeto && (
         <p className="text-xs text-gray-600 dark:text-gray-300">
-          Sujeto de prueba: <code className="font-mono font-semibold">{idSujeto}</code>
+          {uiText("Sujeto de prueba:")} <code className="font-mono font-semibold">{idSujeto}</code>
         </p>
       )}
 
@@ -132,10 +134,10 @@ export default function T2ComparisonTable({
         <table className="min-w-full text-sm">
           <thead className="bg-gray-50 dark:bg-navy-700 text-gray-600 dark:text-gray-300">
             <tr>
-              <th className="px-3 py-2 text-left font-semibold">Métrica</th>
-              {data.t2_id      && <th className="px-3 py-2 text-right font-semibold">Total{idDeSerie(data.t2_id)}</th>}
-              {data.t2_water_id && <th className="px-3 py-2 text-right font-semibold">Water{idDeSerie(data.t2_water_id)}</th>}
-              {data.t2_fat_id   && <th className="px-3 py-2 text-right font-semibold">Fat{idDeSerie(data.t2_fat_id)}</th>}
+              <th className="px-3 py-2 text-left font-semibold">{uiText("Métrica")}</th>
+              {data.t2_id      && <th className="px-3 py-2 text-right font-semibold">{uiText("Total")}{idDeSerie(data.t2_id)}</th>}
+              {data.t2_water_id && <th className="px-3 py-2 text-right font-semibold">{uiText("Water")}{idDeSerie(data.t2_water_id)}</th>}
+              {data.t2_fat_id   && <th className="px-3 py-2 text-right font-semibold">{uiText("Fat")}{idDeSerie(data.t2_fat_id)}</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100 dark:divide-navy-700">
@@ -180,22 +182,22 @@ export default function T2ComparisonTable({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <MdFileDownload /> Excel {label}
+                <MdFileDownload /> Excel {uiText(label)}
               </a>
               <a
                 href={MapasT2Service.reportPdfUrl(id as string)}
                 target="_blank"
                 rel="noopener noreferrer"
-                title="Informe en PDF (tamaño oficio) de este mapa: identificación, imágenes, distribución, señal por eco y calidad. Se descarga como <id_análisis>_<id_sujeto>.pdf"
+                title={uiText("Informe en PDF (tamaño oficio) de este mapa: identificación, imágenes, distribución, señal por eco y calidad. Se descarga como <id_análisis>_<id_sujeto>.pdf")}
                 className="inline-flex items-center gap-1 rounded border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:bg-rose-900/30 dark:text-rose-300 dark:border-rose-700"
               >
-                <MdPictureAsPdf /> Informe {label} (PDF)
+                <MdPictureAsPdf /> {uiText("Informe")} {uiText(label)} (PDF)
               </a>
               <a
                 href={MapasT2Service.reportPdfUrl(id as string, true)}
                 target="_blank"
                 rel="noopener noreferrer"
-                title="Abrir el informe en una pestaña nueva"
+                title={uiText("Abrir el informe en una pestaña nueva")}
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
               >
                 <MdOpenInNew />
@@ -214,7 +216,7 @@ export default function T2ComparisonTable({
           />
           <HistogramDataTable
             idSujeto={idSujeto}
-            titulo="Datos del histograma — Distribución T2* (µs)"
+            titulo={uiText("Datos del histograma — Distribución T2* (µs)")}
             series={([
               { key: 'total', label: 'Total', color: SERIE_COLOR.total, t2MapId: t2Id ?? '',      hist: hist.total ?? null },
               { key: 'water', label: 'Water', color: SERIE_COLOR.water, t2MapId: t2WaterId ?? '', hist: hist.water ?? null },
@@ -237,6 +239,7 @@ function SimpleHistogram({
   water: T2HistogramData | null;
   fat: T2HistogramData | null;
 }) {
+  const uiText = useUiText();
   // Reescalar al mismo eje X: unión de rangos
   const all = [total, water, fat].filter(Boolean) as T2HistogramData[];
   if (!all.length) return null;
@@ -286,7 +289,7 @@ function SimpleHistogram({
   return (
     <div className="rounded-md border border-gray-200 bg-white p-3 dark:bg-navy-800 dark:border-navy-600">
       <p className="mb-2 text-sm font-semibold text-gray-700 dark:text-gray-200">
-        Distribución T2* (µs) — histogramas superpuestos
+        {uiText("Distribución T2* (µs) — histogramas superpuestos")}
       </p>
       <svg width={W} height={H} className="block max-w-full">
         {/* Ejes */}
@@ -304,9 +307,9 @@ function SimpleHistogram({
         <text x={padL - 6} y={15}                fontSize="10" fill="#64748b" textAnchor="end">{ymax}</text>
       </svg>
       <div className="mt-1 flex gap-3 text-xs text-gray-600 dark:text-gray-300">
-        {total && <span><span className="inline-block h-3 w-3 align-middle" style={{ background: '#2563eb', opacity: 0.55 }} /> Total</span>}
-        {water && <span><span className="inline-block h-3 w-3 align-middle" style={{ background: '#0d9488', opacity: 0.55 }} /> Water</span>}
-        {fat   && <span><span className="inline-block h-3 w-3 align-middle" style={{ background: '#ea580c', opacity: 0.55 }} /> Fat</span>}
+        {total && <span><span className="inline-block h-3 w-3 align-middle" style={{ background: '#2563eb', opacity: 0.55 }} /> {uiText("Total")}</span>}
+        {water && <span><span className="inline-block h-3 w-3 align-middle" style={{ background: '#0d9488', opacity: 0.55 }} /> {uiText("Water")}</span>}
+        {fat   && <span><span className="inline-block h-3 w-3 align-middle" style={{ background: '#ea580c', opacity: 0.55 }} /> {uiText("Fat")}</span>}
       </div>
     </div>
   );

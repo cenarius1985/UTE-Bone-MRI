@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * CorticalSegmentationCanvas
  * ==========================
@@ -46,6 +47,7 @@ export default function CorticalSegmentationCanvas({
   onSubmit,
   initialZoom = ZOOM_LEVELS[0],
 }: Props) {
+  const uiText = useUiText();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
 
@@ -248,20 +250,20 @@ export default function CorticalSegmentationCanvas({
           onClick={undoLast}
           className="inline-flex items-center gap-1 rounded border border-gray-200 bg-white px-2 py-1 text-xs text-gray-700 hover:bg-gray-50 dark:bg-navy-800 dark:text-gray-300 dark:border-navy-600"
         >
-          <MdUndo /> Deshacer
+          <MdUndo /> {uiText("Deshacer")}
         </button>
         <button
           onClick={reset}
           className="inline-flex items-center gap-1 rounded border border-gray-200 bg-white px-2 py-1 text-xs text-gray-700 hover:bg-gray-50 dark:bg-navy-800 dark:text-gray-300 dark:border-navy-600"
         >
-          <MdRefresh /> Reiniciar
+          <MdRefresh /> {uiText("Reiniciar")}
         </button>
         {step === 'ready' && (
           <button
             onClick={confirm}
             className="ml-auto inline-flex items-center gap-1 rounded bg-brand-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-600"
           >
-            <MdCheck /> Confirmar polígonos
+            <MdCheck /> {uiText("Confirmar polígonos")}
           </button>
         )}
       </div>
@@ -276,7 +278,7 @@ export default function CorticalSegmentationCanvas({
       </div>
 
       <p className="text-xs text-gray-500 dark:text-gray-400">
-        Polígono externo: {external.length} vértices · Polígono interno: {internal.length} vértices
+        {uiText("Polígono externo:")} {external.length} {uiText("vértices · Polígono interno:")} {internal.length} {uiText("vértices")}
       </p>
     </div>
   );

@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * ReportResults
  * ==============
@@ -64,15 +65,16 @@ const TD = 'border border-gray-300 px-2 py-1 font-mono text-gray-700';
 
 /** Una tabla etiqueta → valor, con las notas del valor en líneas debajo. */
 function TablaFilas({ filas }: { filas: FilaReporte[] }) {
+  const uiText = useUiText();
   return (
     <table className="w-full border-collapse text-xs">
       <tbody>
         {filas.map((f, i) => {
           const aviso = f.valor.startsWith('⚠');
           return (
-            <tr key={`${i}-${f.etiqueta}`} className={i % 2 === 0 ? 'bg-gray-50' : ''}>
+            <tr key={`${i}-${uiText(f.etiqueta)}`} className={i % 2 === 0 ? 'bg-gray-50' : ''}>
               <th scope="row" className="w-[34%] border border-gray-300 px-3 py-1.5 text-left align-top font-semibold text-gray-600">
-                {f.etiqueta}
+                {uiText(f.etiqueta)}
               </th>
               <td className="border border-gray-300 px-3 py-1.5 align-top text-gray-800 break-words">
                 {f.enlace ? (
@@ -80,21 +82,21 @@ function TablaFilas({ filas }: { filas: FilaReporte[] }) {
                     href={f.enlace}
                     target="_blank"
                     rel="noopener noreferrer"
-                    title="Abrir el reporte de ese análisis en una pestaña nueva"
+                    title={uiText("Abrir el reporte de ese análisis en una pestaña nueva")}
                     className="font-mono text-[11px] text-blue-700 underline-offset-2 hover:underline"
                   >
-                    {f.valor}
+                    {["Tipo de análisis", "Tipo de tejido", "Imágenes alineadas"].includes(f.etiqueta) ? uiText(f.valor) : f.valor}
                   </a>
                 ) : (
                   <span className={f.valor === DASH ? 'text-gray-400' : aviso ? 'text-amber-800' : undefined}>
-                    {f.valor}
+                    {["Tipo de análisis", "Tipo de tejido", "Imágenes alineadas"].includes(f.etiqueta) ? uiText(f.valor) : f.valor}
                   </span>
                 )}
                 {f.notas.length > 0 && (
                   <ul className={`mt-1 space-y-0.5 border-l-2 pl-2 ${aviso ? 'border-amber-300' : 'border-gray-200'}`}>
                     {f.notas.map((nota) => (
                       <li key={nota} className="text-[11px] leading-snug text-gray-500">
-                        {nota}
+                        {uiText(nota)}
                       </li>
                     ))}
                   </ul>
@@ -111,6 +113,7 @@ function TablaFilas({ filas }: { filas: FilaReporte[] }) {
 // ── Componente ────────────────────────────────────────────────────────────────
 
 export default function ReportResults({ job, meta, roiData }: Props) {
+  const uiText = useUiText();
   const results = job?.results ?? null;
   const plot = job?.plot_data ?? null;
   const metrics = plot?.metrics ?? null;
@@ -142,25 +145,25 @@ export default function ReportResults({ job, meta, roiData }: Props) {
   return (
     <section className="flex flex-col gap-5">
       <h2 className="text-sm font-bold uppercase tracking-wide text-gray-700">
-        Resultados T2*
+        {uiText("Resultados T2*")}
       </h2>
 
       {/* ── Metadatos ── */}
       <div>
         <h3 className="report-avoid-break-after mb-1.5 text-xs font-semibold text-gray-500">
-          Metadatos del análisis
+          {uiText("Metadatos del análisis")}
         </h3>
         <TablaFilas filas={metadatos} />
       </div>
 
       {/* ── Métricas resumen ── */}
       <div>
-        <h3 className="report-avoid-break-after mb-1.5 text-xs font-semibold text-gray-500">Métricas</h3>
+        <h3 className="report-avoid-break-after mb-1.5 text-xs font-semibold text-gray-500">{uiText("Métricas")}</h3>
         {metricas.length > 0 ? (
           <TablaFilas filas={metricas} />
         ) : (
           <p className="text-xs text-gray-400">
-            Sin <code>results</code> persistidos para este análisis.
+            {uiText("Sin")} <code>results</code> {uiText("persistidos para este análisis.")}
           </p>
         )}
       </div>
@@ -171,7 +174,7 @@ export default function ReportResults({ job, meta, roiData }: Props) {
           el CSS de impresión. */}
       {plot && (
         <div>
-          <h3 className="report-avoid-break-after mb-1.5 text-xs font-semibold text-gray-500">Gráfico T2*</h3>
+          <h3 className="report-avoid-break-after mb-1.5 text-xs font-semibold text-gray-500">{uiText("Gráfico T2*")}</h3>
           {/* La tarjeta BM dice de dónde salió el ancla, como la tabla de más arriba. */}
           <T2StarPlotlyChart data={plot} hojaAngosta notaAncla={notaBmCongelado(results, plot?.metrics)} />
         </div>
@@ -180,7 +183,7 @@ export default function ReportResults({ job, meta, roiData }: Props) {
       {/* ── Preview de ROIs ── */}
       {showPreview && analysisId && (
         <div className="report-avoid-break">
-          <h3 className="mb-1.5 text-xs font-semibold text-gray-500">Preview de ROIs</h3>
+          <h3 className="mb-1.5 text-xs font-semibold text-gray-500">{uiText("Preview de ROIs")}</h3>
           {notaVista && (
             <p className="mb-1.5 text-[11px] italic text-gray-500">{notaVista}</p>
           )}
@@ -190,12 +193,12 @@ export default function ReportResults({ job, meta, roiData }: Props) {
             href={TricomponentService.getPreviewRoiUrl(analysisId)}
             target="_blank"
             rel="noopener noreferrer"
-            title="Abrir la vista previa a tamaño completo"
+            title={uiText("Abrir la vista previa a tamaño completo")}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={TricomponentService.getPreviewRoiUrl(analysisId)}
-              alt="Preview de ROIs superpuestas (clic para abrir a tamaño completo)"
+              alt={uiText("Preview de ROIs superpuestas (clic para abrir a tamaño completo)")}
               className="max-h-72 w-full rounded-lg border border-gray-300 object-contain"
               onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
             />
@@ -207,29 +210,29 @@ export default function ReportResults({ job, meta, roiData }: Props) {
       <div>
         <h3 className="report-avoid-break-after mb-1.5 text-xs font-semibold text-gray-500">
           {porEco.origen === 'roi'
-            ? `Datos ROI por TE (${n} ${n === 1 ? 'imagen' : 'imágenes'})`
-            : `Datos por TE (${n} ${n === 1 ? 'eco' : 'ecos'})`}
+            ? uiText("Datos ROI por TE ({{0}} {{1}})", n, n === 1 ? 'imagen' : 'imágenes')
+            : uiText("Datos por TE ({{0}} {{1}})", n, n === 1 ? 'eco' : 'ecos')}
         </h3>
         {n > 0 ? (
           <>
             {porEco.origen === 'serie' && (
               <p className="mb-1.5 text-[11px] italic text-gray-500">
                 {meta?.recalculo_de
-                  ? 'Este análisis es un recálculo y no guarda filas de ROI por eco: las filas se armaron con la serie que guardó el propio análisis.'
-                  : 'Este análisis no tiene filas de ROI por eco guardadas: las filas se armaron con la serie que guardó el propio análisis.'}
+                  ? uiText("Este análisis es un recálculo y no guarda filas de ROI por eco: las filas se armaron con la serie que guardó el propio análisis.")
+                  : uiText("Este análisis no tiene filas de ROI por eco guardadas: las filas se armaron con la serie que guardó el propio análisis.")}
               </p>
             )}
             <table className="w-full border-collapse text-[10px]">
               <thead>
                 <tr className="bg-gray-100">
                   <th className={TH}>TE (µs)</th>
-                  <th className={TH}>Señal tejido</th>
-                  {columnas.stdTejido && <th className={TH}>STD tejido</th>}
+                  <th className={TH}>{uiText("Señal tejido")}</th>
+                  {columnas.stdTejido && <th className={TH}>{uiText("STD tejido")}</th>}
                   {conSnr && <th className={TH}>SNR (dB)</th>}
-                  {columnas.stdRuido && <th className={TH}>STD ruido</th>}
-                  {columnas.promRuido && <th className={TH}>Prom. ruido</th>}
-                  {columnas.medula && <th className={TH}>Médula</th>}
-                  {columnas.stdMedula && <th className={TH}>STD médula</th>}
+                  {columnas.stdRuido && <th className={TH}>{uiText("STD ruido")}</th>}
+                  {columnas.promRuido && <th className={TH}>{uiText("Prom. ruido")}</th>}
+                  {columnas.medula && <th className={TH}>{uiText("Médula")}</th>}
+                  {columnas.stdMedula && <th className={TH}>{uiText("STD médula")}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -253,7 +256,7 @@ export default function ReportResults({ job, meta, roiData }: Props) {
           </>
         ) : (
           <p className="text-xs text-gray-400">
-            Sin datos por eco para este análisis.
+            {uiText("Sin datos por eco para este análisis.")}
           </p>
         )}
       </div>

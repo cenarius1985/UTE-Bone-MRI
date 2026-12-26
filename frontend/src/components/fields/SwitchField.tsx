@@ -1,3 +1,4 @@
+import { useUiText } from 'components/Language';
 import Switch from "components/switch";
 
 const SwitchField = (props: {
@@ -9,6 +10,7 @@ const SwitchField = (props: {
   mb: any;
   onChange?: any;
 }) => {
+  const uiText = useUiText();
   const { id, label, onChange, desc, mt, mb } = props;
   return (
     <div className={`flex justify-between ${mt} ${mb} items-center`}>
@@ -17,9 +19,9 @@ const SwitchField = (props: {
         className="max-w-[80%] hover:cursor-pointer lg:max-w-[65%]"
       >
         <h5 className="text-base font-bold text-navy-700 dark:text-white">
-          {label}
+          {uiText(label)}
         </h5>
-        <p className={`text-base text-gray-600`}>{desc}</p>
+        <p className={`text-base text-gray-600`}>{uiText(desc)}</p>
       </label>
       <div>
         <Switch onChange={onChange} id={id} />

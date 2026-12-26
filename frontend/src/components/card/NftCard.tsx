@@ -1,3 +1,4 @@
+import { useUiText } from 'components/Language';
 import { IoHeart, IoHeartOutline } from 'react-icons/io5';
 import { useState } from 'react';
 import Card from 'components/card';
@@ -12,6 +13,7 @@ const NftCard = (props: {
   price: string | number;
   extra?: string;
 }) => {
+  const uiText = useUiText();
   const { title, author, price, image, bidders, extra } = props;
   const [heart, setHeart] = useState(true);
   return (
@@ -52,7 +54,7 @@ const NftCard = (props: {
           <div className="mb-2">
             <p className="text-lg font-bold text-navy-700 dark:text-white">
               {' '}
-              {title}{' '}
+              {uiText(title)}{' '}
             </p>
             <p className="mt-1 text-sm font-medium text-gray-600 md:mt-2">
               By {author}{' '}

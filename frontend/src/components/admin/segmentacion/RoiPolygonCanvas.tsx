@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * RoiPolygonCanvas
  * ================
@@ -31,6 +32,7 @@ export default function RoiPolygonCanvas({
   roiId,
   imageUrl, imageWidth, imageHeight, polygon, onChange, displayWidth = 460,
 }: Props) {
+  const uiText = useUiText();
   const draw = useCallback((ctx: CanvasRenderingContext2D, scale: number) => {
     if (polygon.length === 0) return;
     ctx.lineWidth = Math.max(1, scale * 0.5);
@@ -64,12 +66,12 @@ export default function RoiPolygonCanvas({
         cursor="crosshair"
       />
       <div className="mt-1 flex items-center gap-2 text-xs text-gray-500">
-        <span>{polygon.length} vértices</span>
+        <span>{polygon.length} {uiText("vértices")}</span>
         <button type="button" onClick={() => onChange(polygon.slice(0, -1))}
-          disabled={polygon.length === 0} className="rounded border px-2 py-0.5 disabled:opacity-40">Deshacer</button>
+          disabled={polygon.length === 0} className="rounded border px-2 py-0.5 disabled:opacity-40">{uiText("Deshacer")}</button>
         <button type="button" onClick={() => onChange([])}
-          disabled={polygon.length === 0} className="rounded border px-2 py-0.5 disabled:opacity-40">Limpiar</button>
-        <span className="text-gray-400">Click para añadir vértices (≥3). Vacío = imagen completa.</span>
+          disabled={polygon.length === 0} className="rounded border px-2 py-0.5 disabled:opacity-40">{uiText("Limpiar")}</button>
+        <span className="text-gray-400">{uiText("Click para añadir vértices (≥3). Vacío = imagen completa.")}</span>
       </div>
     </div>
   );

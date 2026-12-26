@@ -1,9 +1,11 @@
+import { useUiText } from 'components/Language';
 import { useEffect, useState } from 'react';
 import { BancoService } from 'services/banco.service';
 
 export type SectorView = Awaited<ReturnType<typeof BancoService.sectorPreview>>;
 
 export function SectorSelector({id,selected,change,onPreview}:{onPreview?:(view:SectorView)=>void;id:string;selected:number[];change:(s:number[])=>void}){
+  const uiText = useUiText();
   const [view,setView]=useState<Awaited<ReturnType<typeof BancoService.sectorPreview>>>();
   const [error,setError]=useState('');
   const [showMarrow,setShowMarrow]=useState(true);
@@ -26,12 +28,12 @@ export function SectorSelector({id,selected,change,onPreview}:{onPreview?:(view:
       {all.map(i=><label key={i} className="rounded-full border px-3 py-1">
         <input type="checkbox" checked={selected.includes(i)} onChange={()=>toggle(i)}/> S{i}
       </label>)}
-      <button type="button" className="underline" onClick={()=>change(selected.length===8?[]:all)}>{selected.length===8?'Limpiar':'Marcar todas'}</button>
+      <button type="button" className="underline" onClick={()=>change(selected.length===8?[]:all)}>{selected.length===8?uiText("Limpiar"):uiText("Marcar todas")}</button>
     </div>
-    {id&&!view&&!error&&<p>Comprobando ecos y máscaras…</p>}
-    {error&&<p role="alert">{error}</p>}
+    {id&&!view&&!error&&<p>{uiText("Comprobando ecos y máscaras…")}</p>}
+    {error&&<p role="alert">{uiText(error)}</p>}
     {view&&<>
-      <svg viewBox={box} className="mx-auto w-full max-w-md bg-black" aria-label="Primer eco con sectores corticales y médula">
+      <svg viewBox={box} className="mx-auto w-full max-w-md bg-black" aria-label={uiText("Primer eco con sectores corticales y médula")}>
         <image href={view.image} width={view.width} height={view.height}/>
         {showMarrow&&<path fill="#38bdf8" opacity=".26" d={path(view.marrow)}/>}
         {view.sectors.map((pts,i)=>pts.length>0&&<g key={i} onClick={()=>toggle(i)} className="cursor-pointer">
@@ -39,9 +41,9 @@ export function SectorSelector({id,selected,change,onPreview}:{onPreview?:(view:
           {selected.includes(i)&&<text x={centroid(pts,0)} y={centroid(pts,1)} fontSize={size/27} fill="white" stroke="black" strokeWidth={size/170} paintOrder="stroke" textAnchor="middle">S{i}</text>}
         </g>)}
       </svg>
-      <label><input type="checkbox" checked={showMarrow} onChange={e=>setShowMarrow(e.target.checked)}/> Mostrar médula · referencia común</label>
-      {view.warning&&<p>{view.warning}</p>}
+      <label><input type="checkbox" checked={showMarrow} onChange={e=>setShowMarrow(e.target.checked)}/> {uiText("Mostrar médula · referencia común")}</label>
+      {view.warning&&<p>{uiText(view.warning)}</p>}
     </>}
-    <p>Los sectores automáticos se pueden desmarcar y conservan su número. {onPreview?'La médula superpuesta es una referencia visual.':'El ajuste conjunto usa la médula de la segmentación.'}</p>
+    <p>{uiText("Los sectores automáticos se pueden desmarcar y conservan su número.")} {onPreview?uiText("La médula superpuesta es una referencia visual."):uiText("El ajuste conjunto usa la médula de la segmentación.")}</p>
   </div>;
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { currentRegion, useUiText } from 'components/Language';
 import type { JSX } from 'react';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import Swal from 'sweetalert2';
@@ -50,6 +51,7 @@ const CS_OPTIONS: { value: number; label: string }[] = [
 // ── Helpers de UI ─────────────────────────────────────────────────────────────
 
 function StatusBadge({ status }: { status: string }) {
+  const uiText = useUiText();
   const cfg: Record<string, { color: string; icon: JSX.Element; label: string }> = {
     ok:      { color: 'bg-green-100 text-green-700',  icon: <MdCheckCircle />, label: 'API Activa' },
     error:   { color: 'bg-red-100 text-red-700',      icon: <MdError />,       label: 'API Sin Respuesta' },
@@ -58,12 +60,13 @@ function StatusBadge({ status }: { status: string }) {
   const c = cfg[status] ?? cfg.loading;
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ${c.color}`}>
-      {c.icon} {c.label}
+      {c.icon} {uiText(c.label)}
     </span>
   );
 }
 
 function ValidationPanel({ v }: { v: ValidationResult }) {
+  const uiText = useUiText();
   const [logOpen, setLogOpen] = useState(false);
   const hasIssues = !v.timing_ok || v.errors.length > 0 || v.warnings.length > 0;
 
@@ -76,7 +79,7 @@ function ValidationPanel({ v }: { v: ValidationResult }) {
         <div className="rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 px-3 py-2">
           <p className="text-xs font-semibold text-red-700 dark:text-red-400 flex items-center gap-1.5 mb-1">
             <MdError className="h-3.5 w-3.5 flex-shrink-0" />
-            Errores de timing ({v.errors.length})
+            {uiText("Errores de timing (")}{v.errors.length})
           </p>
           <ul className="flex flex-col gap-0.5">
             {v.errors.map((e, i) => (
@@ -93,7 +96,7 @@ function ValidationPanel({ v }: { v: ValidationResult }) {
         <div className="rounded-lg bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700 px-3 py-2">
           <p className="text-xs font-semibold text-yellow-700 dark:text-yellow-400 flex items-center gap-1.5 mb-1">
             <MdWarning className="h-3.5 w-3.5 flex-shrink-0" />
-            Advertencias de hardware ({v.warnings.length})
+            {uiText("Advertencias de hardware (")}{v.warnings.length})
           </p>
           <ul className="flex flex-col gap-0.5">
             {v.warnings.map((w, i) => (
@@ -121,7 +124,7 @@ function ValidationPanel({ v }: { v: ValidationResult }) {
             className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-brand-500 transition-colors"
           >
             <MdTerminal className="h-3.5 w-3.5" />
-            {logOpen ? 'Ocultar log' : 'Ver log de consola'}
+            {logOpen ? uiText("Ocultar log") : uiText("Ver log de consola")}
             {logOpen ? <MdExpandLess className="h-3.5 w-3.5" /> : <MdExpandMore className="h-3.5 w-3.5" />}
           </button>
           {logOpen && (
@@ -136,6 +139,7 @@ function ValidationPanel({ v }: { v: ValidationResult }) {
 }
 
 function BatchResultsPanel({ results }: { results: BatchSequenceResult[] }) {
+  const uiText = useUiText();
   const [expanded, setExpanded] = useState<number | null>(null);
 
   const okCount   = results.filter((r) => r.validation?.timing_ok !== false && !r.validation?.warnings?.length).length;
@@ -146,13 +150,13 @@ function BatchResultsPanel({ results }: { results: BatchSequenceResult[] }) {
     <div className="flex flex-col gap-2">
       {/* Resumen */}
       <div className="flex items-center gap-3 px-1 py-1.5 rounded-lg bg-gray-50 dark:bg-navy-700 text-xs font-medium flex-wrap">
-        <span className="text-gray-500">{results.length} secuencias:</span>
+        <span className="text-gray-500">{results.length} {uiText("secuencias:")}</span>
         <span className="flex items-center gap-1 text-green-600">
           <MdCheckCircle className="h-3.5 w-3.5" /> {okCount} OK
         </span>
         {warnCount > 0 && (
           <span className="flex items-center gap-1 text-yellow-600">
-            <MdWarning className="h-3.5 w-3.5" /> {warnCount} advertencia{warnCount !== 1 ? 's' : ''}
+            <MdWarning className="h-3.5 w-3.5" /> {warnCount} {uiText("advertencia")}{warnCount !== 1 ? 's' : ''}
           </span>
         )}
         {errCount > 0 && (
@@ -202,7 +206,7 @@ function BatchResultsPanel({ results }: { results: BatchSequenceResult[] }) {
                   <span className={`text-xs flex-shrink-0 ${hasError ? 'text-red-500' : 'text-yellow-600'}`}>
                     {hasError
                       ? `${v?.errors?.length} error${(v?.errors?.length ?? 0) !== 1 ? 'es' : ''}`
-                      : `${v?.warnings?.length} advert.`
+                      : uiText("{{0}} advert.", v?.warnings?.length)
                     }
                   </span>
                 )}
@@ -217,7 +221,7 @@ function BatchResultsPanel({ results }: { results: BatchSequenceResult[] }) {
                   {/* Errores */}
                   {(v?.errors?.length ?? 0) > 0 && (
                     <div>
-                      <p className="text-xs font-semibold text-red-600 mb-1">Errores de timing</p>
+                      <p className="text-xs font-semibold text-red-600 mb-1">{uiText("Errores de timing")}</p>
                       {v!.errors.map((e, ei) => (
                         <p key={ei} className="text-xs text-red-500 font-mono leading-tight">• {e}</p>
                       ))}
@@ -226,7 +230,7 @@ function BatchResultsPanel({ results }: { results: BatchSequenceResult[] }) {
                   {/* Warnings */}
                   {(v?.warnings?.length ?? 0) > 0 && (
                     <div>
-                      <p className="text-xs font-semibold text-yellow-700 mb-1">Advertencias</p>
+                      <p className="text-xs font-semibold text-yellow-700 mb-1">{uiText("Advertencias")}</p>
                       {v!.warnings.map((w, wi) => (
                         <p key={wi} className="text-xs text-yellow-600 leading-tight">• {w}</p>
                       ))}
@@ -255,6 +259,7 @@ function BatchResultsPanel({ results }: { results: BatchSequenceResult[] }) {
 }
 
 function JobStatusCard({ job, motor }: { job: SequenceJobResponse; motor: 'pypulseq' | 'komamri' }) {
+  const uiText = useUiText();
   const statusCfg: Record<string, { color: string; label: string }> = {
     PENDING:                  { color: 'text-yellow-600', label: 'En cola' },
     RUNNING:                  { color: 'text-blue-600',   label: 'Generando…' },
@@ -271,22 +276,22 @@ function JobStatusCard({ job, motor }: { job: SequenceJobResponse; motor: 'pypul
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <span className={`font-bold text-lg ${s.color}`}>{s.label}</span>
+        <span className={`font-bold text-lg ${s.color}`}>{uiText(s.label)}</span>
         <span className="text-xs text-gray-400 font-mono">{job.job_id}</span>
       </div>
 
       {job.status === 'RUNNING' && (
         <p className="text-sm text-gray-500 animate-pulse">
           {motor === 'komamri'
-            ? 'Ejecutando motor KomaMRI (Julia)…'
-            : 'Ejecutando pipeline PyPulseq…'}
+            ? uiText("Ejecutando motor KomaMRI (Julia)…")
+            : uiText("Ejecutando pipeline PyPulseq…")}
         </p>
       )}
 
       {['COMPLETED', 'COMPLETED_WITH_WARNINGS', 'COMPLETED_WITH_ERRORS'].includes(job.status) && job.files.length > 0 && (
         <div className="flex flex-col gap-1.5">
           <p className="text-sm text-green-600 font-medium">
-            {seqFiles.length} secuencia{seqFiles.length !== 1 ? 's' : ''} generada{seqFiles.length !== 1 ? 's' : ''}
+            {seqFiles.length} {uiText("secuencia")}{seqFiles.length !== 1 ? 's' : ''} {uiText("generada")}{seqFiles.length !== 1 ? 's' : ''}
           </p>
           {/* Batch: acordeón por TE */}
           {job.batch_results && job.batch_results.length > 0 ? (
@@ -303,7 +308,7 @@ function JobStatusCard({ job, motor }: { job: SequenceJobResponse; motor: 'pypul
 
       {job.status === 'FAILED' && (
         <p className="text-sm text-red-600 bg-red-50 rounded p-2 font-mono text-xs">
-          {job.error ?? 'Error desconocido'}
+          {uiText(job.error) ?? uiText("Error desconocido")}
         </p>
       )}
 
@@ -311,9 +316,9 @@ function JobStatusCard({ job, motor }: { job: SequenceJobResponse; motor: 'pypul
       {job.validation && <ValidationPanel v={job.validation} />}
 
       <div className="text-xs text-gray-400 space-y-0.5">
-        <div>Creado: {new Date(job.created_at).toLocaleString('es-CL')}</div>
+        <div>{uiText("Creado:")} {new Date(job.created_at).toLocaleString(currentRegion())}</div>
         {job.completed_at && (
-          <div>Finalizado: {new Date(job.completed_at).toLocaleString('es-CL')}</div>
+          <div>{uiText("Finalizado:")} {new Date(job.completed_at).toLocaleString(currentRegion())}</div>
         )}
       </div>
     </div>
@@ -351,6 +356,7 @@ function FileRow({ file }: { file: SequenceFileInfo }) {
 // ── Página principal ──────────────────────────────────────────────────────────
 
 export default function SecuenciasUTEPage() {
+  const uiText = useUiText();
   const [apiStatus, setApiStatus] = useState<'loading' | 'ok' | 'error'>('loading');
   const [docsOpen, setDocsOpen]   = useState(false);
 
@@ -569,7 +575,7 @@ export default function SecuenciasUTEPage() {
             </div>
             <div>
               <h2 className="text-xl font-bold text-navy-700 dark:text-white">
-                Generación de Secuencias UTE-2D
+                {uiText("Generación de Secuencias UTE-2D")}
               </h2>
               <p className="text-sm text-gray-500 mt-0.5">
                 Radial-Out · Compressed Sensing ·{' '}
@@ -593,14 +599,14 @@ export default function SecuenciasUTEPage() {
           <div className="flex items-center gap-2.5">
             <MdMenuBook className="h-5 w-5 text-brand-500 flex-shrink-0" />
             <span className="text-base font-bold text-navy-700 dark:text-white">
-              Documentación de uso
+              {uiText("Documentación de uso")}
             </span>
             <span className="text-xs text-gray-400 font-normal hidden sm:inline">
-              — Parámetros, restricciones, barrido TE y estructura de archivos
+              {uiText("— Parámetros, restricciones, barrido TE y estructura de archivos")}
             </span>
           </div>
           <div className="flex items-center gap-1.5 flex-shrink-0 text-brand-500">
-            <span className="text-xs font-medium">{docsOpen ? 'Ocultar' : 'Ver guía'}</span>
+            <span className="text-xs font-medium">{docsOpen ? uiText("Ocultar") : uiText("Ver guía")}</span>
             {docsOpen
               ? <MdExpandLess className="h-5 w-5" />
               : <MdExpandMore className="h-5 w-5" />
@@ -642,10 +648,10 @@ export default function SecuenciasUTEPage() {
                     {paso}
                   </div>
                   <div className="flex flex-col gap-1.5 pt-0.5">
-                    <p className="font-semibold text-navy-700 dark:text-white text-sm">{titulo}</p>
-                    <p className="text-sm text-gray-500 leading-relaxed whitespace-pre-line">{desc}</p>
+                    <p className="font-semibold text-navy-700 dark:text-white text-sm">{uiText(titulo)}</p>
+                    <p className="text-sm text-gray-500 leading-relaxed whitespace-pre-line">{uiText(desc)}</p>
                     <pre className="bg-gray-50 dark:bg-navy-700 rounded-lg px-3 py-2 text-xs font-mono text-gray-600 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
-                      {code}
+                      {uiText(code)}
                     </pre>
                   </div>
                 </li>
@@ -663,7 +669,7 @@ export default function SecuenciasUTEPage() {
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-base font-bold text-navy-700 dark:text-white flex items-center gap-2">
               <MdTune className="h-5 w-5 text-brand-500" />
-              Parámetros de la secuencia
+              {uiText("Parámetros de la secuencia")}
             </h3>
             {/* Toggle single / batch */}
             <div className="flex rounded-lg border border-gray-200 dark:border-navy-600 overflow-hidden text-xs font-medium">
@@ -675,7 +681,7 @@ export default function SecuenciasUTEPage() {
                     : 'bg-white dark:bg-navy-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50'
                 }`}
               >
-                Única
+                {uiText("Única")}
               </button>
               <button
                 onClick={() => setBatchMode(true)}
@@ -685,7 +691,7 @@ export default function SecuenciasUTEPage() {
                     : 'bg-white dark:bg-navy-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50'
                 }`}
               >
-                Batch TE
+                {uiText("Batch TE")}
               </button>
             </div>
           </div>
@@ -696,7 +702,7 @@ export default function SecuenciasUTEPage() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-gray-500 mb-1">
-                  FOV (mm) <span className="text-gray-400 font-normal">— rango 140–200 mm</span>
+                  FOV (mm) <span className="text-gray-400 font-normal">{uiText("— rango 140–200 mm")}</span>
                 </label>
                 <input
                   type="number" min={140} max={200} step={1}
@@ -717,17 +723,17 @@ export default function SecuenciasUTEPage() {
                 />
                 {(fovMm < 140 || fovMm > 200) && (
                   <p className="text-xs text-red-500 mt-1">
-                    FOV fuera de rango: debe estar entre 140 y 200 mm (ambos inclusive).
+                    {uiText("FOV fuera de rango: debe estar entre 140 y 200 mm (ambos inclusive).")}
                   </p>
                 )}
                 {fovMm >= 140 && fovMm <= 200 && (fovMm < 160 || fovMm > 180) && (
                   <p className="text-xs text-yellow-600 mt-1">
-                    Advertencia: FOV fuera del rango clínico típico (160–180 mm). Permitido, pero verifique resolución y gradientes.
+                    {uiText("Advertencia: FOV fuera del rango clínico típico (160–180 mm). Permitido, pero verifique resolución y gradientes.")}
                   </p>
                 )}
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1">Nx0 (resolución)</label>
+                <label className="block text-xs font-medium text-gray-500 mb-1">{uiText("Nx0 (resolución)")}</label>
                 <select
                   value={Nx0}
                   onChange={(e) => setNx0(Number(e.target.value))}
@@ -752,7 +758,7 @@ export default function SecuenciasUTEPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1">Grosor corte (mm)</label>
+                <label className="block text-xs font-medium text-gray-500 mb-1">{uiText("Grosor corte (mm)")}</label>
                 <input
                   type="number" min={1} max={50} step={1}
                   value={sliceMm}
@@ -774,14 +780,14 @@ export default function SecuenciasUTEPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1">Factor CS</label>
+                <label className="block text-xs font-medium text-gray-500 mb-1">{uiText("Factor CS")}</label>
                 <select
                   value={csFactor}
                   onChange={(e) => setCsFactor(Number(e.target.value))}
                   className="w-full rounded-xl border border-gray-200 dark:border-navy-600 bg-white dark:bg-navy-700 px-3 py-2 text-sm text-navy-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500"
                 >
                   {CS_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>{o.label}</option>
+                    <option key={o.value} value={o.value}>{uiText(o.label)}</option>
                   ))}
                 </select>
               </div>
@@ -790,21 +796,19 @@ export default function SecuenciasUTEPage() {
             {/* Motor de compilación (PRD 16) — aditivo: pypulseq queda intacto */}
             <div>
               <label className="block text-xs font-medium text-gray-500 mb-1">
-                Motor de compilación del .seq
+                {uiText("Motor de compilación del .seq")}
               </label>
               <select
                 value={motor}
                 onChange={(e) => setMotor(e.target.value as 'pypulseq' | 'komamri')}
                 className="w-full rounded-xl border border-gray-200 dark:border-navy-600 bg-white dark:bg-navy-700 px-3 py-2 text-sm text-navy-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500"
               >
-                <option value="pypulseq">PyPulseq — clásico (dwell uniforme)</option>
-                <option value="komamri">KomaMRI (Julia) — ramp sampling real</option>
+                <option value="pypulseq">{uiText("PyPulseq — clásico (dwell uniforme)")}</option>
+                <option value="komamri">{uiText("KomaMRI (Julia) — ramp sampling real")}</option>
               </select>
               {motor === 'komamri' && (
                 <p className="mt-1.5 text-[11px] leading-snug text-amber-600 dark:text-amber-400">
-                  Un evento ADC por muestra de rampa con su dwell exacto: el patrón
-                  cuadrático (Δk constante) viaja REALMENTE en el .seq. El archivo
-                  crece (~decenas de MB a Nx 500) y el .seq no lo relee PyPulseq.
+                  {uiText("Un evento ADC por muestra de rampa con su dwell exacto: el patrón cuadrático (Δk constante) viaja REALMENTE en el .seq. El archivo crece (~decenas de MB a Nx 500) y el .seq no lo relee PyPulseq.")}
                 </p>
               )}
             </div>
@@ -812,7 +816,7 @@ export default function SecuenciasUTEPage() {
             {/* TE — único o batch */}
             <div className="rounded-xl border border-gray-200 dark:border-navy-600 p-3 flex flex-col gap-2.5">
               <p className="text-xs font-semibold text-navy-700 dark:text-white">
-                Tiempo de eco (TE) — máx 25 000 µs
+                {uiText("Tiempo de eco (TE) — máx 25 000 µs")}
               </p>
 
               {!batchMode ? (
@@ -827,13 +831,13 @@ export default function SecuenciasUTEPage() {
                     }`}
                   />
                   {teUs > 25000 && (
-                    <p className="text-xs text-red-500 mt-1">TE supera el máximo de 25 000 µs</p>
+                    <p className="text-xs text-red-500 mt-1">{uiText("TE supera el máximo de 25 000 µs")}</p>
                   )}
                 </div>
               ) : (
                 <div className="grid grid-cols-3 gap-2">
                   <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1">TE inicio (µs)</label>
+                    <label className="block text-xs font-medium text-gray-500 mb-1">{uiText("TE inicio (µs)")}</label>
                     <input
                       type="number" min={1} max={25000} step={100}
                       value={teStartUs}
@@ -842,7 +846,7 @@ export default function SecuenciasUTEPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1">TE fin (µs)</label>
+                    <label className="block text-xs font-medium text-gray-500 mb-1">{uiText("TE fin (µs)")}</label>
                     <input
                       type="number" min={1} max={25000} step={100}
                       value={teEndUs}
@@ -851,7 +855,7 @@ export default function SecuenciasUTEPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1">Paso (µs)</label>
+                    <label className="block text-xs font-medium text-gray-500 mb-1">{uiText("Paso (µs)")}</label>
                     <input
                       type="number" min={1} max={25000} step={100}
                       value={teStepUs}
@@ -861,8 +865,8 @@ export default function SecuenciasUTEPage() {
                   </div>
                   <div className="col-span-3 flex items-center justify-between text-xs">
                     <span className={`font-medium ${batchCount > 50 ? 'text-red-500' : 'text-gray-500'}`}>
-                      {batchCount} secuencia{batchCount !== 1 ? 's' : ''} a generar
-                      {batchCount > 50 && ' (máx 50)'}
+                      {batchCount} {uiText("secuencia")}{batchCount !== 1 ? 's' : ''} {uiText("a generar")}
+                      {batchCount > 50 && uiText(" (máx 50)")}
                     </span>
                     {batchCount > 0 && batchCount <= 50 && (
                       <span className="text-gray-400 font-mono">
@@ -899,10 +903,10 @@ export default function SecuenciasUTEPage() {
             >
               <MdPlayArrow className="h-5 w-5" />
               {launching
-                ? 'Lanzando…'
+                ? uiText("Lanzando…")
                 : batchMode
-                  ? `Generar ${batchCount} secuencia${batchCount !== 1 ? 's' : ''}`
-                  : 'Generar secuencia'
+                  ? uiText("Generar {{0}} secuencia{{1}}", batchCount, batchCount !== 1 ? 's' : '')
+                  : uiText("Generar secuencia")
               }
             </button>
           </div>
@@ -912,14 +916,14 @@ export default function SecuenciasUTEPage() {
         <Card extra="p-5">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-base font-bold text-navy-700 dark:text-white">
-              Estado del job
+              {uiText("Estado del job")}
             </h3>
             {jobId && (
               <button
                 onClick={fetchJob}
                 className="flex items-center gap-1 text-xs text-brand-500 hover:underline"
               >
-                <MdRefresh className="h-4 w-4" /> Actualizar
+                <MdRefresh className="h-4 w-4" /> {uiText("Actualizar")}
               </button>
             )}
           </div>
@@ -927,13 +931,13 @@ export default function SecuenciasUTEPage() {
           {!jobId && (
             <div className="flex flex-col items-center justify-center h-32 text-gray-400 text-sm">
               <MdBolt className="h-10 w-10 mb-2 opacity-30" />
-              Lanza una generación para ver el estado aquí.
+              {uiText("Lanza una generación para ver el estado aquí.")}
             </div>
           )}
 
           {jobId && !job && (
             <div className="flex items-center gap-2 text-sm text-gray-500 animate-pulse">
-              <MdAccessTime /> Esperando respuesta…
+              <MdAccessTime /> {uiText("Esperando respuesta…")}
             </div>
           )}
 
@@ -946,23 +950,23 @@ export default function SecuenciasUTEPage() {
         <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
           <h3 className="text-base font-bold text-navy-700 dark:text-white flex items-center gap-2">
             <MdList className="h-5 w-5 text-brand-500" />
-            Historial de generaciones
+            {uiText("Historial de generaciones")}
           </h3>
           <button
             onClick={loadAllJobs}
             className="flex items-center gap-1 text-xs text-brand-500 hover:underline"
           >
-            <MdRefresh className={`h-4 w-4 ${loadingJobs ? 'animate-spin' : ''}`} /> Refrescar
+            <MdRefresh className={`h-4 w-4 ${loadingJobs ? 'animate-spin' : ''}`} /> {uiText("Refrescar")}
           </button>
         </div>
 
         {loadingJobs && (
-          <p className="text-sm text-gray-400 animate-pulse py-4 text-center">Cargando jobs…</p>
+          <p className="text-sm text-gray-400 animate-pulse py-4 text-center">{uiText("Cargando jobs…")}</p>
         )}
 
         {!loadingJobs && allJobs.length === 0 && (
           <p className="text-sm text-gray-400 text-center py-6">
-            No hay generaciones registradas todavía.
+            {uiText("No hay generaciones registradas todavía.")}
           </p>
         )}
 
@@ -1020,7 +1024,7 @@ export default function SecuenciasUTEPage() {
                           {j.job_id}
                         </p>
                         <p className="text-xs text-gray-400 mt-0.5">
-                          {new Date(j.created_at).toLocaleString('es-CL')}
+                          {new Date(j.created_at).toLocaleString(currentRegion())}
                           {seqCount > 0 && (
                             <span className="ml-2 text-brand-500">
                               {seqCount} .seq
@@ -1035,30 +1039,30 @@ export default function SecuenciasUTEPage() {
                       </div>
                       <div className="flex items-center gap-2 flex-shrink-0">
                         <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${statusCfg[j.status] ?? ''}`}>
-                          {statusLabel[j.status] ?? j.status}
+                          {uiText(statusLabel[j.status]) ?? uiText(j.status)}
                         </span>
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             Swal.fire({
-                              title: 'Eliminar secuencia',
-                              text: 'Se eliminara esta generacion y sus archivos del servidor.',
+                              title: uiText("Eliminar secuencia"),
+                              text: uiText("Se eliminara esta generacion y sus archivos del servidor."),
                               icon: 'warning',
                               showCancelButton: true,
                               confirmButtonColor: '#E31A1A',
                               cancelButtonColor: '#6B7280',
-                              confirmButtonText: 'Eliminar',
-                              cancelButtonText: 'Cancelar',
+                              confirmButtonText: uiText("Eliminar"),
+                              cancelButtonText: uiText("Cancelar"),
                             }).then((result) => {
                               if (result.isConfirmed) {
                                 SecuenciasUTEService.deleteJob(j.job_id)
-                                  .then(() => { loadAllJobs(); Swal.fire({ icon: 'success', title: 'Eliminado', timer: 1500, showConfirmButton: false }); })
-                                  .catch((err) => Swal.fire({ icon: 'error', title: 'Error', text: err.message }));
+                                  .then(() => { loadAllJobs(); Swal.fire({ icon: 'success', title: uiText("Eliminado"), timer: 1500, showConfirmButton: false }); })
+                                  .catch((err) => Swal.fire({ icon: 'error', title: 'Error', text: uiText(err.message) }));
                               }
                             });
                           }}
                           className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-100 dark:hover:bg-red-500/20 transition-colors"
-                          title="Eliminar del historial"
+                          title={uiText("Eliminar del historial")}
                         >
                           <MdDelete className="h-5 w-5" />
                         </button>
@@ -1090,7 +1094,7 @@ export default function SecuenciasUTEPage() {
                       {jobMetas[j.job_id]?.params?.rf_duration != null && (
                         <div className="mt-2 rounded-lg bg-gray-50 p-2 dark:bg-navy-800">
                           <p className="mb-1 text-[11px] font-semibold text-gray-600 dark:text-gray-300">
-                            Parámetros de esta secuencia
+                            {uiText("Parámetros de esta secuencia")}
                           </p>
                           <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-gray-500 dark:text-gray-400">
                             {paramCampos

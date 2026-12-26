@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * Banco de pruebas del modelo T2.
  *
@@ -57,6 +58,7 @@ import type { OrigenT2BM } from 'types/tricomponent.types';
 type Fuente = 'escenario' | 'excel';
 
 export default function BancoModeloT2Page() {
+  const uiText = useUiText();
   const [joint, setJoint] = useState(false);
   const [fuente, setFuente] = useState<Fuente>('escenario');
   const [serieExcel, setSerieExcel] = useState<SerieT2 | null>(null);
@@ -298,15 +300,13 @@ export default function BancoModeloT2Page() {
           <MdScience className="mt-0.5 h-7 w-7 shrink-0 text-brand-500" />
           <div>
             <h1 className="text-lg font-bold text-gray-800 dark:text-white">
-              Banco de pruebas del modelo T2
+              {uiText("Banco de pruebas del modelo T2")}
             </h1>
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              Datos simulados con la <b>verdad conocida</b> para comprobar si los
-              modelos la recuperan — y si <b>avisan</b> cuando no pueden. Corre
-              exactamente el mismo ajuste que el análisis clínico.
+              {uiText("Datos simulados con la")} <b>{uiText("verdad conocida")}</b> {uiText("para comprobar si los modelos la recuperan — y si")} <b>{uiText("avisan")}</b> {uiText("cuando no pueden. Corre exactamente el mismo ajuste que el análisis clínico.")}
             </p>
             <p className="mt-1.5 text-xs text-gray-400">
-              No usa ni modifica datos de pacientes.
+              {uiText("No usa ni modifica datos de pacientes.")}
             </p>
           </div>
         </div>
@@ -334,8 +334,8 @@ export default function BancoModeloT2Page() {
                   : 'border-gray-200 text-gray-600 hover:border-brand-300 dark:border-navy-600 dark:text-gray-300',
               ].join(' ')}
             >
-              <span className="block font-semibold">{etiqueta}</span>
-              <span className="block text-[10px] opacity-70">{nota}</span>
+              <span className="block font-semibold">{uiText(etiqueta)}</span>
+              <span className="block text-[10px] opacity-70">{uiText(nota)}</span>
             </button>
           ))}
         </div>
@@ -367,7 +367,7 @@ export default function BancoModeloT2Page() {
           {/* Los mismos priors que el análisis clínico, con el mismo componente. */}
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold uppercase tracking-wide text-brand-600 dark:text-brand-400">
-              Prior de médula
+              {uiText("Prior de médula")}
             </span>
             {(['fijo', 'roi_medula'] as OrigenT2BM[]).map((modo) => (
               <button
@@ -380,15 +380,15 @@ export default function BancoModeloT2Page() {
                     : 'border-gray-200 text-gray-600 dark:border-navy-600 dark:text-gray-300',
                 ].join(' ')}
               >
-                {modo === 'fijo' ? 'Valor fijo (congelado)' : 'Medido de ROI de médula'}
+                {modo === 'fijo' ? uiText("Valor fijo (congelado)") : uiText("Medido de ROI de médula")}
               </button>
             ))}
           </div>
           <label className="my-3 flex items-center gap-2 text-sm">
             <input type="checkbox" checked={joint} onChange={e => setJoint(e.target.checked)} />
-            Comparar con ajuste conjunto y perfiles de T2* en este caso
+            {uiText("Comparar con ajuste conjunto y perfiles de T2* en este caso")}
           </label>
-          {joint && <p className="text-xs">La comparación requiere ROI medular. Usa las bandas seleccionadas sin congelar el ancla. El análisis habitual se conserva.</p>}
+          {joint && <p className="text-xs">{uiText("La comparación requiere ROI medular. Usa las bandas seleccionadas sin congelar el ancla. El análisis habitual se conserva.")}</p>}
           <PriorsPanel valores={priors} onChange={v=>{setPriors(v); setSaveState('');}} origenT2bm={origenT2bm} base={perfilBase} />
           <button type="button" className="rounded border px-3 py-2 text-sm"
             disabled={saveState==='Guardando…'} onClick={async ()=>{
@@ -398,7 +398,7 @@ export default function BancoModeloT2Page() {
                 setPerfilBase(priorsDesdePerfil(saved.valores));
                 setSaveState('Perfil guardado');
               } catch { setSaveState('No se pudo guardar. Revisa los valores y la conexión con Parse.'); }
-            }}>Guardar perfil para el banco y Análisis T2</button>
+            }}>{uiText("Guardar perfil para el banco y Análisis T2")}</button>
           <span role="status" className="ml-2 text-sm">{saveState}</span>
         </div>
 
@@ -410,21 +410,20 @@ export default function BancoModeloT2Page() {
                      text-sm font-semibold text-white disabled:opacity-40"
         >
           <MdPlayArrow className="h-5 w-5" />
-          {ocupado ? 'Ejecutando…'
-            : fuente === 'excel' ? 'Ajustar mis datos' : 'Simular y ajustar'}
+          {ocupado ? uiText("Ejecutando…")
+            : fuente === 'excel' ? uiText("Ajustar mis datos") : uiText("Simular y ajustar")}
         </button>
 
         {fuente === 'excel' && nombreExcel && (
           <p className="mt-1.5 text-[11px] text-gray-400">
-            Se ajustará <b className="font-mono">{nombreExcel}</b> con los priors
-            de arriba — el mismo código que el análisis clínico.
+            {uiText("Se ajustará")} <b className="font-mono">{nombreExcel}</b> {uiText("con los priors de arriba — el mismo código que el análisis clínico.")}
           </p>
         )}
 
         {error && (
           <div className="mt-3 rounded-xl border border-red-300 bg-red-50 p-3 text-sm
                           text-red-700 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300">
-            {error}
+            {uiText(error)}
           </div>
         )}
 
@@ -437,7 +436,7 @@ export default function BancoModeloT2Page() {
           <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3
                           dark:border-amber-500/40 dark:bg-amber-500/10">
             <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">
-              ⚠ La validación tiene algo que decir sobre estos datos
+              {uiText("⚠ La validación tiene algo que decir sobre estos datos")}
             </p>
             <ul className="mt-1 list-inside list-disc text-xs text-amber-700 dark:text-amber-200/80">
               {avisosValidacion.map((a) => <li key={a}>{a}</li>)}
@@ -478,10 +477,10 @@ export default function BancoModeloT2Page() {
               {simulacion && (
                 <p className="mt-4 rounded-lg bg-gray-50 p-2.5 text-[11px] leading-snug
                               text-gray-500 dark:bg-navy-800 dark:text-gray-400">
-                  <b>Qué debía pasar:</b> {simulacion.espera}
+                  <b>{uiText("Qué debía pasar:")}</b> {simulacion.espera}
                   <br />
                   <span className="font-mono">
-                    {simulacion.escenario} · semilla {simulacion.semilla}
+                    {simulacion.escenario} {uiText("· semilla")} {simulacion.semilla}
                   </span>
                 </p>
               )}
@@ -542,9 +541,7 @@ export default function BancoModeloT2Page() {
               )}
             />
             <p className="mt-2 text-[11px] leading-snug text-gray-400">
-              La IA <b>no decide</b> si el modelo acertó: el veredicto de arriba se
-              calcula de forma determinista y ella sólo lo explica. Pedirle que
-              vote añadiría una fuente de error donde ya hay una respuesta.
+              La IA <b>{uiText("no decide")}</b> {uiText("si el modelo acertó: el veredicto de arriba se calcula de forma determinista y ella sólo lo explica. Pedirle que vote añadiría una fuente de error donde ya hay una respuesta.")}
             </p>
           </Card>
         </>

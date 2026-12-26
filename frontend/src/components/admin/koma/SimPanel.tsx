@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * SimPanel — Paso 4. Parámetros de simulación y botón de ejecución.
  * gpu (si hay GPU disponible), auto_reconstruct y reconSize opcional.
@@ -34,6 +35,7 @@ function Toggle({
   hint?: string;
   disabled?: boolean;
 }) {
+  const uiText = useUiText();
   return (
     <label className={`flex items-start gap-3 ${disabled ? 'opacity-50' : 'cursor-pointer'}`}>
       <input
@@ -44,20 +46,21 @@ function Toggle({
         className="mt-1 accent-brand-500"
       />
       <div>
-        <p className="text-sm font-medium text-navy-700 dark:text-white">{label}</p>
-        {hint && <p className="text-xs text-gray-500">{hint}</p>}
+        <p className="text-sm font-medium text-navy-700 dark:text-white">{uiText(label)}</p>
+        {hint && <p className="text-xs text-gray-500">{uiText(hint)}</p>}
       </div>
     </label>
   );
 }
 
 export default function SimPanel({ value, onChange, onRun, running, gpuAvailable }: Props) {
+  const uiText = useUiText();
   const recon = value.reconSize ?? [102, 102];
 
   return (
     <div className="flex flex-col gap-5">
       <p className="text-sm text-gray-600 dark:text-gray-400">
-        Configura y lanza la simulación de Bloch.
+        {uiText("Configura y lanza la simulación de Bloch.")}
       </p>
 
       <Toggle
@@ -65,25 +68,25 @@ export default function SimPanel({ value, onChange, onRun, running, gpuAvailable
         disabled={!gpuAvailable}
         onChange={(v) => onChange({ ...value, gpu: v })}
         label={
-          gpuAvailable ? 'Usar GPU (CUDA)' : 'Usar GPU (no disponible en este host)'
+          gpuAvailable ? uiText("Usar GPU (CUDA)") : uiText("Usar GPU (no disponible en este host)")
         }
         hint={
           gpuAvailable
-            ? 'Mucho más rápida una vez compilados los kernels (la 1ª vez tarda por el JIT).'
-            : 'El servicio no detecta GPU; se usará CPU.'
+            ? uiText("Mucho más rápida una vez compilados los kernels (la 1ª vez tarda por el JIT).")
+            : uiText("El servicio no detecta GPU; se usará CPU.")
         }
       />
 
       <Toggle
         checked={value.auto_reconstruct}
         onChange={(v) => onChange({ ...value, auto_reconstruct: v })}
-        label="Reconstruir automáticamente"
-        hint="Genera la imagen (NUFFT) al terminar la simulación."
+        label={uiText("Reconstruir automáticamente")}
+        hint={uiText("Genera la imagen (NUFFT) al terminar la simulación.")}
       />
 
       {value.auto_reconstruct && (
         <div className="flex items-center gap-3">
-          <span className="text-sm font-medium text-navy-700 dark:text-white">Tamaño de reconstrucción</span>
+          <span className="text-sm font-medium text-navy-700 dark:text-white">{uiText("Tamaño de reconstrucción")}</span>
           <input
             type="number"
             value={recon[0]}
@@ -97,7 +100,7 @@ export default function SimPanel({ value, onChange, onRun, running, gpuAvailable
             onChange={(e) => onChange({ ...value, reconSize: [recon[0], Number(e.target.value)] })}
             className="w-20 rounded-xl border border-gray-200 px-3 py-2 text-sm dark:border-navy-600 dark:bg-navy-800 dark:text-white"
           />
-          <span className="text-xs text-gray-500">px (opcional; por defecto lo decide la secuencia)</span>
+          <span className="text-xs text-gray-500">{uiText("px (opcional; por defecto lo decide la secuencia)")}</span>
         </div>
       )}
 
@@ -111,12 +114,12 @@ export default function SimPanel({ value, onChange, onRun, running, gpuAvailable
         {running ? (
           <>
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-            Simulando…
+            {uiText("Simulando…")}
           </>
         ) : (
           <>
             {value.gpu && gpuAvailable ? <MdMemory className="h-5 w-5" /> : <MdPlayArrow className="h-5 w-5" />}
-            Simular
+            {uiText("Simular")}
           </>
         )}
       </button>

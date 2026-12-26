@@ -1,6 +1,8 @@
+import { useUiText } from 'components/Language';
 import React from "react";
 
 export default function RootHead() {
+  const uiText = useUiText();
 	return <>
 			<link rel="apple-touch-icon" href="/logo192.png" />
 			<link rel="manifest" href="/manifest.json" />
@@ -10,7 +12,7 @@ export default function RootHead() {
 				href={process.env.NEXT_PUBLIC_BASE_PATH || '' + '/favicon.ico'}
 			/>
 
-		  <title>MRI-US BDat - Sistema de Análisis de Hueso Cortical</title>
+		  <title>{uiText("MRI-US BDat - Sistema de Análisis de Hueso Cortical")}</title>
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <meta name="theme-color" content="#000000" />
 	</>

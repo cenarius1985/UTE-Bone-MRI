@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * KomaGuide — tarjeta colapsable con la explicación del flujo del Simulador KomaMRI.
  * Patrón visual idéntico a MapasT2Guide / TricomponentGuide.
@@ -55,6 +56,7 @@ const STEPS: GuideStep[] = [
 ];
 
 export default function KomaGuide() {
+  const uiText = useUiText();
   const [open, setOpen] = useState(false);
 
   return (
@@ -64,7 +66,7 @@ export default function KomaGuide() {
         className="flex w-full items-center justify-between text-left"
       >
         <span className="flex items-center gap-2 text-base font-bold text-navy-700 dark:text-white">
-          <MdMenuBook className="h-5 w-5" /> ¿Cómo funciona el simulador?
+          <MdMenuBook className="h-5 w-5" /> {uiText("¿Cómo funciona el simulador?")}
         </span>
         {open ? <MdExpandLess className="h-5 w-5" /> : <MdExpandMore className="h-5 w-5" />}
       </button>
@@ -77,8 +79,8 @@ export default function KomaGuide() {
                 {s.paso}
               </div>
               <div>
-                <p className="text-sm font-semibold text-navy-700 dark:text-white">{s.titulo}</p>
-                <p className="text-sm text-gray-600 dark:text-gray-400">{s.desc}</p>
+                <p className="text-sm font-semibold text-navy-700 dark:text-white">{uiText(s.titulo)}</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">{uiText(s.desc)}</p>
               </div>
             </div>
           ))}
@@ -89,7 +91,7 @@ export default function KomaGuide() {
             rel="noopener noreferrer"
             className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-brand-500 hover:underline"
           >
-            Documentación de KomaMRI <MdOpenInNew className="h-4 w-4" />
+            {uiText("Documentación de KomaMRI")} <MdOpenInNew className="h-4 w-4" />
           </a>
         </div>
       )}

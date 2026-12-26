@@ -1,5 +1,6 @@
 'use client';
 
+import { currentText } from 'components/Language';
 /**
  * PlotlyView — wrapper de react-plotly.js con SSR desactivado.
  * Plotly accede a `window`/`document`, por lo que NO puede renderizarse en el servidor.
@@ -22,7 +23,7 @@ const Plot = dynamic(
     ]);
     return createPlotlyComponent(Plotly as any);
   },
-  { ssr: false, loading: () => <div className="flex h-full items-center justify-center text-sm text-gray-400">Cargando gráfico…</div> },
+  { ssr: false, loading: () => <div className="flex h-full items-center justify-center text-sm text-gray-400">{currentText("Cargando gráfico…")}</div> },
 );
 
 interface PlotlyViewProps {

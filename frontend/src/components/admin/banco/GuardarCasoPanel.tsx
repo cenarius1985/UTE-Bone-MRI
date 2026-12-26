@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * Guardar un caso del banco, y ver los guardados.
  *
@@ -41,6 +42,7 @@ const COLOR_VEREDICTO: Record<string, string> = {
 };
 
 export default function GuardarCasoPanel({ analysisId, salida, simulacion }: Props) {
+  const uiText = useUiText();
   const [nota, setNota] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -104,13 +106,11 @@ export default function GuardarCasoPanel({ analysisId, salida, simulacion }: Pro
         <MdShield className="mt-0.5 h-6 w-6 shrink-0 text-brand-500" />
         <div>
           <h3 className="text-sm font-bold text-gray-800 dark:text-white">
-            Guardar este caso
+            {uiText("Guardar este caso")}
           </h3>
           <p className="mt-0.5 text-xs leading-snug text-gray-500 dark:text-gray-400">
-            Va a la colección <b className="font-mono">AnalisisSintetico</b>,
-            marcado como sintético y con su verdad conocida al lado.{' '}
-            <b>No aparece en el historial clínico</b> — son colecciones distintas,
-            no un filtro que se pueda quitar.
+            {uiText("Va a la colección")} <b className="font-mono">AnalisisSintetico</b>{uiText(", marcado como sintético y con su verdad conocida al lado.")}{' '}
+            <b>{uiText("No aparece en el historial clínico")}</b> {uiText("— son colecciones distintas, no un filtro que se pueda quitar.")}
           </p>
         </div>
       </div>
@@ -120,7 +120,7 @@ export default function GuardarCasoPanel({ analysisId, salida, simulacion }: Pro
           type="text"
           value={nota}
           onChange={(e) => setNota(e.target.value)}
-          placeholder="Nota (opcional): por qué guardas este caso"
+          placeholder={uiText("Nota (opcional): por qué guardas este caso")}
           className="min-w-[220px] flex-1 rounded-lg border border-gray-200 px-3 py-2
                      text-xs dark:border-navy-600 dark:bg-navy-800 dark:text-white"
         />
@@ -131,7 +131,7 @@ export default function GuardarCasoPanel({ analysisId, salida, simulacion }: Pro
                      text-xs font-semibold text-white disabled:opacity-40"
         >
           <MdSave className="h-4 w-4" />
-          {guardando ? 'Guardando…' : 'Guardar'}
+          {guardando ? uiText("Guardando…") : uiText("Guardar")}
         </button>
       </div>
 
@@ -144,14 +144,14 @@ export default function GuardarCasoPanel({ analysisId, salida, simulacion }: Pro
       {error && (
         <p className="mt-2 rounded-lg bg-red-50 px-2.5 py-1.5 text-[11px]
                       text-red-700 dark:bg-red-500/10 dark:text-red-300">
-          {error}
+          {uiText(error)}
         </p>
       )}
 
       {guardados.length > 0 && (
         <div className="mt-4">
           <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-            Casos guardados ({guardados.length})
+            {uiText("Casos guardados (")}{guardados.length})
           </p>
           <div className="max-h-56 overflow-y-auto rounded-xl border border-gray-200
                           dark:border-navy-700">
@@ -176,7 +176,7 @@ export default function GuardarCasoPanel({ analysisId, salida, simulacion }: Pro
                       <button
                         onClick={() => borrar(g.object_id)}
                         className="text-gray-400 hover:text-red-600"
-                        title="Borrar este caso guardado"
+                        title={uiText("Borrar este caso guardado")}
                       >
                         <MdDelete className="h-4 w-4" />
                       </button>

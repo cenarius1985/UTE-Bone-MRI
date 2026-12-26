@@ -1,5 +1,6 @@
 'use client';
 
+import { currentRegion, useUiText } from 'components/Language';
 /**
  * Detalle de un análisis de Mapas T2
  * ==================================
@@ -130,6 +131,7 @@ function MarcoDeImagen({ src, alt, enlace, textoEnEspera, caja, children }: {
   caja: number | null;
   children?: ReactNode;
 }) {
+  const uiText = useUiText();
   // Se mide el contenedor (siempre a todo el ancho de la carta), no la caja
   // cuyo ancho se fija: si no, al fijarlo se dejaría de ver el ancho real.
   const ref = useRef<HTMLDivElement>(null);
@@ -148,7 +150,7 @@ function MarcoDeImagen({ src, alt, enlace, textoEnEspera, caja, children }: {
         {textoEnEspera ? (
           <p className="py-12 text-center text-xs text-gray-400">{textoEnEspera}</p>
         ) : (
-          <a href={enlace} target="_blank" rel="noopener noreferrer" title="Abrir en pestaña nueva">
+          <a href={enlace} target="_blank" rel="noopener noreferrer" title={uiText("Abrir en pestaña nueva")}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={src}
@@ -167,6 +169,7 @@ function MarcoDeImagen({ src, alt, enlace, textoEnEspera, caja, children }: {
 
 
 export default function MapaT2DetallePage() {
+  const uiText = useUiText();
   const params = useParams<{ jobId: string }>();
   const router = useRouter();
   const jobIdParam = params?.jobId ?? '';
@@ -375,7 +378,7 @@ export default function MapaT2DetallePage() {
 
   async function eliminar() {
     if (!item || deleting) return;
-    if (!confirm(`¿Eliminar ${KIND_META[item.kind]?.label || item.kind} ${item.job_id}?`)) return;
+    if (!confirm(uiText("¿Eliminar {{0}} {{1}}?", KIND_META[item.kind]?.label || item.kind, item.job_id))) return;
     setDeleting(true);
     try {
       if (item.kind === 'segmentation') {
@@ -387,29 +390,29 @@ export default function MapaT2DetallePage() {
       }
       router.push('/admin/mapas-t2');
     } catch (e) {
-      alert(`Error al eliminar: ${e}`);
+      alert(uiText("Error al eliminar: {{0}}", e));
       setDeleting(false);
     }
   }
 
   const fmt = (v: number | null | undefined, d = 1) =>
-    v == null ? '—' : v.toLocaleString('es-CL', { maximumFractionDigits: d });
+    v == null ? '—' : v.toLocaleString(currentRegion(), { maximumFractionDigits: d });
 
   // ── Estados de carga ────────────────────────────────────────────────────────
   if (loadError) {
-    return <div className="p-6 text-sm text-red-600">Error cargando el análisis: {loadError}</div>;
+    return <div className="p-6 text-sm text-red-600">{uiText("Error cargando el análisis:")} {loadError}</div>;
   }
   if (items === null) {
-    return <div className="p-6 text-sm text-gray-500">Cargando análisis…</div>;
+    return <div className="p-6 text-sm text-gray-500">{uiText("Cargando análisis…")}</div>;
   }
   if (!item) {
     return (
       <div className="space-y-4 p-6">
         <p className="text-sm text-red-600">
-          No se encontró el análisis <code className="font-mono">{jobIdParam}</code> en el historial.
+          {uiText("No se encontró el análisis")} <code className="font-mono">{jobIdParam}</code> {uiText("en el historial.")}
         </p>
         <Link href="/admin/mapas-t2" className="text-sm text-brand-600 hover:underline dark:text-brand-300">
-          ← Volver al listado
+          {uiText("← Volver al listado")}
         </Link>
       </div>
     );
@@ -437,8 +440,8 @@ export default function MapaT2DetallePage() {
         id: m.job_id,
         label: `PI ${etiquetaConHora(m, etiquetasRepetidasSesion).replace(/^T2 /, '')}`,
         nota: naceDeSeparacionConFase(m, conFaseSesion) ? (
-          <span className={MARCA_FASE_HMRGC.className} title={MARCA_FASE_HMRGC.title}>
-            {MARCA_FASE_HMRGC.texto}
+          <span className={MARCA_FASE_HMRGC.className} title={uiText(MARCA_FASE_HMRGC.title)}>
+            {uiText(MARCA_FASE_HMRGC.texto)}
           </span>
         ) : undefined,
       }))
@@ -469,7 +472,7 @@ export default function MapaT2DetallePage() {
     <Card extra="p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-bold text-gray-700 dark:text-gray-200">
-          {esMapa ? 'Mapa T2* sobre la anatomía' : 'Visualización'}
+          {esMapa ? uiText("Mapa T2* sobre la anatomía") : uiText("Visualización")}
         </h2>
         <div className="flex flex-wrap items-center gap-3">
           {/* Encuadre de todas las imágenes de esta página (la principal y
@@ -478,7 +481,7 @@ export default function MapaT2DetallePage() {
             className="text-xs font-medium text-gray-600 dark:text-gray-300"
             title={AYUDA_ENCUADRE}
           >
-            Encuadre:
+            {uiText("Encuadre:")}
             <select
               value={encuadre}
               onChange={(e) => cambiarEncuadre(e.target.value as Encuadre)}
@@ -534,7 +537,7 @@ export default function MapaT2DetallePage() {
               </div>
             )}
             <p className="mt-2 text-center text-[10px] text-gray-400">
-              Escala con la que se pintó este mapa. Para cambiar rango, colormap o transparencia use el visor del módulo.
+              {uiText("Escala con la que se pintó este mapa. Para cambiar rango, colormap o transparencia use el visor del módulo.")}
             </p>
           </MarcoDeImagen>
         ) : (
@@ -543,10 +546,10 @@ export default function MapaT2DetallePage() {
               // Hasta saber con qué encuadre está —y mientras se rehace para
               // el elegido— no se enseña: nunca aparece con el encuadre anterior.
               <p className="py-12 text-center text-xs text-gray-400">
-                {pintado === null ? 'Cargando la imagen…' : avisoDeEncuadre(encuadre)}
+                {pintado === null ? uiText("Cargando la imagen…") : avisoDeEncuadre(encuadre)}
               </p>
             ) : (
-              <a href={imgSrc ?? mainImg.url} target="_blank" rel="noopener noreferrer" title="Abrir en pestaña nueva">
+              <a href={imgSrc ?? mainImg.url} target="_blank" rel="noopener noreferrer" title={uiText("Abrir en pestaña nueva")}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   key={item.job_id}
@@ -567,7 +570,7 @@ export default function MapaT2DetallePage() {
           </>
         )
       ) : (
-        <p className="text-xs text-gray-500">Sin imagen disponible.</p>
+        <p className="text-xs text-gray-500">{uiText("Sin imagen disponible.")}</p>
       )}
     </Card>
   );
@@ -576,7 +579,7 @@ export default function MapaT2DetallePage() {
   const cartaHistograma = stats && (
     <Card extra="p-4">
       <h3 className="mb-2 text-sm font-bold text-gray-700 dark:text-gray-200">
-        Distribución T2* (µs) — datos del histograma
+        {uiText("Distribución T2* (µs) — datos del histograma")}
       </h3>
       <HistogramDataTable
         idSujeto={idSujeto || undefined}
@@ -596,13 +599,13 @@ export default function MapaT2DetallePage() {
   const cartaEstadisticas = (
     <Card extra="p-4">
       <h3 className="mb-2 text-sm font-bold text-gray-700 dark:text-gray-200">
-        Estadísticas del ajuste
+        {uiText("Estadísticas del ajuste")}
       </h3>
       {statsError && <p className="text-xs text-red-600">{statsError}</p>}
       {stats ? (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <div className="space-y-1 text-xs text-gray-600 dark:text-gray-300">
-            <p>Píxeles ajustados: <strong>{stats.n_pixels_fitted.toLocaleString('es-CL')}</strong> / {stats.n_pixels_cortical.toLocaleString('es-CL')} corticales</p>
+            <p>{uiText("Píxeles ajustados:")} <strong>{stats.n_pixels_fitted.toLocaleString(currentRegion())}</strong> / {stats.n_pixels_cortical.toLocaleString(currentRegion())} {uiText("corticales")}</p>
             {/*
               Divergencia numérica (T2 ~1e18 µs): esos píxeles quedaron
               FUERA de las stats de arriba — sin esta línea, la resta
@@ -610,12 +613,12 @@ export default function MapaT2DetallePage() {
             */}
             {(stats.n_pixels_diverged ?? 0) > 0 && (
               <p className="text-amber-600 dark:text-amber-400">
-                ⚠ {stats.n_pixels_diverged.toLocaleString('es-CL')} píxeles con ajuste divergido (T2 &gt; 1 s): excluidos de media/percentiles/histograma
+                ⚠ {stats.n_pixels_diverged.toLocaleString(currentRegion())} {uiText("píxeles con ajuste divergido (T2 > 1 s): excluidos de media/percentiles/histograma")}
               </p>
             )}
-            <p>T2* media: <strong>{fmt(stats.t2_mean_us)} µs</strong> · mediana {fmt(stats.t2_median_us)} µs</p>
+            <p>{uiText("T2* media:")} <strong>{fmt(stats.t2_mean_us)} µs</strong> {uiText("· mediana")} {fmt(stats.t2_median_us)} µs</p>
             <p>p5 {fmt(stats.t2_p05_us)} · p25 {fmt(stats.t2_p25_us)} · p75 {fmt(stats.t2_p75_us)} · p95 {fmt(stats.t2_p95_us)} µs</p>
-            {stats.r2_mean != null && <p>R² medio: {fmt(stats.r2_mean, 3)}</p>}
+            {stats.r2_mean != null && <p>{uiText("R² medio:")} {fmt(stats.r2_mean, 3)}</p>}
           </div>
           <div>
             {item.n_pixels_fit != null && item.n_pixels_fit > 0 && (
@@ -623,14 +626,14 @@ export default function MapaT2DetallePage() {
             )}
           </div>
         </div>
-      ) : !statsError && <p className="text-xs text-gray-500">Cargando…</p>}
+      ) : !statsError && <p className="text-xs text-gray-500">{uiText("Cargando…")}</p>}
     </Card>
   );
 
   /** Descargas y datos con que se calculó el análisis. */
   const cartaArchivos = (
     <Card extra="p-4">
-      <h3 className="mb-2 text-sm font-bold text-gray-700 dark:text-gray-200">Archivos</h3>
+      <h3 className="mb-2 text-sm font-bold text-gray-700 dark:text-gray-200">{uiText("Archivos")}</h3>
       <ul className="space-y-1 text-xs">
         {files.map((f) => (
           <li key={f.filename}>
@@ -640,7 +643,7 @@ export default function MapaT2DetallePage() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-brand-600 hover:underline dark:text-brand-300 font-mono"
             >
-              <MdDownload className="h-3.5 w-3.5" /> {f.label}
+              <MdDownload className="h-3.5 w-3.5" /> {uiText(f.label)}
             </a>
           </li>
         ))}
@@ -653,13 +656,13 @@ export default function MapaT2DetallePage() {
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 rounded border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-700"
           >
-            <MdDownload className="h-3.5 w-3.5" /> Excel multi-hoja
+            <MdDownload className="h-3.5 w-3.5" /> {uiText("Excel multi-hoja")}
           </a>
           <a
             href={MapasT2Service.reportPdfUrl(item.job_id)}
             target="_blank"
             rel="noopener noreferrer"
-            title="Informe en PDF (tamaño oficio): identificación, imágenes, distribución, señal por eco, calidad y separación agua/grasa. Se descarga como <id_análisis>_<id_sujeto>.pdf"
+            title={uiText("Informe en PDF (tamaño oficio): identificación, imágenes, distribución, señal por eco, calidad y separación agua/grasa. Se descarga como <id_análisis>_<id_sujeto>.pdf")}
             className="inline-flex items-center gap-1 rounded border border-rose-300 bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:bg-rose-900/30 dark:text-rose-300 dark:border-rose-700"
           >
             <MdPictureAsPdf className="h-3.5 w-3.5" /> Informe (PDF)
@@ -668,18 +671,18 @@ export default function MapaT2DetallePage() {
             href={MapasT2Service.reportPdfUrl(item.job_id, true)}
             target="_blank"
             rel="noopener noreferrer"
-            title="Abrir el informe en una pestaña nueva"
+            title={uiText("Abrir el informe en una pestaña nueva")}
             className="inline-flex items-center gap-1 text-xs text-gray-600 hover:underline dark:text-gray-300"
           >
-            <MdOpenInNew className="h-3.5 w-3.5" /> ver
+            <MdOpenInNew className="h-3.5 w-3.5" /> {uiText("ver")}
           </a>
         </div>
       )}
       <div className="mt-3 space-y-0.5 text-[10px] font-mono text-gray-500 dark:text-gray-400">
-        {item.algoritmo && <p>algoritmo: {item.algoritmo}</p>}
-        {item.modelo && <p>modelo: {item.modelo}</p>}
+        {item.algoritmo && <p>{uiText("algoritmo:")} {item.algoritmo}</p>}
+        {item.modelo && <p>{uiText("modelo:")} {item.modelo}</p>}
         {item.elapsed_s != null && <p>elapsed: {item.elapsed_s.toFixed(2)} s</p>}
-        {item.n_echoes != null && <p>ecos: {item.n_echoes}</p>}
+        {item.n_echoes != null && <p>{uiText("ecos:")} {item.n_echoes}</p>}
         {item.segmentation_ref && <p className="break-all">seg_ref: {item.segmentation_ref}</p>}
         {item.wf_separation_ref && <p className="break-all">wf_ref: {item.wf_separation_ref}</p>}
       </div>
@@ -689,17 +692,15 @@ export default function MapaT2DetallePage() {
   /** Qué entró a hmrGC (sólo separaciones). */
   const cartaOtros = item.kind === 'wf' && (
     <Card extra="p-4">
-      <h3 className="mb-2 text-sm font-bold text-gray-700 dark:text-gray-200">Otros</h3>
+      <h3 className="mb-2 text-sm font-bold text-gray-700 dark:text-gray-200">{uiText("Otros")}</h3>
       <p className="text-xs text-gray-500 flex items-center gap-1">
-        <MdInfoOutline /> Los mapas T2 water/fat de esta sesión están en sus pestañas del listado.
+        <MdInfoOutline /> {uiText("Los mapas T2 water/fat de esta sesión están en sus pestañas del listado.")}
       </p>
       <div className="mt-2 rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-900/20 dark:text-amber-200 dark:border-amber-700">
-        <p className="font-semibold">Qué entra a hmrGC y qué sale de él</p>
+        <p className="font-semibold">{uiText("Qué entra a hmrGC y qué sale de él")}</p>
         <p className="mt-1">{TEXTO_ENTRADA_HMRGC[entradaHmrgcDe(item)]}</p>
         <p className="mt-1">
-          Lo registrado en esta separación (qué entró, rejilla de R2*, series en flotante)
-          está en el <code className="font-mono">metadata.json</code> de Archivos y en la hoja
-          Separaciones del Excel general.
+          {uiText("Lo registrado en esta separación (qué entró, rejilla de R2*, series en flotante) está en el")} <code className="font-mono">metadata.json</code> {uiText("de Archivos y en la hoja Separaciones del Excel general.")}
         </p>
       </div>
     </Card>
@@ -713,16 +714,16 @@ export default function MapaT2DetallePage() {
           href="/admin/mapas-t2"
           className="inline-flex items-center gap-1 rounded border border-gray-200 bg-white px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 dark:bg-navy-800 dark:text-gray-300 dark:border-navy-600"
         >
-          <MdArrowBack /> Volver al listado
+          <MdArrowBack /> {uiText("Volver al listado")}
         </Link>
         <span className={`rounded px-2 py-0.5 text-xs font-semibold ${meta?.cls}`}>
-          {meta?.label || item.kind}
+          {uiText(meta?.label) || item.kind}
           {item.serie && ` · ${item.serie === 'water' ? 'Water' : item.serie === 'fat' ? 'Fat' : item.serie}`}
         </span>
         <code className="font-mono text-xs text-gray-600 dark:text-gray-300">{item.job_id}</code>
         <button
           onClick={() => copyId(item.job_id)}
-          title="Copiar ID"
+          title={uiText("Copiar ID")}
           className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
         >
           <MdContentCopy />
@@ -731,13 +732,13 @@ export default function MapaT2DetallePage() {
           <>
             <span
               className="rounded bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300"
-              title="Id del sujeto de prueba (== Paciente.codigo_estudio): la carpeta de reconstrucción sin el prefijo horario. Es la clave para cruzar este análisis con los demás del mismo sujeto y con el Excel general."
+              title={uiText("Id del sujeto de prueba (== Paciente.codigo_estudio): la carpeta de reconstrucción sin el prefijo horario. Es la clave para cruzar este análisis con los demás del mismo sujeto y con el Excel general.")}
             >
-              Sujeto {idSujeto}
+              {uiText("Sujeto")} {idSujeto}
             </span>
             <button
               onClick={() => copyId(idSujeto)}
-              title="Copiar id del sujeto"
+              title={uiText("Copiar id del sujeto")}
               className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
             >
               <MdContentCopy />
@@ -750,7 +751,7 @@ export default function MapaT2DetallePage() {
           disabled={deleting}
           className="inline-flex items-center gap-1 rounded border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50 dark:bg-navy-800 dark:border-red-700"
         >
-          <MdDelete /> Eliminar
+          <MdDelete /> {uiText("Eliminar")}
         </button>
       </div>
 
@@ -759,7 +760,7 @@ export default function MapaT2DetallePage() {
       {(mapasSesion.length > 1 || esMapa) && (
         <div
           role="tablist"
-          aria-label="Mapas de la sesión y vistas del análisis"
+          aria-label={uiText("Mapas de la sesión y vistas del análisis")}
           className="flex flex-wrap gap-1 border-b border-gray-200 dark:border-navy-600"
         >
           {mapasSesion.map((m) => {
@@ -775,13 +776,13 @@ export default function MapaT2DetallePage() {
               >
                 {etiquetaConHora(m, etiquetasRepetidasSesion)}
                 {naceDeSeparacionConFase(m, conFaseSesion) && (
-                  <span className={`ml-1.5 ${MARCA_FASE_HMRGC.className}`} title={MARCA_FASE_HMRGC.title}>
-                    {MARCA_FASE_HMRGC.texto}
+                  <span className={`ml-1.5 ${MARCA_FASE_HMRGC.className}`} title={uiText(MARCA_FASE_HMRGC.title)}>
+                    {uiText(MARCA_FASE_HMRGC.texto)}
                   </span>
                 )}
                 {m.n_pixels_fit != null && (
                   <span className="ml-1.5 text-[10px] font-normal opacity-70">
-                    {m.n_pixels_fit.toLocaleString('es-CL')} px
+                    {m.n_pixels_fit.toLocaleString(currentRegion())} px
                   </span>
                 )}
               </button>
@@ -793,10 +794,10 @@ export default function MapaT2DetallePage() {
               role="tab"
               aria-selected={ficha === f.id}
               onClick={() => setFicha(f.id)}
-              title={f.title}
+              title={uiText(f.title)}
               className={`${CLS_PESTANA} ${ficha === f.id ? CLS_PESTANA_ACTIVA : CLS_PESTANA_INACTIVA}`}
             >
-              {f.label}
+              {uiText(f.label)}
             </button>
           ))}
         </div>
@@ -826,7 +827,7 @@ export default function MapaT2DetallePage() {
               {(item.serie === 'water' || item.serie === 'fat') && (
                 <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-900/20 dark:text-amber-200 dark:border-amber-700">
                   <p className="mb-1 flex items-center gap-1 font-semibold">
-                    <MdInfoOutline /> Cómo leer este mapa
+                    <MdInfoOutline /> {uiText("Cómo leer este mapa")}
                   </p>
                   <p>{AVISO_SERIE_SEPARADA}</p>
                 </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * KomaImageViewer — visualizador de imagen con zoom + pan, reutilizando la lógica
  * del canvas de selección de ROI del tricomponente (zoom con rueda centrado en el
@@ -7,6 +8,7 @@
  * visualización de la imagen reconstruida.
  */
 
+import { useLabels } from 'components/Language';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MdRefresh } from 'react-icons/md';
 
@@ -29,6 +31,8 @@ interface Props {
 }
 
 export default function KomaImageViewer({ imageUrl }: Props) {
+  const uiText = useUiText();
+  const tr = useLabels();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
 
@@ -134,18 +138,18 @@ export default function KomaImageViewer({ imageUrl }: Props) {
     <div className="flex flex-col gap-2">
       {/* Controles */}
       <div className="flex items-center gap-1 text-sm">
-        <button onClick={() => zoomBy(1 / ZOOM_STEP)} className="rounded border border-gray-300 px-2 py-1 text-gray-600 hover:border-gray-400 dark:text-gray-300" title="Alejar">−</button>
+        <button onClick={() => zoomBy(1 / ZOOM_STEP)} className="rounded border border-gray-300 px-2 py-1 text-gray-600 hover:border-gray-400 dark:text-gray-300" title={tr('Alejar')}>−</button>
         <span className="min-w-[52px] text-center text-xs tabular-nums text-gray-500 dark:text-gray-400">
           {Math.round(scale * zoom * 100)}%
         </span>
-        <button onClick={() => zoomBy(ZOOM_STEP)} className="rounded border border-gray-300 px-2 py-1 text-gray-600 hover:border-gray-400 dark:text-gray-300" title="Acercar">+</button>
+        <button onClick={() => zoomBy(ZOOM_STEP)} className="rounded border border-gray-300 px-2 py-1 text-gray-600 hover:border-gray-400 dark:text-gray-300" title={tr('Acercar')}>+</button>
         {zoom !== 1.0 && (
-          <button onClick={resetView} className="ml-1 inline-flex items-center gap-1 rounded border border-gray-200 px-2 py-1 text-xs text-gray-500 hover:border-gray-400 dark:text-gray-400" title="Restablecer vista">
-            <MdRefresh /> Reset
+          <button onClick={resetView} className="ml-1 inline-flex items-center gap-1 rounded border border-gray-200 px-2 py-1 text-xs text-gray-500 hover:border-gray-400 dark:text-gray-400" title={tr('Restablecer vista')}>
+            <MdRefresh /> {tr('Restablecer')}
           </button>
         )}
         <span className="ml-2 text-xs text-gray-400 dark:text-gray-500">
-          Rueda = zoom · Arrastrar = mover{dims ? ` · ${dims.w}×${dims.h}px` : ''}
+          {uiText("Rueda = zoom · Arrastrar = mover")}{dims ? ` · ${dims.w}×${dims.h}px` : ''}
         </span>
       </div>
 
@@ -155,7 +159,7 @@ export default function KomaImageViewer({ imageUrl }: Props) {
         style={{ width: canvasW, height: canvasH }}
       >
         {!loaded && (
-          <div className="flex h-full w-full items-center justify-center text-gray-400">Cargando imagen…</div>
+          <div className="flex h-full w-full items-center justify-center text-gray-400">{uiText("Cargando imagen…")}</div>
         )}
         <canvas
           ref={canvasRef}

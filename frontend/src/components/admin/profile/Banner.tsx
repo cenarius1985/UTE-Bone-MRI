@@ -1,3 +1,5 @@
+import { useUiText } from 'components/Language';
+import { useLabels } from 'components/Language';
 import avatar from '/public/img/avatars/avatar11.png';
 import banner from '/public/img/profile/banner.png';
 import Card from 'components/card';
@@ -10,6 +12,8 @@ import Swal from 'sweetalert2';
 import { MdEdit, MdPhotoCamera } from 'react-icons/md';
 
 const Banner = () => {
+  const uiText = useUiText();
+  const tr = useLabels();
   const [displayName, setDisplayName] = useState('');
   const [profession, setProfession] = useState('Cargo no definido');
   const [photoURL, setPhotoURL] = useState<string | null>(null);
@@ -38,15 +42,15 @@ const Banner = () => {
 
   const handleEditName = async () => {
     const { value: newName } = await Swal.fire({
-      title: 'Actualizar Nombre',
+      title: uiText("Actualizar Nombre"),
       input: 'text',
       inputLabel: 'Ingresa tu nombre completo',
       inputValue: displayName,
       showCancelButton: true,
       confirmButtonColor: '#422AFB',
       cancelButtonColor: '#d33',
-      confirmButtonText: 'Guardar',
-      cancelButtonText: 'Cancelar',
+      confirmButtonText: uiText("Guardar"),
+      cancelButtonText: uiText("Cancelar"),
       inputValidator: (value) => { if (!value) return '¡Necesitas escribir algo!'; }
     });
 
@@ -55,9 +59,9 @@ const Banner = () => {
         await AuthService.updateProfile({ displayName: newName });
         setDisplayName(newName);
         window.dispatchEvent(new Event('user-profile-updated'));
-        Swal.fire({ icon: 'success', title: 'Actualizado', text: 'Tu nombre ha sido actualizado.', confirmButtonColor: '#422AFB', timer: 2000 });
+        Swal.fire({ icon: 'success', title: uiText("Actualizado"), text: uiText("Tu nombre ha sido actualizado."), confirmButtonColor: '#422AFB', timer: 2000 });
       } catch {
-        Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudo actualizar el nombre.', confirmButtonColor: '#422AFB' });
+        Swal.fire({ icon: 'error', title: 'Error', text: uiText("No se pudo actualizar el nombre."), confirmButtonColor: '#422AFB' });
       }
     }
   };
@@ -67,24 +71,24 @@ const Banner = () => {
     if (!user) return;
 
     const { value: newProfession } = await Swal.fire({
-      title: 'Actualizar Cargo / Profesión',
+      title: uiText("Actualizar Cargo / Profesión"),
       input: 'text',
       inputLabel: 'Ingresa tu cargo actual',
       inputValue: profession,
       showCancelButton: true,
       confirmButtonColor: '#422AFB',
       cancelButtonColor: '#d33',
-      confirmButtonText: 'Guardar',
-      cancelButtonText: 'Cancelar'
+      confirmButtonText: uiText("Guardar"),
+      cancelButtonText: uiText("Cancelar")
     });
 
     if (newProfession) {
       try {
         await UserService.updateUserProfile(user.id, { profession: newProfession });
         setProfession(newProfession);
-        Swal.fire({ icon: 'success', title: 'Actualizado', text: 'Tu cargo ha sido actualizado.', confirmButtonColor: '#422AFB', timer: 2000 });
+        Swal.fire({ icon: 'success', title: uiText("Actualizado"), text: uiText("Tu cargo ha sido actualizado."), confirmButtonColor: '#422AFB', timer: 2000 });
       } catch {
-        Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudo actualizar el cargo.', confirmButtonColor: '#422AFB' });
+        Swal.fire({ icon: 'error', title: 'Error', text: uiText("No se pudo actualizar el cargo."), confirmButtonColor: '#422AFB' });
       }
     }
   };
@@ -97,20 +101,20 @@ const Banner = () => {
     if (!file || !user) return;
 
     if (file.size > 2 * 1024 * 1024) {
-      Swal.fire({ icon: 'warning', title: 'Archivo muy grande', text: 'La imagen debe ser menor a 2MB.', confirmButtonColor: '#422AFB' });
+      Swal.fire({ icon: 'warning', title: uiText("Archivo muy grande"), text: uiText("La imagen debe ser menor a 2MB."), confirmButtonColor: '#422AFB' });
       return;
     }
 
     try {
-      Swal.fire({ title: 'Subiendo imagen...', text: 'Por favor espera', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      Swal.fire({ title: uiText("Subiendo imagen..."), text: uiText("Por favor espera"), allowOutsideClick: false, didOpen: () => Swal.showLoading() });
       const downloadURL = await UserService.uploadProfilePhoto(user.id, file);
       await AuthService.updateProfile({ photoURL: downloadURL });
       setPhotoURL(downloadURL);
       window.dispatchEvent(new Event('user-profile-updated'));
-      Swal.fire({ icon: 'success', title: 'Foto actualizada', timer: 2000, showConfirmButton: false });
+      Swal.fire({ icon: 'success', title: uiText("Foto actualizada"), timer: 2000, showConfirmButton: false });
     } catch (error) {
       console.error(error);
-      Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudo subir la imagen.', confirmButtonColor: '#422AFB' });
+      Swal.fire({ icon: 'error', title: 'Error', text: uiText("No se pudo subir la imagen."), confirmButtonColor: '#422AFB' });
     }
   };
 
@@ -129,11 +133,11 @@ const Banner = () => {
         <div
           className="absolute -bottom-16 flex h-[120px] w-[120px] items-center justify-center rounded-full border-[5px] border-white bg-pink-400 dark:!border-navy-700 relative group cursor-pointer shadow-xl"
           onClick={handlePhotoClick}
-          title="Cambiar foto de perfil"
+          title={uiText("Cambiar foto de perfil")}
         >
           <div className="relative h-full w-full rounded-full overflow-hidden">
             {photoURL ? (
-              <Image src={photoURL} alt="Profile" className="h-full w-full object-cover" width={120} height={120} unoptimized />
+              <Image src={photoURL} alt={tr('Perfil')} className="h-full w-full object-cover" width={120} height={120} unoptimized />
             ) : (
               <Image width="120" height="120" className="h-full w-full rounded-full" src={avatar} alt="Avatar" />
             )}

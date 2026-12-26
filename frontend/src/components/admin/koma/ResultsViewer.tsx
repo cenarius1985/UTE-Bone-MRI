@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * ResultsViewer — Paso 5. Muestra el resultado de un job:
  * imagen reconstruida (PNG servido por nginx), metadata y descargas.
@@ -26,10 +27,11 @@ function MetaRow({ k, v }: { k: string; v: React.ReactNode }) {
 }
 
 export default function ResultsViewer({ job }: Props) {
+  const uiText = useUiText();
   if (!job) {
     return (
       <p className="text-sm text-gray-500">
-        Aún no hay resultados. Lanza una simulación o selecciona un job del historial.
+        {uiText("Aún no hay resultados. Lanza una simulación o selecciona un job del historial.")}
       </p>
     );
   }
@@ -43,35 +45,35 @@ export default function ResultsViewer({ job }: Props) {
       <div className="flex items-center gap-2">
         {failed ? (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-3 py-1 text-sm font-medium text-red-700">
-            <MdError /> Falló
+            <MdError /> {uiText("Falló")}
           </span>
         ) : (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-700">
-            <MdCheckCircle /> Completado
+            <MdCheckCircle /> {uiText("Completado")}
           </span>
         )}
         <span className="text-sm text-gray-500">{job.name} · {job.elapsed_s}s</span>
       </div>
 
       {failed && job.error && (
-        <pre className="rounded-xl bg-red-50 p-3 text-xs text-red-700 dark:bg-red-900/20">{job.error}</pre>
+        <pre className="rounded-xl bg-red-50 p-3 text-xs text-red-700 dark:bg-red-900/20">{uiText(job.error)}</pre>
       )}
 
       {/* Imagen reconstruida — visor con zoom/pan (ancho completo) */}
       <div>
         <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-navy-700 dark:text-white">
-          <MdImage /> Imagen reconstruida
+          <MdImage /> {uiText("Imagen reconstruida")}
         </p>
         {imgUrl ? (
           <KomaImageViewer imageUrl={imgUrl} />
         ) : (
-          <p className="text-sm text-gray-500">Sin imagen (reconstrucción no realizada).</p>
+          <p className="text-sm text-gray-500">{uiText("Sin imagen (reconstrucción no realizada).")}</p>
         )}
       </div>
 
       {/* Metadata */}
       <div>
-        <p className="mb-2 text-sm font-semibold text-navy-700 dark:text-white">Detalles</p>
+        <p className="mb-2 text-sm font-semibold text-navy-700 dark:text-white">{uiText("Detalles")}</p>
         <MetaRow k="Job ID" v={job.job_id} />
         <MetaRow k="Secuencia" v={job.sequence ?? '—'} />
         <MetaRow k="Fantoma" v={job.phantom ?? '—'} />
@@ -86,7 +88,7 @@ export default function ResultsViewer({ job }: Props) {
       {/* Descargas */}
       {job.files?.length > 0 && (
         <div>
-          <p className="mb-2 text-sm font-semibold text-navy-700 dark:text-white">Descargas</p>
+          <p className="mb-2 text-sm font-semibold text-navy-700 dark:text-white">{uiText("Descargas")}</p>
           <div className="flex flex-wrap gap-2">
             {[...job.files, 'console.log', 'metadata.json'].map((f) => (
               <a

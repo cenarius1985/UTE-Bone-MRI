@@ -1,5 +1,6 @@
 'use client';
 
+import { currentRegion, useUiText, currentText } from 'components/Language';
 /**
  * T2LLMAnalysisCard
  * =================
@@ -104,7 +105,7 @@ function fmtAgo(iso: string): string {
   if (diffMin < 60) return `hace ${diffMin} min`;
   const diffH = Math.round(diffMin / 60);
   if (diffH < 24) return `hace ${diffH} h`;
-  return d.toLocaleString('es-CL');
+  return d.toLocaleString(currentRegion());
 }
 
 
@@ -124,6 +125,7 @@ export default function T2LLMAnalysisCard({
   modeloWater,
   modeloFat,
 }: Props) {
+  const uiText = useUiText();
   const [state, setState] = useState<State>({ phase: 'loading_history' });
 
   const cacheKey = useMemo(
@@ -312,12 +314,10 @@ export default function T2LLMAnalysisCard({
         <div>
           <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-purple-700 dark:text-purple-300">
             <MdAutoAwesome className="h-5 w-5" />
-            Pre-análisis con IA
+            {uiText("Pre-análisis con IA")}
           </h3>
           <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-            Interpretación textual de la tabla comparativa Total / Water / Fat.
-            Es una aproximación de resultados de investigación — no reemplaza el
-            criterio del investigador.
+            {uiText("Interpretación textual de la tabla comparativa Total / Water / Fat. Es una aproximación de resultados de investigación — no reemplaza el criterio del investigador.")}
           </p>
         </div>
         <div className="flex gap-2 shrink-0">
@@ -332,8 +332,7 @@ export default function T2LLMAnalysisCard({
             <MdWarning className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
               <p className="font-semibold">
-                Se detectaron {anomalies.count} valor(es) fuera de rango físico
-                — el pre-análisis los marcará como artefactos:
+                {uiText("Se detectaron")} {anomalies.count} {uiText("valor(es) fuera de rango físico — el pre-análisis los marcará como artefactos:")}
               </p>
               <ul className="mt-1 list-disc list-inside text-amber-700 dark:text-amber-300">
                 {anomalies.reasons.map((r, i) => (
@@ -360,7 +359,7 @@ function renderButton(state: State, onGenerate: () => void, onEdit: () => void, 
           disabled
           className="rounded-lg bg-gray-200 dark:bg-navy-700 px-4 py-2 text-sm text-gray-400"
         >
-          Cargando…
+          {currentText("Cargando…")}
         </button>
       );
     case 'idle':
@@ -368,11 +367,11 @@ function renderButton(state: State, onGenerate: () => void, onEdit: () => void, 
         <button
           onClick={onGenerate}
           disabled={!comparisonReady}
-          title={comparisonReady ? undefined : 'Esperando tabla comparativa…'}
+          title={comparisonReady ? undefined : currentText("Esperando tabla comparativa…")}
           className="flex items-center gap-1.5 rounded-lg bg-purple-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-purple-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
         >
           <MdAutoAwesome className="h-4 w-4" />
-          Analizar con IA
+          {currentText("Analizar con IA")}
         </button>
       );
     case 'generating':
@@ -382,7 +381,7 @@ function renderButton(state: State, onGenerate: () => void, onEdit: () => void, 
           className="flex items-center gap-1.5 rounded-lg bg-purple-400 px-4 py-2 text-sm font-semibold text-white opacity-80"
         >
           <MdAutoAwesome className="h-4 w-4 animate-pulse" />
-          Analizando…
+          {currentText("Analizando…")}
         </button>
       );
     case 'cached':
@@ -390,27 +389,27 @@ function renderButton(state: State, onGenerate: () => void, onEdit: () => void, 
         <>
           <button
             onClick={onEdit}
-            title="Editar el texto manualmente para complementar o corregir alucinaciones"
+            title={currentText("Editar el texto manualmente para complementar o corregir alucinaciones")}
             className="flex items-center gap-1.5 rounded-lg border border-purple-300 dark:border-purple-700/50 bg-white dark:bg-navy-800 px-3 py-2 text-sm font-semibold text-purple-700 dark:text-purple-300 hover:bg-purple-50 dark:hover:bg-navy-700"
           >
             <MdEdit className="h-4 w-4" />
-            Editar
+            {currentText("Editar")}
           </button>
           <button
             onClick={onGenerate}
             disabled={!comparisonReady}
-            title={`Generado ${fmtAgo(state.createdAt)} · ${state.tokensOut} tokens · ${(state.latencyMs / 1000).toFixed(1)}s`}
+            title={currentText("Generado {{0}} · {{1}} tokens · {{2}}s", fmtAgo(state.createdAt), state.tokensOut, (state.latencyMs / 1000).toFixed(1))}
             className="flex items-center gap-1.5 rounded-lg border border-purple-300 dark:border-purple-700/50 bg-white dark:bg-navy-800 px-4 py-2 text-sm font-semibold text-purple-700 dark:text-purple-300 hover:bg-purple-50 dark:hover:bg-navy-700 disabled:opacity-50"
           >
             <MdRefresh className="h-4 w-4" />
-            Actualizar análisis
+            {currentText("Actualizar análisis")}
           </button>
         </>
       );
     case 'editing':
       return (
         <span className="text-xs text-purple-700 dark:text-purple-300 italic px-2">
-          Editando — usá los botones del editor.
+          {currentText("Editando — usá los botones del editor.")}
         </span>
       );
     case 'error':
@@ -420,7 +419,7 @@ function renderButton(state: State, onGenerate: () => void, onEdit: () => void, 
           className="flex items-center gap-1.5 rounded-lg bg-red-500 px-4 py-2 text-sm font-semibold text-white hover:bg-red-600"
         >
           <MdRefresh className="h-4 w-4" />
-          Reintentar
+          {currentText("Reintentar")}
         </button>
       );
   }
@@ -443,9 +442,8 @@ function renderContent(state: State, edit: EditorActions) {
     case 'idle':
       return (
         <p className="rounded-lg border border-dashed border-purple-200 dark:border-purple-700/40 bg-white/50 dark:bg-navy-900/30 p-4 text-sm text-gray-500 dark:text-gray-400">
-          Aún no hay un pre-análisis para esta combinación de mapas. Apretá{' '}
-          <b>Analizar con IA</b> para generar uno. Se guarda automáticamente y
-          aparecerá al volver al mismo análisis.
+          {currentText("Aún no hay un pre-análisis para esta combinación de mapas. Apretá")}{' '}
+          <b>{currentText("Analizar con IA")}</b> {currentText("para generar uno. Se guarda automáticamente y aparecerá al volver al mismo análisis.")}
         </p>
       );
     case 'generating':
@@ -455,10 +453,10 @@ function renderContent(state: State, edit: EditorActions) {
             <span className="inline-block h-2 w-2 animate-ping rounded-full bg-purple-500" />
             {/* No se hardcodea "modelo local": mientras genera aun no se sabe
                 que proveedor respondera, y el real se muestra al terminar. */}
-            Generando el análisis…
+            {currentText("Generando el análisis…")}
           </div>
           <p className="whitespace-pre-line text-sm leading-relaxed text-gray-700 dark:text-gray-200">
-            {state.text || <span className="text-gray-400 italic">Esperando primer token…</span>}
+            {currentText(state.text) || <span className="text-gray-400 italic">{currentText("Esperando primer token…")}</span>}
           </p>
         </div>
       );
@@ -468,7 +466,7 @@ function renderContent(state: State, edit: EditorActions) {
           {state.edited && (
             <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-emerald-300 dark:border-emerald-700/50 bg-emerald-50 dark:bg-emerald-900/20 px-2 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-300">
               <MdPerson className="h-3 w-3" />
-              Editado por humano
+              {currentText("Editado por humano")}
               {state.editedAt && <span className="text-emerald-500"> · {fmtAgo(state.editedAt)}</span>}
               {state.editedBy && state.editedBy !== 'frontend' && (
                 <span className="text-emerald-500"> · {state.editedBy}</span>
@@ -484,14 +482,12 @@ function renderContent(state: State, edit: EditorActions) {
             <div className="mb-3 rounded-xl border border-amber-300 bg-amber-50 p-3
                             dark:border-amber-500/40 dark:bg-amber-500/10">
               <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">
-                Respondio el modelo local, no el que elegiste
+                {currentText("Respondio el modelo local, no el que elegiste")}
               </p>
               <p className="mt-1 text-xs text-amber-700 dark:text-amber-200/80">
-                {state.fallbackDesde ? <><b>{state.fallbackDesde}</b> no pudo atender el analisis</> : 'El proveedor remoto no pudo atender el analisis'}
+                {state.fallbackDesde ? <><b>{state.fallbackDesde}</b> {currentText("no pudo atender el analisis")}</> : currentText("El proveedor remoto no pudo atender el analisis")}
                 {state.fallbackMotivo ? <>: {state.fallbackMotivo}</> : '.'}
-                {' '}El texto de abajo lo genero <b>{state.provider ?? 'el modelo local'}</b>,
-                que es mas pequeno: conviene revisarlo con mas cuidado y, si hace
-                falta, arreglar la credencial en Ajustes y volver a lanzarlo.
+                {' '}{currentText("El texto de abajo lo genero")} <b>{state.provider ?? currentText("el modelo local")}</b>{currentText(", que es mas pequeno: conviene revisarlo con mas cuidado y, si hace falta, arreglar la credencial en Ajustes y volver a lanzarlo.")}
               </p>
             </div>
           )}
@@ -499,7 +495,7 @@ function renderContent(state: State, edit: EditorActions) {
             {state.response}
           </p>
           <p className="mt-3 border-t border-gray-100 dark:border-navy-700 pt-2 text-[10px] text-gray-400 font-mono">
-            Generado {fmtAgo(state.createdAt)} · {state.tokensOut} tokens ·{' '}
+            {currentText("Generado")} {fmtAgo(state.createdAt)} · {state.tokensOut} tokens ·{' '}
             {(state.latencyMs / 1000).toFixed(1)}s ·{' '}
             <span title={state.jobId}>{state.jobId.slice(0, 24)}…</span>
           </p>
@@ -510,7 +506,7 @@ function renderContent(state: State, edit: EditorActions) {
         <div className="rounded-lg border border-purple-400 dark:border-purple-600 bg-white dark:bg-navy-900/30 p-4">
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-purple-700 dark:text-purple-300">
-              Editando texto · los cambios se guardan en el mismo análisis
+              {currentText("Editando texto · los cambios se guardan en el mismo análisis")}
             </span>
             <span className="text-[10px] text-gray-400 font-mono">{state.draft.length} chars</span>
           </div>
@@ -520,10 +516,10 @@ function renderContent(state: State, edit: EditorActions) {
             disabled={state.saving}
             rows={Math.max(8, Math.min(24, state.draft.split('\n').length + 2))}
             className="w-full rounded border border-purple-200 dark:border-purple-700/40 bg-white dark:bg-navy-800 p-3 text-sm leading-relaxed text-gray-800 dark:text-gray-100 focus:outline-none focus:border-purple-500 disabled:opacity-60 font-mono"
-            placeholder="Editá el texto del análisis…"
+            placeholder={currentText("Editá el texto del análisis…")}
           />
           {state.error && (
-            <p className="mt-2 text-xs text-red-600 dark:text-red-400">{state.error}</p>
+            <p className="mt-2 text-xs text-red-600 dark:text-red-400">{currentText(state.error)}</p>
           )}
           <div className="mt-3 flex items-center justify-end gap-2">
             <button
@@ -532,7 +528,7 @@ function renderContent(state: State, edit: EditorActions) {
               className="flex items-center gap-1.5 rounded-lg border border-gray-300 dark:border-navy-600 bg-white dark:bg-navy-800 px-3 py-1.5 text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-navy-700 disabled:opacity-50"
             >
               <MdCancel className="h-4 w-4" />
-              Cancelar
+              {currentText("Cancelar")}
             </button>
             <button
               onClick={edit.onSave}
@@ -540,7 +536,7 @@ function renderContent(state: State, edit: EditorActions) {
               className="flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-600 disabled:opacity-60"
             >
               <MdCheck className="h-4 w-4" />
-              {state.saving ? 'Guardando…' : 'Guardar'}
+              {state.saving ? currentText("Guardando…") : currentText("Guardar")}
             </button>
           </div>
         </div>
@@ -548,10 +544,10 @@ function renderContent(state: State, edit: EditorActions) {
     case 'error':
       return (
         <div className="rounded-lg border border-red-300 bg-red-50 dark:bg-red-900/20 p-3 text-sm text-red-700 dark:text-red-300">
-          <p className="font-semibold">Error generando el pre-análisis:</p>
-          <p className="mt-1 font-mono text-xs break-all">{state.message}</p>
+          <p className="font-semibold">{currentText("Error generando el pre-análisis:")}</p>
+          <p className="mt-1 font-mono text-xs break-all">{currentText(state.message)}</p>
           <p className="mt-2 text-xs text-red-600 dark:text-red-400">
-            Revisa la conexión y el modelo en <a className="underline" href="/admin/settings/llm">Modelo de IA</a>.
+            {currentText("Revisa la conexión y el modelo en")} <a className="underline" href="/admin/settings/llm">{currentText("Modelo de IA")}</a>.
           </p>
         </div>
       );

@@ -1,5 +1,6 @@
 'use client';
 
+import { currentRegion, useUiText } from 'components/Language';
 /**
  * ReportPatientTable — Etapa 3
  * ============================
@@ -28,7 +29,7 @@ function fmtFecha(v?: string | null): string {
   if (!v) return DASH;
   const d = new Date(v);
   if (isNaN(d.getTime())) return v; // formato no parseable → mostrar tal cual
-  return d.toLocaleString('es-CL');
+  return d.toLocaleString(currentRegion());
 }
 
 function fmtSexo(s?: PacienteResponse['sexo']): string {
@@ -38,6 +39,7 @@ function fmtSexo(s?: PacienteResponse['sexo']): string {
 }
 
 export default function ReportPatientTable({ paciente, pacienteId, pacienteNotFound }: Props) {
+  const uiText = useUiText();
   // Filas [etiqueta, valor] en el orden solicitado. Si no hay paciente, todo "—"
   // salvo el Id del sujeto (que viene del análisis).
   const rows: [string, string][] = [
@@ -61,13 +63,12 @@ export default function ReportPatientTable({ paciente, pacienteId, pacienteNotFo
   return (
     <section className="report-avoid-break">
       <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-gray-700">
-        Datos del sujeto
+        {uiText("Datos del sujeto")}
       </h2>
 
       {pacienteNotFound && (
         <p className="mb-2 rounded-lg bg-yellow-50 p-2 text-xs text-yellow-700">
-          ⚠ Sujeto no encontrado en el registro de pacientes (análisis huérfano). Se muestra
-          únicamente el identificador del análisis.
+          {uiText("⚠ Sujeto no encontrado en el registro de pacientes (análisis huérfano). Se muestra únicamente el identificador del análisis.")}
         </p>
       )}
 
@@ -79,7 +80,7 @@ export default function ReportPatientTable({ paciente, pacienteId, pacienteNotFo
                 scope="row"
                 className="w-[34%] border border-gray-300 px-3 py-1.5 text-left align-top font-semibold text-gray-600"
               >
-                {label}
+                {uiText(label)}
               </th>
               <td className="border border-gray-300 px-3 py-1.5 align-top text-gray-800 break-words">
                 {value}

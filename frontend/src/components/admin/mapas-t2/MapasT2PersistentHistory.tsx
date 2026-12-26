@@ -1,5 +1,6 @@
 'use client';
 
+import { currentRegion, useUiText } from 'components/Language';
 /**
  * MapasT2PersistentHistory
  * ========================
@@ -29,6 +30,7 @@ interface Props {
 }
 
 export default function MapasT2PersistentHistory({ refreshKey }: Props) {
+  const uiText = useUiText();
   const [open, setOpen] = useState(true);
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -151,16 +153,16 @@ export default function MapasT2PersistentHistory({ refreshKey }: Props) {
         <div className="flex items-center gap-2.5">
           <MdFolder className="h-5 w-5 text-brand-500 flex-shrink-0" />
           <span className="text-base font-bold text-navy-700 dark:text-white">
-            Historial de análisis
+            {uiText("Historial de análisis")}
           </span>
           <span className="text-xs text-gray-400 font-normal hidden sm:inline">
-            — cada análisis abre su página de detalle
+            {uiText("— cada análisis abre su página de detalle")}
           </span>
           <span className="text-xs font-medium text-gray-600 dark:text-gray-300 ml-2">
             ({filtered.length})
           </span>
         </div>
-        <span className="text-xs font-medium text-brand-500">{open ? 'Ocultar' : 'Ver'}</span>
+        <span className="text-xs font-medium text-brand-500">{open ? uiText("Ocultar") : uiText("Ver")}</span>
       </button>
 
       {open && (
@@ -168,7 +170,7 @@ export default function MapasT2PersistentHistory({ refreshKey }: Props) {
           <div className="mt-3 mb-4 flex flex-wrap items-center gap-3">
             <input
               type="text"
-              placeholder="Filtrar por id del sujeto (p. ej. TIBIA-20000921234058) o carpeta…"
+              placeholder={uiText("Filtrar por id del sujeto (p. ej. TIBIA-20000921234058) o carpeta…")}
               value={filterPaciente}
               onChange={(e) => setFilterPaciente(e.target.value)}
               className="flex-1 min-w-[180px] rounded border border-gray-200 bg-white px-3 py-1.5 text-sm dark:bg-navy-700 dark:text-white dark:border-navy-600"
@@ -178,46 +180,46 @@ export default function MapasT2PersistentHistory({ refreshKey }: Props) {
               onChange={(e) => setFilterKind(e.target.value as 'all' | 'segmentation' | 't2_map' | 'wf')}
               className="rounded border border-gray-200 bg-white px-3 py-1.5 text-sm dark:bg-navy-700 dark:text-white dark:border-navy-600"
             >
-              <option value="all">Todos los tipos</option>
-              <option value="segmentation">Segmentaciones</option>
-              <option value="t2_map">Mapas T2</option>
-              <option value="wf">Separaciones A/G</option>
+              <option value="all">{uiText("Todos los tipos")}</option>
+              <option value="segmentation">{uiText("Segmentaciones")}</option>
+              <option value="t2_map">{uiText("Mapas T2")}</option>
+              <option value="wf">{uiText("Separaciones A/G")}</option>
             </select>
             <button
               onClick={load}
               disabled={loading}
               className="inline-flex items-center gap-1 rounded border border-gray-200 bg-white px-2 py-1.5 text-xs text-gray-700 hover:bg-gray-50 dark:bg-navy-800 dark:text-gray-300 dark:border-navy-600 disabled:opacity-50"
             >
-              <MdRefresh className={loading ? 'animate-spin' : ''} /> Refrescar
+              <MdRefresh className={loading ? 'animate-spin' : ''} /> {uiText("Refrescar")}
             </button>
           </div>
 
           {/* Excel general: los datos de TODOS los análisis, cada fila con su id_sujeto */}
           <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
-            <span>Análisis creados desde</span>
+            <span>{uiText("Análisis creados desde")}</span>
             <input
               type="date"
               value={excelDesde}
               onChange={(e) => setExcelDesde(e.target.value)}
-              title="Deja vacío para llevar todos. La fecha es el día en que se creó el análisis, no el de la adquisición"
+              title={uiText("Deja vacío para llevar todos. La fecha es el día en que se creó el análisis, no el de la adquisición")}
               className="rounded border border-gray-200 bg-white px-2 py-1 text-xs dark:bg-navy-700 dark:text-white dark:border-navy-600"
             />
             <a
               href={MapasT2Service.exportExcelGeneralUrl(excelDesde ? { fecha_desde: excelDesde } : undefined)}
               target="_blank"
               rel="noopener noreferrer"
-              title="Un libro con todas las hojas de datos de todos los análisis (sujetos, mapas, distribución, percentiles, píxeles, señal por eco, PI, separaciones); cada fila lleva su id_sujeto"
+              title={uiText("Un libro con todas las hojas de datos de todos los análisis (sujetos, mapas, distribución, percentiles, píxeles, señal por eco, PI, separaciones); cada fila lleva su id_sujeto")}
               className="inline-flex items-center gap-1 rounded border border-emerald-300 bg-emerald-50 px-2 py-1.5 font-semibold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-700"
             >
-              <MdFileDownload /> Excel general (todos los sujetos)
+              <MdFileDownload /> {uiText("Excel general (todos los sujetos)")}
             </a>
           </div>
 
-          {error && <p className="text-sm text-red-500 mb-3">{error}</p>}
-          {loading && <p className="text-sm text-gray-500">Cargando…</p>}
+          {error && <p className="text-sm text-red-500 mb-3">{uiText(error)}</p>}
+          {loading && <p className="text-sm text-gray-500">{uiText("Cargando…")}</p>}
           {!loading && totalSesiones === 0 && (
             <div className="rounded-md border border-dashed border-gray-300 bg-gray-50 p-4 text-center text-xs text-gray-500 dark:bg-navy-800 dark:border-navy-600 dark:text-gray-400">
-              Sin análisis persistidos para los filtros actuales.
+              {uiText("Sin análisis persistidos para los filtros actuales.")}
             </div>
           )}
 
@@ -225,9 +227,9 @@ export default function MapasT2PersistentHistory({ refreshKey }: Props) {
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
                 <span>
-                  Mostrando sesiones <strong>{pageStart + 1}</strong>–<strong>{pageEnd}</strong> de <strong>{totalSesiones}</strong>
+                  {uiText("Mostrando sesiones")} <strong>{pageStart + 1}</strong>–<strong>{pageEnd}</strong> {uiText("de")} <strong>{totalSesiones}</strong>
                 </span>
-                <span className="ml-auto">Sesiones por página:</span>
+                <span className="ml-auto">{uiText("Sesiones por página:")}</span>
                 <select
                   value={pageSize}
                   onChange={(e) => setPageSize(Number(e.target.value))}
@@ -254,9 +256,9 @@ export default function MapasT2PersistentHistory({ refreshKey }: Props) {
                       <>
                         <span
                           className="rounded bg-brand-50 px-1.5 py-0.5 text-[11px] font-bold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300"
-                          title="Id del sujeto de prueba: la carpeta sin el prefijo horario. Es la clave para cruzar este análisis con los demás del mismo sujeto."
+                          title={uiText("Id del sujeto de prueba: la carpeta sin el prefijo horario. Es la clave para cruzar este análisis con los demás del mismo sujeto.")}
                         >
-                          Sujeto {idSujeto}
+                          {uiText("Sujeto")} {idSujeto}
                         </span>
                         <a
                           href={MapasT2Service.exportExcelGeneralUrl({
@@ -265,15 +267,15 @@ export default function MapasT2PersistentHistory({ refreshKey }: Props) {
                           })}
                           target="_blank"
                           rel="noopener noreferrer"
-                          title="Excel con los datos de todos los análisis de este sujeto"
+                          title={uiText("Excel con los datos de todos los análisis de este sujeto")}
                           className="text-[11px] font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
                         >
-                          Excel del sujeto
+                          {uiText("Excel del sujeto")}
                         </a>
                       </>
                     )}
                     <span className="ml-auto text-gray-500">
-                      {sesionesPage.length} sesión{sesionesPage.length !== 1 ? 'es' : ''}
+                      {sesionesPage.length} {uiText("sesión")}{sesionesPage.length !== 1 ? 'es' : ''}
                     </span>
                   </div>
 
@@ -292,7 +294,7 @@ export default function MapasT2PersistentHistory({ refreshKey }: Props) {
                         className="border-t border-gray-100 dark:border-navy-700 px-3 py-2.5 flex flex-wrap items-center gap-2 hover:bg-gray-50 dark:hover:bg-navy-700/50"
                       >
                         <span className="text-xs font-bold text-brand-700 dark:text-brand-300 whitespace-nowrap">
-                          Sesión #{sessionNum}
+                          {uiText("Sesión #")}{sessionNum}
                         </span>
                         <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
                           {sesion.timestamp ? fmtDate(sesion.timestamp) : '—'}
@@ -300,7 +302,7 @@ export default function MapasT2PersistentHistory({ refreshKey }: Props) {
                         {aviso && (
                           <span
                             className="text-[11px] text-violet-700 dark:text-violet-300"
-                            title="Cada mapa Water/Fat se calculó sobre la separación agua/grasa creada en su misma hora. Al pasar el puntero sobre un mapa se indica su separación; el Excel del sujeto lleva una hoja por separación."
+                            title={uiText("Cada mapa Water/Fat se calculó sobre la separación agua/grasa creada en su misma hora. Al pasar el puntero sobre un mapa se indica su separación; el Excel del sujeto lleva una hoja por separación.")}
                           >
                             {aviso}
                           </span>
@@ -317,18 +319,18 @@ export default function MapasT2PersistentHistory({ refreshKey }: Props) {
                               >
                                 {etiquetaConHora(it, repetidas)}
                                 {naceDeSeparacionConFase(it, conFase) && (
-                                  <span className={MARCA_FASE_HMRGC.className} title={MARCA_FASE_HMRGC.title}>
-                                    {MARCA_FASE_HMRGC.texto}
+                                  <span className={MARCA_FASE_HMRGC.className} title={uiText(MARCA_FASE_HMRGC.title)}>
+                                    {uiText(MARCA_FASE_HMRGC.texto)}
                                   </span>
                                 )}
                                 {it.n_pixels_fit != null && (
                                   <span className="text-[10px] font-normal opacity-70">
-                                    {it.n_pixels_fit.toLocaleString('es-CL')} px
+                                    {it.n_pixels_fit.toLocaleString(currentRegion())} px
                                   </span>
                                 )}
                                 {it.area_cortical_px != null && (
                                   <span className="text-[10px] font-normal opacity-70">
-                                    {it.area_cortical_px.toLocaleString('es-CL')} px²
+                                    {it.area_cortical_px.toLocaleString(currentRegion())} px²
                                   </span>
                                 )}
                                 <MdChevronRight className="h-3.5 w-3.5" />

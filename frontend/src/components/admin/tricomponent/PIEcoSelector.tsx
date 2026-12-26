@@ -1,5 +1,6 @@
 'use client';
 
+import { currentRegion, useUiText } from 'components/Language';
 /**
  * PIEcoSelector
  * =============
@@ -85,7 +86,7 @@ function guardarPIConfig(cfg: PIConfig) {
 }
 
 function fmtTe(us: number): string {
-  return us >= 1000 ? `${(us / 1000).toLocaleString('es-CL', { minimumFractionDigits: 3 })} ms`
+  return us >= 1000 ? `${(us / 1000).toLocaleString(currentRegion(), { minimumFractionDigits: 3 })} ms`
                    : `${us} µs`;
 }
 
@@ -96,12 +97,13 @@ interface Props {
 }
 
 export default function PIEcoSelector({ tes, config, onChange }: Props) {
+  const uiText = useUiText();
   if (tes.length < 2) return null;
   const invertido = config.teLargoUs <= config.teCortoUs;
 
   const select = (value: number, key: 'teCortoUs' | 'teLargoUs', label: string) => (
     <label className="flex items-center gap-1.5 text-xs">
-      <span className="text-gray-500 dark:text-gray-400">{label}</span>
+      <span className="text-gray-500 dark:text-gray-400">{uiText(label)}</span>
       <select
         value={value}
         onChange={e => {
@@ -125,12 +127,11 @@ export default function PIEcoSelector({ tes, config, onChange }: Props) {
       </div>
       {invertido && (
         <p className="text-[11px] text-red-500">
-          ⚠ El TE largo debe ser mayor que el corto — así el PI sale &gt; 100 %.
+          {uiText("⚠ El TE largo debe ser mayor que el corto — así el PI sale > 100 %.")}
         </p>
       )}
       <p className="text-[11px] text-gray-400">
-        PI clásico dual-eco · magnitud cruda · biomarcador campo-específico
-        (largo canónico: 12,2 ms, en-fase a 0,55 T)
+        {uiText("PI clásico dual-eco · magnitud cruda · biomarcador campo-específico (largo canónico: 12,2 ms, en-fase a 0,55 T)")}
       </p>
     </div>
   );

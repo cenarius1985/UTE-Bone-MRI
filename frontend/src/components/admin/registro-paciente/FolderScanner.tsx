@@ -1,4 +1,6 @@
 'use client';
+import { useUiText } from 'components/Language';
+import { useLabels } from 'components/Language';
 import { useRef, useState } from 'react';
 import { MdFolder, MdError, MdWarning, MdCheckCircle } from 'react-icons/md';
 import type { ArchivoMeta, DatInfo, ScanResult } from 'types/patient';
@@ -22,6 +24,8 @@ async function readAllFiles(dirHandle: FileSystemDirectoryHandle): Promise<File[
 }
 
 export default function FolderScanner({ onResult }: Props) {
+  const uiText = useUiText();
+  const tr = useLabels();
   const inputRef = useRef<HTMLInputElement>(null);
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -75,10 +79,10 @@ export default function FolderScanner({ onResult }: Props) {
       >
         <MdFolder className="mb-2 h-10 w-10 text-brand-400" />
         <p className="text-sm font-semibold text-brand-600 dark:text-brand-300">
-          {scanning ? 'Clasificando archivos…' : 'Seleccionar carpeta del resonador'}
+          {scanning ? uiText("Clasificando archivos…") : uiText("Seleccionar carpeta del resonador")}
         </p>
         <p className="mt-1 text-xs text-gray-400">
-          .dat (raw data) · .npz (trayectorias) · .dcm (DICOM)
+          {tr('.dat (datos crudos) · .npz (trayectorias) · .dcm (DICOM)')}
         </p>
         <input
           ref={inputRef}
@@ -92,7 +96,7 @@ export default function FolderScanner({ onResult }: Props) {
       </div>
       {error && (
         <div className="flex items-center gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-600 dark:bg-red-900/20">
-          <MdError className="h-4 w-4 flex-shrink-0" /> {error}
+          <MdError className="h-4 w-4 flex-shrink-0" /> {uiText(error)}
         </div>
       )}
     </div>
@@ -102,6 +106,7 @@ export default function FolderScanner({ onResult }: Props) {
 // ── Sub-component: tabla de resultados del escaneo ────────────────────────────
 
 export function ScanResultTable({ result }: { result: ScanResult }) {
+  const uiText = useUiText();
   const stateColor = {
     listo: 'bg-green-100 text-green-700',
     requiere_intervencion: 'bg-yellow-100 text-yellow-700',
@@ -149,7 +154,7 @@ export function ScanResultTable({ result }: { result: ScanResult }) {
                 <td className="px-3 py-2 text-gray-500">{d.tamano_mb.toFixed(1)} MB</td>
                 <td className="px-3 py-2">
                   {d.te_faltante
-                    ? <span className="rounded-full bg-yellow-100 px-2 py-0.5 text-yellow-700 font-semibold">Sin TE</span>
+                    ? <span className="rounded-full bg-yellow-100 px-2 py-0.5 text-yellow-700 font-semibold">{uiText("Sin TE")}</span>
                     : <span className="text-gray-700 dark:text-gray-200">{d.te_us?.toLocaleString()}</span>}
                 </td>
                 <td className="px-3 py-2 font-mono text-gray-500">{d.nombre_destino ?? '—'}</td>

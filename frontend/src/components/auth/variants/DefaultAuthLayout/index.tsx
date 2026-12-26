@@ -1,7 +1,9 @@
+import { useUiText } from 'components/Language';
 import type { JSX } from 'react';
 import NavLink from 'components/link/NavLink';
 import Footer from 'components/footer/FooterAuthDefault';
 function Default(props: { maincard: JSX.Element }) {
+  const uiText = useUiText();
   const { maincard } = props;
   return (
     <div className="relative flex">
@@ -21,7 +23,7 @@ function Default(props: { maincard: JSX.Element }) {
                   fill="#A3AED0"
                 />
               </svg>
-              <p className="ml-3 text-sm text-gray-600">Volver al Panel</p>
+              <p className="ml-3 text-sm text-gray-600">{uiText("Volver al Panel")}</p>
             </div>
           </NavLink>
           {maincard}
@@ -32,14 +34,14 @@ function Default(props: { maincard: JSX.Element }) {
               <div className="flex flex-col items-center justify-center text-center px-10">
                 <h1 className="text-5xl font-bold text-white mb-6">MRI-US BDat</h1>
                 <p className="text-2xl font-medium text-white/90 mb-2">
-                  Sistema de Análisis de Hueso Cortical
+                  {uiText("Sistema de Análisis de Hueso Cortical")}
                 </p>
                 <p className="text-lg text-white/80">
-                  Universidad de Valparaíso, Chile
+                  {uiText("Universidad de Valparaíso, Chile")}
                 </p>
                 <div className="mt-8 border-t border-white/20 pt-8">
                   <p className="text-base text-white/70">
-                    iHealth - Sponsor Principal
+                    {uiText("iHealth - Sponsor Principal")}
                   </p>
                 </div>
               </div>

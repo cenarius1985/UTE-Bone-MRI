@@ -1,3 +1,4 @@
+import { useUiText } from 'components/Language';
 import {confirmRoiDelete} from '../confirmRoiDelete';
 import { useEffect, useState } from 'react';
 import type { ROIDefinition, ROINombre } from 'types/tricomponent.types';
@@ -8,6 +9,7 @@ type NewEntry=Pick<Entry,'roi'|'label'|'site'>;
 import type { TipoTejido } from 'types/tricomponent.types';
 
 export function useDrawings(study:Study|undefined,width:number,height:number,order:ROINombre[],tissue:TipoTejido='cortical'){
+  const uiText = useUiText();
   const names={TEJIDO:({cortical:'Cortical',medula:'Médula',tejido:'Tejido',grasa:'Grasa'})[tissue],MEDULA:'Médula',RUIDO:'Ruido'};
   const [items,setItems]=useState<Entry[]>([]);
   const [ids,setIds]=useState<number[]>([]);
@@ -87,36 +89,36 @@ export function useDrawings(study:Study|undefined,width:number,height:number,ord
   function controls(drafts:NewEntry[],submit:()=>void,runs?:(count:number)=>React.ReactNode){
     if(!study)return null;
     return <fieldset disabled={busy} className="space-y-3 rounded-xl border p-3 text-sm">
-      <legend className="px-2 font-semibold">Mis ROI · {subject??study.folder} · {space.aligned?'alineadas':'crudas'}</legend>
-      {!active&&<label className="block"><input type="checkbox" checked={auto} onChange={e=>setAuto(e.target.checked)}/> Guardar automáticamente al analizar</label>}
-      <label><input type="checkbox" checked={multi||shared} disabled={multi} onChange={e=>setShared(e.target.checked)}/> Guardar nuevas ROI para todas las reconstrucciones compatibles del {subject?'sujeto':'estudio'}</label>
-      {!multi&&!shared&&<p>Las nuevas ROI se guardarán solo para {algorithm}.</p>}
+      <legend className="px-2 font-semibold">{uiText("Mis ROI ·")} {subject??study.folder} · {space.aligned?uiText("alineadas"):uiText("crudas")}</legend>
+      {!active&&<label className="block"><input type="checkbox" checked={auto} onChange={e=>setAuto(e.target.checked)}/> {uiText("Guardar automáticamente al analizar")}</label>}
+      <label><input type="checkbox" checked={multi||shared} disabled={multi} onChange={e=>setShared(e.target.checked)}/> {uiText("Guardar nuevas ROI para todas las reconstrucciones compatibles del")} {subject?uiText("sujeto"):uiText("estudio")}</label>
+      {!multi&&!shared&&<p>{uiText("Las nuevas ROI se guardarán solo para")} {algorithm}.</p>}
       <div className="flex flex-wrap gap-3">
-        {!active&&<button type="button" className="rounded border px-3 py-1" disabled={!drafts.length} onClick={()=>save(drafts)}>Guardar dibujos actuales</button>}
-        <button type="button" className="rounded border px-3 py-1" onClick={()=>{setActive(!active);setCapture(null);setEditing(undefined);}}>{active?'Volver al dibujo clásico':'Elegir o crear ROI individuales'}</button>
+        {!active&&<button type="button" className="rounded border px-3 py-1" disabled={!drafts.length} onClick={()=>save(drafts)}>{uiText("Guardar dibujos actuales")}</button>}
+        <button type="button" className="rounded border px-3 py-1" onClick={()=>{setActive(!active);setCapture(null);setEditing(undefined);}}>{active?uiText("Volver al dibujo clásico"):uiText("Elegir o crear ROI individuales")}</button>
       </div>
       {order.map(name=><div key={name} className="flex flex-wrap items-center gap-2">
         <strong>{names[name]}</strong>
         {visible.filter(i=>i.roi.nombre===name).map(i=><span key={i.id} className="flex items-center gap-2 rounded-full border px-3 py-1">
           <label><input type="checkbox" disabled={multi&&!!i.algorithm} checked={selected.includes(i)} onChange={()=>{
             setActive(true);setIds(list=>list.includes(i.id)?list.filter(n=>n!==i.id):[...list,i.id]);
-          }}/> #{i.id} {i.label} · {i.algorithm||'compartida'}</label>
+          }}/> #{i.id} {i.label} · {i.algorithm||uiText('compartida')}</label>
           <button type="button" className="underline" disabled={!!capture||multi&&!!i.algorithm} onClick={()=>{
             setEditing(i);setActive(true);setCapture(name);setLabel(i.label);
-          }}>Editar</button>
+          }}>{uiText("Editar")}</button>
           <button type="button" disabled={!!capture} aria-label={'Eliminar ROI '+i.id} onClick={()=>remove(i)}>×</button>
         </span>)}
-        <button type="button" className="underline" onClick={()=>{setEditing(undefined);setActive(true);setCapture(name);setLabel('');}}>+ Dibujar {names[name].toLowerCase()}</button>
+        <button type="button" className="underline" onClick={()=>{setEditing(undefined);setActive(true);setCapture(name);setLabel('');}}>{uiText("+ Dibujar")} {names[name].toLowerCase()}</button>
       </div>)}
-      {editing&&<div>Editar #{editing.id} · {editing.algorithm||'todas las reconstrucciones compartidas'}. Dibuja para reemplazar el contorno o conserva sus coordenadas. <button type="button" className="underline" onClick={()=>save([{roi:editing.roi,label:label.trim()||editing.label,site:editing.site}],true)}>Guardar solo etiqueta</button></div>}
-      {capture&&<label>Etiqueta <input className="rounded border p-2 dark:bg-navy-900" value={label} maxLength={80} placeholder={names[capture]} onChange={e=>setLabel(e.target.value)}/> Dibuja en la imagen para guardar.</label>}
+      {editing&&<div>{uiText("Editar #")}{editing.id} · {editing.algorithm||uiText("todas las reconstrucciones compartidas")}{uiText(". Dibuja para reemplazar el contorno o conserva sus coordenadas.")} <button type="button" className="underline" onClick={()=>save([{roi:editing.roi,label:label.trim()||editing.label,site:editing.site}],true)}>{uiText("Guardar solo etiqueta")}</button></div>}
+      {capture&&<label>{uiText("Etiqueta")} <input className="rounded border p-2 dark:bg-navy-900" value={label} maxLength={80} placeholder={names[capture]} onChange={e=>setLabel(e.target.value)}/> {uiText("Dibuja en la imagen para guardar.")}</label>}
       {active&&<>
         {runs?.(selected.filter(i=>i.roi.nombre==='TEJIDO').length)}
-        <p>{order.includes('TEJIDO')?'Puedes marcar hasta 20 ROI de tejido distintas por lote. ':''}Las ROI de médula y ruido se unen por separado, sin contar dos veces los píxeles. Comprueba la posición sobre la imagen de referencia.</p>
-        <button type="button" className="rounded bg-brand-500 px-4 py-2 text-white disabled:opacity-40" disabled={!valid||!!capture} onClick={submit}>Analizar selección ({selected.length})</button>
-        {capture&&<button type="button" className="ml-3" onClick={()=>{setCapture(null);setEditing(undefined);}}>Cancelar dibujo</button>}
+        <p>{order.includes('TEJIDO')?uiText("Puedes marcar hasta 20 ROI de tejido distintas por lote. "):''}{uiText("Las ROI de médula y ruido se unen por separado, sin contar dos veces los píxeles. Comprueba la posición sobre la imagen de referencia.")}</p>
+        <button type="button" className="rounded bg-brand-500 px-4 py-2 text-white disabled:opacity-40" disabled={!valid||!!capture} onClick={submit}>{uiText("Analizar selección (")}{selected.length})</button>
+        {capture&&<button type="button" className="ml-3" onClick={()=>{setCapture(null);setEditing(undefined);}}>{uiText("Cancelar dibujo")}</button>}
       </>}
-      {error&&<p role="alert">{error}</p>}
+      {error&&<p role="alert">{uiText(error)}</p>}
     </fieldset>;
   }
   return {controls,active,capture,selected,save,auto,busy,record:(roi:ROIDefinition)=>save([{roi,label:label.trim()||names[roi.nombre],site:''}],true)};

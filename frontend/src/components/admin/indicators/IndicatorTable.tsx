@@ -1,3 +1,4 @@
+import { useUiText } from 'components/Language';
 import React from 'react';
 import { IIndicator } from 'types/indicator.types';
 import { MdEdit, MdHistory, MdDelete } from 'react-icons/md';
@@ -15,23 +16,24 @@ const IndicatorTable: React.FC<IndicatorTableProps> = ({
   onHistory, 
   onDelete 
 }) => {
+  const uiText = useUiText();
   return (
     <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white dark:border-navy-700 dark:bg-navy-800">
       <table className="w-full text-left border-collapse">
         <thead>
           <tr className="border-b border-gray-100 bg-gray-50 text-xs uppercase text-gray-500 dark:border-navy-700 dark:bg-navy-900 dark:text-gray-300">
-            <th className="px-6 py-4 font-semibold">Indicador de Logro</th>
-            <th className="px-6 py-4 font-semibold">Proceso</th>
-            <th className="px-6 py-4 font-semibold">Periodicidad</th>
-            <th className="px-6 py-4 font-semibold">Responsable</th>
-            <th className="px-6 py-4 font-semibold text-center">Acciones</th>
+            <th className="px-6 py-4 font-semibold">{uiText("Indicador de Logro")}</th>
+            <th className="px-6 py-4 font-semibold">{uiText("Proceso")}</th>
+            <th className="px-6 py-4 font-semibold">{uiText("Periodicidad")}</th>
+            <th className="px-6 py-4 font-semibold">{uiText("Responsable")}</th>
+            <th className="px-6 py-4 font-semibold text-center">{uiText("Acciones")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-100 dark:divide-navy-700">
           {indicators.length === 0 ? (
             <tr>
               <td colSpan={5} className="px-6 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
-                No hay indicadores registrados.
+                {uiText("No hay indicadores registrados.")}
               </td>
             </tr>
           ) : (
@@ -62,21 +64,21 @@ const IndicatorTable: React.FC<IndicatorTableProps> = ({
                     <button
                       onClick={() => onEdit(indicator)}
                       className="p-2 text-blue-600 hover:bg-blue-50 rounded-full transition-colors dark:text-blue-400 dark:hover:bg-blue-900/50"
-                      title="Editar"
+                      title={uiText("Editar")}
                     >
                       <MdEdit className="w-5 h-5" />
                     </button>
                     <button
                       onClick={() => onHistory(indicator)}
                       className="p-2 text-gray-600 hover:bg-gray-50 rounded-full transition-colors dark:text-gray-400 dark:hover:bg-gray-800"
-                      title="Historial de Cambios"
+                      title={uiText("Historial de Cambios")}
                     >
                       <MdHistory className="w-5 h-5" />
                     </button>
                     <button
                       onClick={() => onDelete(indicator)}
                       className="p-2 text-red-600 hover:bg-red-50 rounded-full transition-colors dark:text-red-400 dark:hover:bg-red-900/50"
-                      title="Eliminar"
+                      title={uiText("Eliminar")}
                     >
                       <MdDelete className="w-5 h-5" />
                     </button>

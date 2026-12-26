@@ -1,4 +1,5 @@
 'use client';
+import { useUiText } from 'components/Language';
 import InputField from 'components/fields/InputField';
 import Default from 'components/auth/variants/DefaultAuthLayout';
 import { AuthService } from 'services/auth.service';
@@ -7,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import Swal from 'sweetalert2';
 
 function SignUpDefault() {
+  const uiText = useUiText();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -17,8 +19,8 @@ function SignUpDefault() {
       if (!email || !password || !name) {
         Swal.fire({
           icon: 'warning',
-          title: 'Campos incompletos',
-          text: 'Por favor complete todos los campos',
+          title: uiText("Campos incompletos"),
+          text: uiText("Por favor complete todos los campos"),
           confirmButtonColor: '#422AFB'
         });
         return;
@@ -27,8 +29,8 @@ function SignUpDefault() {
       // Redirigir al login o dashboard tras registro exitoso
       await Swal.fire({
         icon: 'success',
-        title: 'Registro exitoso',
-        text: 'Tu cuenta ha sido creada. Ya puedes iniciar sesión.',
+        title: uiText("Registro exitoso"),
+        text: uiText("Tu cuenta ha sido creada. Ya puedes iniciar sesión."),
         confirmButtonColor: '#422AFB'
       });
       router.push('/auth/sign-in');
@@ -36,8 +38,8 @@ function SignUpDefault() {
       console.error(err);
       Swal.fire({
         icon: 'error',
-        title: 'Error de registro',
-        text: err.message || 'Error al registrarse',
+        title: uiText("Error de registro"),
+        text: uiText(err.message) || uiText("Error al registrarse"),
         confirmButtonColor: '#422AFB'
       });
     }
@@ -50,18 +52,18 @@ function SignUpDefault() {
           {/* Sign up section */}
           <div className="mt-[10vh] w-full max-w-full flex-col items-center md:pl-4 lg:pl-0 xl:max-w-[420px]">
             <h3 className="mb-2.5 text-4xl font-bold text-navy-700 dark:text-white">
-              Registrarse
+              {uiText("Registrarse")}
             </h3>
             <p className="mb-9 ml-1 text-base text-gray-600">
-              Ingresa tus datos para registrarte
+              {uiText("Ingresa tus datos para registrarte")}
             </p>
 
             {/* Name */}
             <InputField
               variant="auth"
               extra="mb-3"
-              label="Nombre Completo*"
-              placeholder="Juan Pérez"
+              label={uiText("Nombre Completo*")}
+              placeholder={uiText("Juan Pérez")}
               id="name"
               type="text"
               value={name}
@@ -72,8 +74,8 @@ function SignUpDefault() {
             <InputField
               variant="auth"
               extra="mb-3"
-              label="Correo Electrónico*"
-              placeholder="nombre@ejemplo.com"
+              label={uiText("Correo Electrónico*")}
+              placeholder={uiText("nombre@ejemplo.com")}
               id="email"
               type="text"
               value={email}
@@ -84,8 +86,8 @@ function SignUpDefault() {
             <InputField
               variant="auth"
               extra="mb-3"
-              label="Contraseña*"
-              placeholder="Mín. 8 caracteres"
+              label={uiText("Contraseña*")}
+              placeholder={uiText("Mín. 8 caracteres")}
               id="password"
               type="password"
               value={password}
@@ -96,17 +98,17 @@ function SignUpDefault() {
               onClick={handleRegister}
               className="linear w-full rounded-xl bg-brand-500 py-3 text-base font-medium text-white transition duration-200 hover:bg-brand-600 active:bg-brand-700 dark:bg-brand-400 dark:text-white dark:hover:bg-brand-300 dark:active:bg-brand-200"
             >
-              Registrarse
+              {uiText("Registrarse")}
             </button>
             <div className="mt-4">
               <span className="text-sm font-medium text-navy-700 dark:text-gray-500">
-                ¿Ya tienes una cuenta?
+                {uiText("¿Ya tienes una cuenta?")}
               </span>
               <a
                 href="/auth/sign-in"
                 className="ml-1 text-sm font-medium text-brand-500 hover:text-brand-600 dark:text-white"
               >
-                Iniciar Sesión
+                {uiText("Iniciar Sesión")}
               </a>
             </div>
           </div>

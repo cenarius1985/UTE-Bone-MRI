@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * PacientesFilterBar / PacientesPaginator
  * =======================================
@@ -64,6 +65,7 @@ export function PacientesFilterBar({
   filtros: PacientesFiltros;
   onChange: (f: PacientesFiltros) => void;
 }) {
+  const uiText = useUiText();
   // El texto se deba localmente: no golpea la API en cada tecla.
   const [qLocal, setQLocal] = useState(filtros.q);
   const firstRender = useRef(true);
@@ -88,20 +90,20 @@ export function PacientesFilterBar({
     <div className="flex flex-wrap items-end gap-2.5">
       {/* Búsqueda textual */}
       <div className="relative min-w-[220px] flex-1">
-        <label className={labelCls}>Buscar</label>
+        <label className={labelCls}>{uiText("Buscar")}</label>
         <div className="relative">
           <MdSearch className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
             value={qLocal}
             onChange={e => setQLocal(e.target.value)}
-            placeholder="Código, sitio, notas, enlace o edad…"
+            placeholder={uiText("Código, sitio, notas, enlace o edad…")}
             className={`${inputCls} w-full pl-8`}
           />
           {qLocal && (
             <button
               onClick={() => setQLocal('')}
-              title="Limpiar búsqueda"
+              title={uiText("Limpiar búsqueda")}
               className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
             >
               <MdClose className="h-3.5 w-3.5" />
@@ -112,13 +114,13 @@ export function PacientesFilterBar({
 
       {/* Sexo */}
       <div className={labelCls}>
-        Sexo
+        {uiText("Sexo")}
         <select
           value={filtros.sexo}
           onChange={e => onChange({ ...filtros, sexo: e.target.value as PacientesFiltros['sexo'] })}
           className={inputCls}
         >
-          <option value="">Todos</option>
+          <option value="">{uiText("Todos")}</option>
           <option value="M">M</option>
           <option value="F">F</option>
         </select>
@@ -126,22 +128,22 @@ export function PacientesFilterBar({
 
       {/* Sitio anatómico */}
       <div className={labelCls}>
-        Sitio
+        {uiText("Sitio")}
         <select
           value={filtros.sitio}
           onChange={e => onChange({ ...filtros, sitio: e.target.value as PacientesFiltros['sitio'] })}
           className={inputCls}
         >
-          <option value="">Todos</option>
+          <option value="">{uiText("Todos")}</option>
           <option value="Tibia">Tibia</option>
-          <option value="Radio">Radio</option>
+          <option value="Radio">{uiText("Radio")}</option>
           <option value="Tibia+Radio">Tibia+Radio</option>
         </select>
       </div>
 
       {/* Rango de edad */}
       <div className={labelCls}>
-        Edad (años)
+        {uiText("Edad (años)")}
         <div className="flex items-center gap-1">
           <input
             type="number"
@@ -152,7 +154,7 @@ export function PacientesFilterBar({
               const v = e.target.value;
               onChange({ ...filtros, edadMin: v === '' ? null : Math.max(0, Math.min(120, Number(v))) });
             }}
-            placeholder="desde"
+            placeholder={uiText("desde")}
             className={`${inputCls} w-20`}
           />
           <span className="text-gray-400">–</span>
@@ -165,7 +167,7 @@ export function PacientesFilterBar({
               const v = e.target.value;
               onChange({ ...filtros, edadMax: v === '' ? null : Math.max(0, Math.min(120, Number(v))) });
             }}
-            placeholder="hasta"
+            placeholder={uiText("hasta")}
             className={`${inputCls} w-20`}
           />
         </div>
@@ -177,7 +179,7 @@ export function PacientesFilterBar({
           onClick={() => { setQLocal(''); onChange({ ...PACIENTES_FILTROS_VACIOS }); }}
           className="flex items-center gap-1 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-500 hover:bg-gray-50 dark:border-navy-600 dark:text-gray-400 dark:hover:bg-navy-700"
         >
-          <MdClose className="h-3.5 w-3.5" /> Limpiar filtros
+          <MdClose className="h-3.5 w-3.5" /> {uiText("Limpiar filtros")}
         </button>
       )}
     </div>
@@ -204,6 +206,7 @@ export function PacientesPaginator({
   onPage: (p: number) => void;
   onPageSize: (n: number) => void;
 }) {
+  const uiText = useUiText();
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const desde = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const hasta = Math.min(page * pageSize, total);
@@ -227,27 +230,27 @@ export function PacientesPaginator({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
       <p className="text-xs text-gray-400">
-        Mostrando <span className="font-semibold text-gray-600 dark:text-gray-300">{desde}–{hasta}</span> de{' '}
-        <span className="font-semibold text-gray-600 dark:text-gray-300">{total}</span> paciente{total === 1 ? '' : 's'}
+        {uiText("Mostrando")} <span className="font-semibold text-gray-600 dark:text-gray-300">{desde}–{hasta}</span> {uiText("de")}{' '}
+        <span className="font-semibold text-gray-600 dark:text-gray-300">{total}</span> {uiText("paciente")}{total === 1 ? '' : 's'}
       </p>
       <div className="flex items-center gap-1.5">
         <select
           value={pageSize}
           onChange={e => onPageSize(Number(e.target.value))}
-          title="Pacientes por página"
+          title={uiText("Pacientes por página")}
           className="rounded-lg border border-gray-200 bg-white px-2 py-1 text-xs text-gray-600 focus:outline-none focus:ring-2 focus:ring-brand-500 dark:border-navy-600 dark:bg-navy-700 dark:text-gray-300"
         >
           {[20, 50, 100].map(n => <option key={n} value={n}>{n} / pág.</option>)}
         </select>
-        <button onClick={() => onPage(1)} disabled={page <= 1} className={btn()} title="Primera página">«</button>
-        <button onClick={() => onPage(page - 1)} disabled={page <= 1} className={btn()} title="Página anterior">‹</button>
+        <button onClick={() => onPage(1)} disabled={page <= 1} className={btn()} title={uiText("Primera página")}>«</button>
+        <button onClick={() => onPage(page - 1)} disabled={page <= 1} className={btn()} title={uiText("Página anterior")}>‹</button>
         {paginas.map((p, i) =>
           p === '…'
             ? <span key={`e${i}`} className="px-1 text-xs text-gray-400">…</span>
             : <button key={p} onClick={() => onPage(p)} className={btn(p === page)}>{p}</button>,
         )}
-        <button onClick={() => onPage(page + 1)} disabled={page >= totalPages} className={btn()} title="Página siguiente">›</button>
-        <button onClick={() => onPage(totalPages)} disabled={page >= totalPages} className={btn()} title="Última página">»</button>
+        <button onClick={() => onPage(page + 1)} disabled={page >= totalPages} className={btn()} title={uiText("Página siguiente")}>›</button>
+        <button onClick={() => onPage(totalPages)} disabled={page >= totalPages} className={btn()} title={uiText("Última página")}>»</button>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { useUiText } from 'components/Language';
 import React from 'react';
 import { MdDelete, MdToggleOff, MdToggleOn, MdPersonAdd } from 'react-icons/md';
 
@@ -18,6 +19,7 @@ const AdminBulkActions: React.FC<AdminBulkActionsProps> = ({
   onBulkAssign,
   onClearSelection
 }) => {
+  const uiText = useUiText();
   if (selectedCount === 0) return null;
 
   return (
@@ -29,7 +31,7 @@ const AdminBulkActions: React.FC<AdminBulkActionsProps> = ({
               {selectedCount}
             </div>
             <span className="text-sm font-medium text-navy-700 dark:text-white">
-              {selectedCount === 1 ? '1 indicador seleccionado' : `${selectedCount} indicadores seleccionados`}
+              {selectedCount === 1 ? uiText("1 indicador seleccionado") : uiText("{{0}} indicadores seleccionados", selectedCount)}
             </span>
           </div>
 
@@ -39,37 +41,37 @@ const AdminBulkActions: React.FC<AdminBulkActionsProps> = ({
             <button
               onClick={onBulkActivate}
               className="flex items-center gap-1 px-3 py-2 text-sm text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20 rounded-lg transition-colors"
-              title="Activar seleccionados"
+              title={uiText("Activar seleccionados")}
             >
               <MdToggleOn className="w-5 h-5" />
-              Activar
+              {uiText("Activar")}
             </button>
 
             <button
               onClick={onBulkDeactivate}
               className="flex items-center gap-1 px-3 py-2 text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-lg transition-colors"
-              title="Desactivar seleccionados"
+              title={uiText("Desactivar seleccionados")}
             >
               <MdToggleOff className="w-5 h-5" />
-              Desactivar
+              {uiText("Desactivar")}
             </button>
 
             <button
               onClick={onBulkAssign}
               className="flex items-center gap-1 px-3 py-2 text-sm text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
-              title="Reasignar responsable"
+              title={uiText("Reasignar responsable")}
             >
               <MdPersonAdd className="w-5 h-5" />
-              Reasignar
+              {uiText("Reasignar")}
             </button>
 
             <button
               onClick={onBulkDelete}
               className="flex items-center gap-1 px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
-              title="Eliminar seleccionados"
+              title={uiText("Eliminar seleccionados")}
             >
               <MdDelete className="w-5 h-5" />
-              Eliminar
+              {uiText("Eliminar")}
             </button>
           </div>
 
@@ -79,7 +81,7 @@ const AdminBulkActions: React.FC<AdminBulkActionsProps> = ({
             onClick={onClearSelection}
             className="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
           >
-            Cancelar
+            {uiText("Cancelar")}
           </button>
         </div>
       </div>

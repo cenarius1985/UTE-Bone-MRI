@@ -144,7 +144,7 @@ export const SidebarLinks = (props: { routes: RoutesType[] }): JSX.Element => {
           seccion, rutas, cerradas, (p) => activeRoute(p) === true);
 
         return (
-          <div key={tr(seccion)} className="mb-1">
+          <div key={seccion} className="mb-1">
             <button
               type="button"
               onClick={() => alternar(seccion)}
@@ -164,7 +164,7 @@ export const SidebarLinks = (props: { routes: RoutesType[] }): JSX.Element => {
             </button>
 
             {abierta && (
-              <div>{rutas.map((route, i) => enlace(route, `${tr(seccion)}-${i}`))}</div>
+              <div>{rutas.map((route, i) => enlace(route, `${seccion}-${i}`))}</div>
             )}
           </div>
         );

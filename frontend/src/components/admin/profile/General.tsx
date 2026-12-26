@@ -1,3 +1,4 @@
+import { useUiText } from 'components/Language';
 import Card from 'components/card';
 import { useState, useEffect } from 'react';
 import Parse from 'utils/parseClient';
@@ -6,6 +7,7 @@ import Swal from 'sweetalert2';
 import { MdEdit, MdPhone, MdEmail, MdSmartphone, MdWork, MdSchool } from 'react-icons/md';
 
 const General = () => {
+  const uiText = useUiText();
   const [userId, setUserId] = useState<string | null>(null);
   const [profileData, setProfileData] = useState<UserProfileData>({
     department: 'No definido',
@@ -35,15 +37,15 @@ const General = () => {
 
     const inputType = field === 'functions' ? 'textarea' : 'text';
     const { value: newValue } = await Swal.fire({
-      title: `Actualizar ${label}`,
+      title: uiText("Actualizar {{0}}", label),
       input: inputType,
       inputLabel: `Ingresa ${label}`,
       inputValue: profileData[field] || '',
       showCancelButton: true,
       confirmButtonColor: '#422AFB',
       cancelButtonColor: '#d33',
-      confirmButtonText: 'Guardar',
-      cancelButtonText: 'Cancelar'
+      confirmButtonText: uiText("Guardar"),
+      cancelButtonText: uiText("Cancelar")
     });
 
     if (newValue !== undefined && newValue !== null) {
@@ -51,9 +53,9 @@ const General = () => {
         await UserService.updateUserProfile(userId, { [field]: newValue });
         setProfileData(prev => ({ ...prev, [field]: newValue }));
         const Toast = Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 2000, timerProgressBar: true });
-        Toast.fire({ icon: 'success', title: 'Actualizado correctamente' });
+        Toast.fire({ icon: 'success', title: uiText("Actualizado correctamente") });
       } catch {
-        Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudo actualizar la información.', confirmButtonColor: '#422AFB' });
+        Swal.fire({ icon: 'error', title: 'Error', text: uiText("No se pudo actualizar la información."), confirmButtonColor: '#422AFB' });
       }
     }
   };
@@ -62,10 +64,10 @@ const General = () => {
     <Card extra={'w-full h-full p-3'}>
       <div className="mt-2 mb-8 w-full">
         <h4 className="px-2 text-xl font-bold text-navy-700 dark:text-white flex items-center gap-2">
-          Información Institucional <span className="text-xs font-normal text-gray-500 bg-gray-100 dark:bg-navy-700 px-2 py-1 rounded-full">MRI-US</span>
+          {uiText("Información Institucional")} <span className="text-xs font-normal text-gray-500 bg-gray-100 dark:bg-navy-700 px-2 py-1 rounded-full">MRI-US</span>
         </h4>
         <p className="mt-2 px-2 text-base text-gray-600">
-          Detalles de la asignación actual dentro del sistema MRI-US BDat.
+          {uiText("Detalles de la asignación actual dentro del sistema MRI-US BDat.")}
         </p>
       </div>
 
@@ -74,7 +76,7 @@ const General = () => {
           <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer p-1 hover:bg-gray-100 dark:hover:bg-navy-600 rounded-full" onClick={() => handleEditField('organization', 'Organización')}>
             <MdEdit className="text-blue-500" />
           </div>
-          <p className="text-xs text-gray-400 uppercase tracking-wider font-bold">Organización</p>
+          <p className="text-xs text-gray-400 uppercase tracking-wider font-bold">{uiText("Organización")}</p>
           <p className="text-lg font-semibold text-navy-700 dark:text-white mt-1">{profileData.organization}</p>
         </div>
 
@@ -82,7 +84,7 @@ const General = () => {
           <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer p-1 hover:bg-gray-100 dark:hover:bg-navy-600 rounded-full" onClick={() => handleEditField('department', 'Departamento')}>
             <MdEdit className="text-green-500" />
           </div>
-          <p className="text-xs text-gray-400 uppercase tracking-wider font-bold">Departamento / Dirección</p>
+          <p className="text-xs text-gray-400 uppercase tracking-wider font-bold">{uiText("Departamento / Dirección")}</p>
           <p className="text-lg font-semibold text-navy-700 dark:text-white mt-1">{profileData.department}</p>
         </div>
 
@@ -90,14 +92,14 @@ const General = () => {
           <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer p-1 hover:bg-gray-100 dark:hover:bg-navy-600 rounded-full" onClick={() => handleEditField('division', 'División')}>
             <MdEdit className="text-purple-500" />
           </div>
-          <p className="text-xs text-gray-400 uppercase tracking-wider font-bold">División / Unidad</p>
+          <p className="text-xs text-gray-400 uppercase tracking-wider font-bold">{uiText("División / Unidad")}</p>
           <p className="text-lg font-semibold text-navy-700 dark:text-white mt-1">{profileData.division}</p>
         </div>
       </div>
 
       <div className="mt-6 mb-4 w-full border-t pt-6 border-gray-200 dark:border-navy-600">
         <h4 className="px-2 text-lg font-bold text-navy-700 dark:text-white flex items-center gap-2">
-          Información de Contacto y Funciones
+          {uiText("Información de Contacto y Funciones")}
         </h4>
       </div>
 
@@ -108,10 +110,10 @@ const General = () => {
           </div>
           <div className="flex items-center gap-2 mb-2">
             <MdWork className="text-orange-500" />
-            <p className="text-sm text-gray-600 font-bold">Funciones Principales</p>
+            <p className="text-sm text-gray-600 font-bold">{uiText("Funciones Principales")}</p>
           </div>
           <p className="text-base font-medium text-navy-700 dark:text-white whitespace-pre-wrap">
-            {profileData.functions || 'Describa sus funciones principales...'}
+            {profileData.functions || uiText("Describa sus funciones principales...")}
           </p>
         </div>
 
@@ -121,7 +123,7 @@ const General = () => {
           </div>
           <div className="flex items-center gap-2 mb-1">
             <MdSchool className="text-gray-400" />
-            <p className="text-sm text-gray-600">Título Profesional</p>
+            <p className="text-sm text-gray-600">{uiText("Título Profesional")}</p>
           </div>
           <p className="text-base font-medium text-navy-700 dark:text-white">{profileData.education}</p>
         </div>
@@ -132,7 +134,7 @@ const General = () => {
           </div>
           <div className="flex items-center gap-2 mb-1">
             <MdEmail className="text-gray-400" />
-            <p className="text-sm text-gray-600">Correo Institucional</p>
+            <p className="text-sm text-gray-600">{uiText("Correo Institucional")}</p>
           </div>
           <p className="text-base font-medium text-navy-700 dark:text-white">{profileData.institutionalEmail}</p>
         </div>
@@ -143,7 +145,7 @@ const General = () => {
           </div>
           <div className="flex items-center gap-2 mb-1">
             <MdPhone className="text-gray-400" />
-            <p className="text-sm text-gray-600">Teléfono Institucional</p>
+            <p className="text-sm text-gray-600">{uiText("Teléfono Institucional")}</p>
           </div>
           <p className="text-base font-medium text-navy-700 dark:text-white">{profileData.institutionalPhone}</p>
         </div>
@@ -154,7 +156,7 @@ const General = () => {
           </div>
           <div className="flex items-center gap-2 mb-1">
             <MdSmartphone className="text-gray-400" />
-            <p className="text-sm text-gray-600">Móvil</p>
+            <p className="text-sm text-gray-600">{uiText("Móvil")}</p>
           </div>
           <p className="text-base font-medium text-navy-700 dark:text-white">{profileData.mobilePhone}</p>
         </div>

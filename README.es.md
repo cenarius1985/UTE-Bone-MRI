@@ -99,6 +99,14 @@ Abre el [panel local](http://localhost:5770/) cuando los servicios estén dispon
 
 <a id="flujo"></a>
 
+## Idioma de la interfaz
+
+El lanzador de Windows sugiere español o inglés al abrir por primera vez. Usa **EN / ES** en la barra superior o al iniciar sesión. El navegador recordará tu elección. El cambio se aplica al registro, las reconstrucciones, la segmentación, los mapas T2, el análisis por ROI, el simulador, el banco de pruebas, los informes web y los ajustes. Cambiar el idioma no ejecuta una reconstrucción.
+
+Los catálogos se incluyen en la aplicación. La terminología científica sigue en revisión. Las notas, los resultados de IA, los archivos existentes, algunos mensajes de servicios y las exportaciones generadas en el servidor pueden conservar el idioma original. Consulta la [cobertura y las pruebas](docs/qa/i18n-review.md).
+
+**Integración continua.** Los tres trabajos de backend usan Julia 1.11.9 en CPU y Python 3.11. El flujo carga el entorno Julia de cada servicio antes de ejecutar las pruebas. Mapas T2 conserva su carácter informativo.
+
 ## Flujo de trabajo
 
 | Etapa | Panel local | Qué comprobar |

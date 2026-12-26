@@ -1,3 +1,4 @@
+import { useUiText } from 'components/Language';
 import React, { useState } from 'react';
 import { IAdminIndicatorView } from 'types/admin-indicator.types';
 import { MdEdit, MdHistory, MdDelete, MdRestore, MdCheckBox, MdCheckBoxOutlineBlank, MdAttachment } from 'react-icons/md';
@@ -25,6 +26,7 @@ const AdminIndicatorTable: React.FC<AdminIndicatorTableProps> = ({
   onSelectionChange,
   showInactive = false
 }) => {
+  const uiText = useUiText();
   const [sortField, setSortField] = useState<string>('createdAt');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
 
@@ -102,25 +104,25 @@ const AdminIndicatorTable: React.FC<AdminIndicatorTableProps> = ({
               </th>
             )}
             <th className="px-6 py-4 font-semibold cursor-pointer hover:bg-gray-100 dark:hover:bg-navy-800" onClick={() => handleSort('achievementIndicator')}>
-              Indicador de Logro
+              {uiText("Indicador de Logro")}
             </th>
             <th className="px-6 py-4 font-semibold cursor-pointer hover:bg-gray-100 dark:hover:bg-navy-800" onClick={() => handleSort('process')}>
-              Proceso
+              {uiText("Proceso")}
             </th>
             <th className="px-6 py-4 font-semibold cursor-pointer hover:bg-gray-100 dark:hover:bg-navy-800" onClick={() => handleSort('responsibleEmail')}>
-              Responsable
+              {uiText("Responsable")}
             </th>
             <th className="px-6 py-4 font-semibold cursor-pointer hover:bg-gray-100 dark:hover:bg-navy-800" onClick={() => handleSort('measurementPeriod')}>
-              Periodo
+              {uiText("Periodo")}
             </th>
             <th className="px-6 py-4 font-semibold text-center">
-              Estado
+              {uiText("Estado")}
             </th>
             <th className="px-6 py-4 font-semibold text-center">
-              Evidencias
+              {uiText("Evidencias")}
             </th>
             <th className="px-6 py-4 font-semibold text-center">
-              Acciones
+              {uiText("Acciones")}
             </th>
           </tr>
         </thead>
@@ -128,7 +130,7 @@ const AdminIndicatorTable: React.FC<AdminIndicatorTableProps> = ({
           {sortedIndicators.length === 0 ? (
             <tr>
               <td colSpan={onSelectionChange ? 8 : 7} className="px-6 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
-                No hay indicadores registrados.
+                {uiText("No hay indicadores registrados.")}
               </td>
             </tr>
           ) : (
@@ -197,14 +199,14 @@ const AdminIndicatorTable: React.FC<AdminIndicatorTableProps> = ({
                     <button
                       onClick={() => onEdit(indicator)}
                       className="p-2 text-blue-600 hover:bg-blue-50 rounded-full transition-colors dark:text-blue-400 dark:hover:bg-blue-900/50"
-                      title="Editar"
+                      title={uiText("Editar")}
                     >
                       <MdEdit className="w-5 h-5" />
                     </button>
                     <button
                       onClick={() => onHistory(indicator)}
                       className="p-2 text-gray-600 hover:bg-gray-50 rounded-full transition-colors dark:text-gray-400 dark:hover:bg-gray-800"
-                      title="Historial"
+                      title={uiText("Historial")}
                     >
                       <MdHistory className="w-5 h-5" />
                     </button>
@@ -212,7 +214,7 @@ const AdminIndicatorTable: React.FC<AdminIndicatorTableProps> = ({
                       <button
                         onClick={() => onDelete(indicator)}
                         className="p-2 text-red-600 hover:bg-red-50 rounded-full transition-colors dark:text-red-400 dark:hover:bg-red-900/50"
-                        title="Eliminar"
+                        title={uiText("Eliminar")}
                       >
                         <MdDelete className="w-5 h-5" />
                       </button>
@@ -221,7 +223,7 @@ const AdminIndicatorTable: React.FC<AdminIndicatorTableProps> = ({
                         <button
                           onClick={() => onRestore(indicator)}
                           className="p-2 text-green-600 hover:bg-green-50 rounded-full transition-colors dark:text-green-400 dark:hover:bg-green-900/50"
-                          title="Restaurar"
+                          title={uiText("Restaurar")}
                         >
                           <MdRestore className="w-5 h-5" />
                         </button>

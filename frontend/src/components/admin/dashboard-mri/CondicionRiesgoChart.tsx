@@ -1,4 +1,5 @@
 'use client';
+import { useUiText } from 'components/Language';
 import dynamic from 'next/dynamic';
 import Card from 'components/card';
 
@@ -9,6 +10,7 @@ interface CondicionRiesgoChartProps {
 }
 
 const CondicionRiesgoChart = ({ porCondicion }: CondicionRiesgoChartProps) => {
+  const uiText = useUiText();
   const entries = porCondicion ? Object.entries(porCondicion) : [];
 
   // Sort descending by count
@@ -22,14 +24,14 @@ const CondicionRiesgoChart = ({ porCondicion }: CondicionRiesgoChartProps) => {
       <Card extra="w-full p-4">
         <div className="mb-4 w-full text-left">
           <h4 className="text-xl font-bold text-navy-700 dark:text-white">
-            Condiciones de Riesgo
+            {uiText("Condiciones de Riesgo")}
           </h4>
           <p className="mt-1 text-sm text-gray-500">
-            Distribucion de condiciones clinicas
+            {uiText("Distribucion de condiciones clinicas")}
           </p>
         </div>
         <div className="flex h-[250px] items-center justify-center">
-          <p className="text-sm text-gray-400">Sin datos</p>
+          <p className="text-sm text-gray-400">{uiText("Sin datos")}</p>
         </div>
       </Card>
     );
@@ -69,10 +71,10 @@ const CondicionRiesgoChart = ({ porCondicion }: CondicionRiesgoChartProps) => {
     <Card extra="w-full p-4">
       <div className="mb-4 w-full text-left">
         <h4 className="text-xl font-bold text-navy-700 dark:text-white">
-          Condiciones de Riesgo
+          {uiText("Condiciones de Riesgo")}
         </h4>
         <p className="mt-1 text-sm text-gray-500">
-          Distribucion de condiciones clinicas
+          {uiText("Distribucion de condiciones clinicas")}
         </p>
       </div>
       <div className="h-[250px] w-full">

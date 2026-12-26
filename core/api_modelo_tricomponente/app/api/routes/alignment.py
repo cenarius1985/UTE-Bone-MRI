@@ -159,31 +159,3 @@ async def get_alignment_job(job_id: str) -> AlignJobResponse:
             detail=f"Job de alineación '{job_id}' no encontrado.",
         )
     return _job_to_response(job)
-
-
-from pydantic import BaseModel,Field
-from app.core.config import ReconstructionAlgorithm
-from app.services import series_field
-
-
-class PrepareField(BaseModel):
-    date: str
-    folder: str
-    algorithm: ReconstructionAlgorithm
-    tesla: float = Field(.55,ge=.1,le=7)
-
-
-@router.post("/b0/prepare",status_code=202)
-def prepare_field(request: PrepareField):
-    try:
-        return series_field.prepare(**request.model_dump())
-    except ValueError as exc:
-        raise HTTPException(422,str(exc)) from exc
-
-
-@router.get("/b0/prepare/{job_id}")
-def field_status(job_id: str):
-    result=series_field.status(job_id)
-    if result is None:
-        raise HTTPException(404,"Verificación B₀ caducada. Vuelve a comprobar la serie.")
-    return result

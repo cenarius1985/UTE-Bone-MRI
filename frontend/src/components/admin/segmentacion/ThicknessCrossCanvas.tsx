@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * ThicknessCrossCanvas
  * ====================
@@ -32,6 +33,7 @@ export default function ThicknessCrossCanvas({
   roiId,
   imageUrl, imageWidth, imageHeight, center, onChange, rotationDeg = 0, displayWidth = 460,
 }: Props) {
+  const uiText = useUiText();
   const draw = useCallback((ctx: CanvasRenderingContext2D, scale: number) => {
     if (!center) return;
     const cx = center.x * scale, cy = center.y * scale;
@@ -73,8 +75,8 @@ export default function ThicknessCrossCanvas({
       />
       <p className="mt-1 text-xs text-gray-500">
         {center
-          ? `Centro: (${center.x}, ${center.y}) px · rotación ${rotationDeg}°`
-          : 'Click o arrastra para colocar el centro de la cruz.'}
+          ? uiText("Centro: ({{0}}, {{1}}) px · rotación {{2}}°", center.x, center.y, rotationDeg)
+          : uiText("Click o arrastra para colocar el centro de la cruz.")}
       </p>
     </div>
   );

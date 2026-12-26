@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * SegmentacionGuide
  * =================
@@ -111,6 +112,7 @@ const STEPS: Step[] = [
 ];
 
 export default function SegmentacionGuide() {
+  const uiText = useUiText();
   const [open, setOpen] = useState(false);
   return (
     <Card extra="p-4 mb-3">
@@ -120,7 +122,7 @@ export default function SegmentacionGuide() {
       >
         <span className="flex items-center gap-2 font-semibold text-navy-700 dark:text-white">
           <MdMenuBook className="h-5 w-5 text-brand-500" />
-          Documentación · Segmentación ósea (metaheurística y manual)
+          {uiText("Documentación · Segmentación ósea (metaheurística y manual)")}
         </span>
         {open ? <MdExpandLess className="h-5 w-5" /> : <MdExpandMore className="h-5 w-5" />}
       </button>
@@ -133,9 +135,9 @@ export default function SegmentacionGuide() {
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-500 text-xs font-bold text-white">
                   {s.paso}
                 </span>
-                <span className="font-medium text-navy-700 dark:text-white">{s.titulo}</span>
+                <span className="font-medium text-navy-700 dark:text-white">{uiText(s.titulo)}</span>
               </div>
-              <p className="text-sm leading-relaxed text-gray-600 dark:text-gray-300">{s.desc}</p>
+              <p className="text-sm leading-relaxed text-gray-600 dark:text-gray-300">{uiText(s.desc)}</p>
             </div>
           ))}
         </div>

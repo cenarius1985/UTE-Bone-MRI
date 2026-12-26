@@ -1,3 +1,4 @@
+import { useUiText } from 'components/Language';
 import React, { useState, useEffect } from 'react';
 import { IIndicator, MeasurementPeriod } from 'types/indicator.types';
 import Swal from 'sweetalert2';
@@ -15,6 +16,7 @@ const IndicatorForm: React.FC<IndicatorFormProps> = ({
   onCancel,
   isLoading = false 
 }) => {
+  const uiText = useUiText();
   const [formData, setFormData] = useState<Partial<IIndicator>>({
     process: '',
     subProcess: '',
@@ -58,7 +60,7 @@ const IndicatorForm: React.FC<IndicatorFormProps> = ({
       Swal.fire({
         icon: 'error',
         title: 'Error',
-        text: 'Por favor complete los campos obligatorios (*)'
+        text: uiText("Por favor complete los campos obligatorios (*)")
       });
       return;
     }
@@ -69,14 +71,14 @@ const IndicatorForm: React.FC<IndicatorFormProps> = ({
   return (
     <form onSubmit={handleSubmit} className="space-y-6 bg-white p-6 rounded-xl shadow-md dark:bg-navy-800">
       <h3 className="text-xl font-bold text-navy-700 dark:text-white mb-4">
-        {initialData ? 'Editar Indicador' : 'Crear Nuevo Indicador'}
+        {initialData ? uiText("Editar Indicador") : uiText("Crear Nuevo Indicador")}
       </h3>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Proceso */}
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Proceso *
+            {uiText("Proceso *")}
           </label>
           <input
             type="text"
@@ -84,7 +86,7 @@ const IndicatorForm: React.FC<IndicatorFormProps> = ({
             value={formData.process}
             onChange={handleChange}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none dark:bg-navy-700 dark:border-navy-600 dark:text-white"
-            placeholder="Ej: Gestión Clínica"
+            placeholder={uiText("Ej: Gestión Clínica")}
             required
           />
         </div>
@@ -92,7 +94,7 @@ const IndicatorForm: React.FC<IndicatorFormProps> = ({
         {/* Subproceso */}
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Subproducto / Subproceso
+            {uiText("Subproducto / Subproceso")}
           </label>
           <input
             type="text"
@@ -106,7 +108,7 @@ const IndicatorForm: React.FC<IndicatorFormProps> = ({
         {/* Etapa */}
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Etapa
+            {uiText("Etapa")}
           </label>
           <input
             type="text"
@@ -120,7 +122,7 @@ const IndicatorForm: React.FC<IndicatorFormProps> = ({
         {/* Estrategia Genérica */}
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Estrategia Genérica
+            {uiText("Estrategia Genérica")}
           </label>
           <input
             type="text"
@@ -134,7 +136,7 @@ const IndicatorForm: React.FC<IndicatorFormProps> = ({
         {/* Descripción Estrategia */}
         <div className="md:col-span-2">
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Descripción Estrategia
+            {uiText("Descripción Estrategia")}
           </label>
           <textarea
             name="strategyDescription"
@@ -148,7 +150,7 @@ const IndicatorForm: React.FC<IndicatorFormProps> = ({
         {/* Departamento Responsable */}
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Departamento Responsable
+            {uiText("Departamento Responsable")}
           </label>
           <input
             type="text"
@@ -162,7 +164,7 @@ const IndicatorForm: React.FC<IndicatorFormProps> = ({
         {/* Correo Responsable */}
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Correo Responsable *
+            {uiText("Correo Responsable *")}
           </label>
           <input
             type="email"
@@ -170,16 +172,16 @@ const IndicatorForm: React.FC<IndicatorFormProps> = ({
             value={formData.responsibleEmail}
             onChange={handleChange}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none dark:bg-navy-700 dark:border-navy-600 dark:text-white"
-            placeholder="usuario@uv.cl"
+            placeholder={uiText("usuario@uv.cl")}
             required
           />
-          <p className="text-xs text-gray-500 mt-1">Este correo se usará para el acceso y notificaciones.</p>
+          <p className="text-xs text-gray-500 mt-1">{uiText("Este correo se usará para el acceso y notificaciones.")}</p>
         </div>
 
         {/* Indicador de Logro */}
         <div className="md:col-span-2">
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Indicador de Logro *
+            {uiText("Indicador de Logro *")}
           </label>
           <textarea
             name="achievementIndicator"
@@ -194,7 +196,7 @@ const IndicatorForm: React.FC<IndicatorFormProps> = ({
         {/* Periodicidad */}
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Periodicidad de Medición *
+            {uiText("Periodicidad de Medición *")}
           </label>
           <select
             name="measurementPeriod"
@@ -214,7 +216,7 @@ const IndicatorForm: React.FC<IndicatorFormProps> = ({
         {/* Evidencia Requerida */}
         <div className="md:col-span-2">
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Evidencia Requerida (Verificable)
+            {uiText("Evidencia Requerida (Verificable)")}
           </label>
           <textarea
             name="evidence"
@@ -222,7 +224,7 @@ const IndicatorForm: React.FC<IndicatorFormProps> = ({
             onChange={handleChange}
             rows={2}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none dark:bg-navy-700 dark:border-navy-600 dark:text-white"
-            placeholder="Describa qué documento o archivo debe subir el usuario..."
+            placeholder={uiText("Describa qué documento o archivo debe subir el usuario...")}
           />
         </div>
       </div>
@@ -234,14 +236,14 @@ const IndicatorForm: React.FC<IndicatorFormProps> = ({
           disabled={isLoading}
           className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 dark:bg-navy-700 dark:text-white dark:hover:bg-navy-600"
         >
-          Cancelar
+          {uiText("Cancelar")}
         </button>
         <button
           type="submit"
           disabled={isLoading}
           className="px-4 py-2 text-sm font-medium text-white bg-brand-500 rounded-lg hover:bg-brand-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 disabled:opacity-50"
         >
-          {isLoading ? 'Guardando...' : (initialData ? 'Actualizar' : 'Crear')}
+          {isLoading ? 'Guardando...' : (initialData ? uiText("Actualizar") : uiText("Crear"))}
         </button>
       </div>
     </form>

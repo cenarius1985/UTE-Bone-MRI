@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 import { useEffect, useRef, useState } from 'react';
 import { MdAnalytics, MdPrint } from 'react-icons/md';
 
@@ -68,6 +69,7 @@ const STEPS = [
 ] as const;
 
 function Stepper({ current }: { current: number }) {
+  const uiText = useUiText();
   return (
     <ol className="flex items-center gap-0 text-xs">
       {STEPS.map((label, i) => (
@@ -83,7 +85,7 @@ function Stepper({ current }: { current: number }) {
             {i < current ? '✓' : i + 1}
           </span>
           <span className={`hidden sm:block mx-1.5 text-xs ${i === current ? 'font-semibold text-gray-700 dark:text-white' : 'text-gray-400'}`}>
-            {label}
+            {uiText(label)}
           </span>
           {i < STEPS.length - 1 && (
             <span className={`mx-1 text-gray-200 dark:text-navy-600 ${i < current ? 'text-brand-300' : ''}`}>›</span>
@@ -124,6 +126,7 @@ function ProgressBar({ value }: { value: number }) {
 // ── Componente principal ──────────────────────────────────────────────────────
 
 export default function AnalisisT2Page() {
+  const uiText = useUiText();
   const [step, setStep] = useState(0);
 
   // Configuración de reconstrucción (pasos 1-2)
@@ -573,32 +576,32 @@ export default function AnalisisT2Page() {
           <MdAnalytics className="h-6 w-6" />
         </div>
         <div>
-          <h1 className="text-xl font-bold text-navy-700 dark:text-white">Análisis T2*</h1>
-          <p className="text-sm text-gray-500">ROI y segmentación compartida · Magnitud Rician y señal compleja en Julia</p>
+          <h1 className="text-xl font-bold text-navy-700 dark:text-white">{uiText("Análisis T2*")}</h1>
+          <p className="text-sm text-gray-500">{uiText("ROI y segmentación compartida · Magnitud Rician y señal compleja en Julia")}</p>
         </div>
         {step > 0 && (
           <button
             onClick={handleReset}
             className="ml-auto rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-gray-500 hover:border-gray-400 dark:border-navy-600"
           >
-            ↩ Nuevo análisis
+            {uiText("↩ Nuevo análisis")}
           </button>
         )}
       </div>
 
       {restoreMessage&&<p role="status">{restoreMessage}</p>}
       {step===4&&config&&lastSubmit&&<Card extra="p-4">
-        <button type="button" className="rounded border px-4 py-2" onClick={()=>setVariation(v=>!v)}>Variar parámetros con las mismas ROI</button>
+        <button type="button" className="rounded border px-4 py-2" onClick={()=>setVariation(v=>!v)}>{uiText("Variar parámetros con las mismas ROI")}</button>
         {variation&&<>
           <p className="my-2 font-semibold">{config.folder} · {config.algorithm.toUpperCase()} · {lastSubmit.etiquetas_tejido?.join(' · ')}</p>
-          <p>Se conservarán las coordenadas exactas del último envío, incluso si cambió la biblioteca. Se creará un análisis nuevo.</p>
+          <p>{uiText("Se conservarán las coordenadas exactas del último envío, incluso si cambió la biblioteca. Se creará un análisis nuevo.")}</p>
           {config.tipoTejido==='cortical'&&<PriorsPanel valores={priors} onChange={setPriors} origenT2bm={origenT2bm} base={perfilBase}/>}
           {fieldPreparation}
           {launchError&&<p role="alert" className="text-red-600">{launchError}</p>}
           <button type="button" disabled={launching} className="rounded bg-brand-500 px-4 py-2 text-white" onClick={()=>{
 
             void handleROISubmit(lastSubmit);
-          }}>Ejecutar con las mismas ROI{priors.engine?' · '+priors.engine.repeats+' por ROI':''}</button>
+          }}>{uiText("Ejecutar con las mismas ROI")}{priors.engine?' · '+priors.engine.repeats+' por ROI':''}</button>
         </>}
       </Card>}
 
@@ -622,11 +625,11 @@ export default function AnalisisT2Page() {
         <Card extra="p-5">
           <div className="mb-4">
             <h2 className="font-semibold text-gray-700 dark:text-gray-200">
-              Paso 3 · Selección del TEJIDO
+              {uiText("Paso 3 · Selección del TEJIDO")}
             </h2>
             <p className="text-xs text-gray-400 mt-0.5">
               {config.folder} · {config.algorithms.map(a => a.toUpperCase()).join(' + ')} · {config.tipoTejido}
-              {config.usarAlineadas && ' · imágenes alineadas'}
+              {config.usarAlineadas && uiText(" · imágenes alineadas")}
             </p>
           </div>
 
@@ -636,7 +639,7 @@ export default function AnalisisT2Page() {
           {config.tipoTejido === 'cortical' && (
             <div className="mb-5">
               <p className="mb-2 text-xs font-bold uppercase tracking-wide text-brand-600 dark:text-brand-400">
-                Método de selección del TEJIDO
+                {uiText("Método de selección del TEJIDO")}
               </p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {([
@@ -676,12 +679,12 @@ export default function AnalisisT2Page() {
                       <span className="flex w-full items-center gap-2">
                         <span className="text-lg">{opt.icon}</span>
                         <span className={`text-sm font-bold ${active ? 'text-brand-700 dark:text-brand-300' : 'text-gray-700 dark:text-gray-200'}`}>
-                          {opt.title}
+                          {uiText(opt.title)}
                         </span>
                         {active && <span className="ml-auto text-brand-500">✓</span>}
                       </span>
                       <span className="text-xs leading-snug text-gray-500 dark:text-gray-400">
-                        {opt.desc}
+                        {uiText(opt.desc)}
                       </span>
                     </button>
                   );
@@ -695,7 +698,7 @@ export default function AnalisisT2Page() {
           {config.tipoTejido === 'cortical' && (
             <div className="mb-5">
               <p className="mb-2 text-xs font-bold uppercase tracking-wide text-brand-600 dark:text-brand-400">
-                T2* de médula (prior del modelo)
+                {uiText("T2* de médula (prior del modelo)")}
               </p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {([
@@ -729,12 +732,12 @@ export default function AnalisisT2Page() {
                       <span className="flex w-full items-center gap-2">
                         <span className="text-lg">{opt.icon}</span>
                         <span className={`text-sm font-bold ${active ? 'text-brand-700 dark:text-brand-300' : 'text-gray-700 dark:text-gray-200'}`}>
-                          {opt.title}
+                          {uiText(opt.title)}
                         </span>
                         {active && <span className="ml-auto text-brand-500">✓</span>}
                       </span>
                       <span className="text-xs leading-snug text-gray-500 dark:text-gray-400">
-                        {opt.desc}
+                        {uiText(opt.desc)}
                       </span>
                       <span className="mt-1 rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-600 dark:bg-navy-700 dark:text-gray-300">
                         {opt.rois}
@@ -752,7 +755,7 @@ export default function AnalisisT2Page() {
 
           {fieldPreparation}
           {config.tipoTejido === 'cortical' && priors.engine?.use_fieldmap && !config.usarAlineadas &&
-            <p role="alert" className="my-2 text-amber-700">Para usar B₀ activa las imágenes alineadas en la selección de serie o desactiva la corrección por píxel.</p>}
+            <p role="alert" className="my-2 text-amber-700">{uiText("Para usar B₀ activa las imágenes alineadas en la selección de serie o desactiva la corrección por píxel.")}</p>}
           {config.tipoTejido === 'cortical' && tejidoMode === 'sectores' ? (
             <SectorTissue key={JSON.stringify([config.date,config.folder,config.algorithms,config.usarAlineadas])}
               config={config} imageUrl={canvasImageUrl} onSubmit={handleROISubmit}
@@ -767,18 +770,17 @@ export default function AnalisisT2Page() {
             /* ¿Usar líneas de la región de interés? (PRD 11 v3) */
             <div className="rounded-xl border-2 border-brand-200 bg-brand-50/40 p-4 dark:border-brand-800 dark:bg-brand-900/10">
               <p className="text-sm font-semibold text-navy-700 dark:text-white">
-                📏 ¿Quieres dividir la ROI en franjas?
+                {uiText("📏 ¿Quieres dividir la ROI en franjas?")}
               </p>
               <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                Marca dos límites para analizar todos los píxeles del tramo. Cada ROI y cada zona
-                desconectada se analizan por separado. Para usar franjas selecciona una sola reconstrucción.
+                {uiText("Marca dos límites para analizar todos los píxeles del tramo. Cada ROI y cada zona desconectada se analizan por separado. Para usar franjas selecciona una sola reconstrucción.")}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   disabled={config.algorithms.length!==1} onClick={() => { setLineasRoi(preguntaLineas); setPreguntaLineas(null); }}
                   className="rounded-lg bg-brand-500 px-4 py-1.5 text-xs font-semibold text-white"
                 >
-                  📏 Barrido por franjas
+                  {uiText("📏 Barrido por franjas")}
                 </button>
                 <button
                   onClick={() => {
@@ -788,13 +790,13 @@ export default function AnalisisT2Page() {
                   }}
                   className="rounded-lg border border-gray-300 px-4 py-1.5 text-xs font-semibold text-gray-600 dark:border-navy-600 dark:text-gray-300"
                 >
-                  Analizar la ROI completa
+                  {uiText("Analizar la ROI completa")}
                 </button>
                 <button
                   onClick={() => setPreguntaLineas(null)}
                   className="rounded-lg px-3 py-1.5 text-xs text-gray-400"
                 >
-                  ← Volver a las ROIs
+                  {uiText("← Volver a las ROIs")}
                 </button>
               </div>
             </div>
@@ -858,14 +860,14 @@ export default function AnalisisT2Page() {
       {step === 3 && (
         <Card extra="p-6">
           <h2 className="font-semibold text-gray-700 dark:text-gray-200 mb-4">
-            Paso 4 · Procesando…
+            {uiText("Paso 4 · Procesando…")}
           </h2>
 
           {batchId ? (
             /* Lote: una fila por hijo (recon × sección), en el orden pedido */
             <div className="flex flex-col gap-3 max-w-xl">
               <p className="text-sm text-gray-500">
-                {batchJob?.jobs.length ?? '…'} análisis en secuencia — lote <span className="font-mono text-xs">{batchId}</span>
+                {batchJob?.jobs.length ?? '…'} {uiText("análisis en secuencia — lote")} <span className="font-mono text-xs">{batchId}</span>
               </p>
               <div className="flex flex-col gap-1.5">
                 {(batchJob?.jobs ?? []).map((j) => (
@@ -874,19 +876,19 @@ export default function AnalisisT2Page() {
                     <span className="w-24 font-semibold text-gray-700 dark:text-gray-200">{j.algorithm.toUpperCase()}</span>
                     {j.etiqueta && <span className="text-xs text-gray-500 dark:text-gray-400">{j.etiqueta}</span>}
                     <span className="ml-auto text-xs font-medium">
-                      {j.status === 'PENDING'   && <span className="text-gray-400">en cola</span>}
-                      {j.status === 'RUNNING'   && <span className="animate-pulse text-brand-500">⟳ ajustando…</span>}
-                      {j.status === 'COMPLETED' && <span className="text-green-600">✓ completado</span>}
-                      {j.status === 'FAILED'    && <span className="text-red-500" >✗ falló · {j.error}</span>}
+                      {j.status === 'PENDING'   && <span className="text-gray-400">{uiText("en cola")}</span>}
+                      {j.status === 'RUNNING'   && <span className="animate-pulse text-brand-500">{uiText("⟳ ajustando…")}</span>}
+                      {j.status === 'COMPLETED' && <span className="text-green-600">{uiText("✓ completado")}</span>}
+                      {j.status === 'FAILED'    && <span className="text-red-500" >{uiText("✗ falló ·")} {uiText(j.error)}</span>}
                     </span>
                   </div>
                 ))}
               </div>
-              <p className="text-xs text-gray-400">{batchJob?.message}</p>
+              <p className="text-xs text-gray-400">{uiText(batchJob?.message)}</p>
               {launchError && (
                 <div className="rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 p-3 text-sm text-red-600">
                   {launchError}
-                  <button onClick={() => setStep(2)} className="ml-2 underline text-xs">Reintentar</button>
+                  <button onClick={() => setStep(2)} className="ml-2 underline text-xs">{uiText("Reintentar")}</button>
                 </div>
               )}
             </div>
@@ -900,7 +902,7 @@ export default function AnalisisT2Page() {
               {launchError && (
                 <div className="rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 p-3 text-sm text-red-600">
                   {launchError}
-                  <button onClick={() => setStep(2)} className="ml-2 underline text-xs">Reintentar</button>
+                  <button onClick={() => setStep(2)} className="ml-2 underline text-xs">{uiText("Reintentar")}</button>
                 </div>
               )}
             </div>
@@ -914,11 +916,11 @@ export default function AnalisisT2Page() {
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>
               <h2 className="font-semibold text-gray-700 dark:text-gray-200">
-                Paso 5 · Resultados T2* · lote ({batchJob.status})
+                {uiText("Paso 5 · Resultados T2* · lote (")}{uiText(batchJob.status)})
               </h2>
               <p className="text-xs text-gray-400 mt-0.5">
                 {config?.folder} · {config?.algorithms.map(a => a.toUpperCase()).join(' + ')} · {config?.tipoTejido}
-                {' '}· {batchJob.jobs.filter(j => j.status === 'COMPLETED').length}/{batchJob.jobs.length} completados
+                {' '}· {batchJob.jobs.filter(j => j.status === 'COMPLETED').length}/{batchJob.jobs.length} {uiText("completados")}
               </p>
             </div>
           </div>
@@ -948,27 +950,27 @@ export default function AnalisisT2Page() {
           {/* Avisos de los hijos que no llegaron — a la vista, no al olvido */}
           {batchJob.jobs.some(j => j.status === 'FAILED') && (
             <div className="mb-4 rounded-xl bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 p-3 text-sm text-yellow-800 dark:text-yellow-300">
-              <p className="font-semibold">⚠ Secciones/recons que no corrieron:</p>
+              <p className="font-semibold">{uiText("⚠ Secciones/recons que no corrieron:")}</p>
               {batchJob.jobs.filter(j => j.status === 'FAILED').map(j => (
                 <div key={`${j.algorithm}-f-${j.roi_indice ?? 0}`}
                      className="mt-1 flex flex-wrap items-center gap-2 text-xs">
                   <span>
-                    {j.algorithm.toUpperCase()}{j.etiqueta ? ` · ${j.etiqueta}` : ''}: {j.error ?? 'falló'}
+                    {j.algorithm.toUpperCase()}{j.etiqueta ? ` · ${j.etiqueta}` : ''}: {uiText(j.error) ?? uiText("falló")}
                   </span>
                   <button
                     onClick={() => reintentarHijo(j)}
                     disabled={!lastSubmit}
                     title={lastSubmit
-                      ? 'Relanza este (recon, sección) como análisis single con las mismas ROIs'
-                      : 'Sin payload original en memoria — relanza a mano'}
+                      ? uiText("Relanza este (recon, sección) como análisis single con las mismas ROIs")
+                      : uiText("Sin payload original en memoria — relanza a mano")}
                     className="rounded border border-yellow-400 bg-white/60 px-2 py-0.5 font-semibold text-yellow-800 hover:bg-yellow-100 disabled:opacity-40 dark:bg-transparent dark:text-yellow-200"
                   >
-                    ↻ Reintentar {j.algorithm.toUpperCase()}{j.etiqueta ? ` · ${j.etiqueta}` : ''}
+                    {uiText("↻ Reintentar")} {j.algorithm.toUpperCase()}{j.etiqueta ? ` · ${j.etiqueta}` : ''}
                   </button>
                 </div>
               ))}
               <p className="mt-1 text-xs opacity-80">
-                El reintento queda como análisis nuevo (fuera del lote): reinsertarlo reescribiría la historia.
+                {uiText("El reintento queda como análisis nuevo (fuera del lote): reinsertarlo reescribiría la historia.")}
               </p>
             </div>
           )}
@@ -994,7 +996,7 @@ export default function AnalisisT2Page() {
                     onClick={() => window.open(`/admin/reporte-t2/${job.analysis_id}`, '_blank', 'noopener')}
                     className="flex items-center gap-1.5 rounded-lg border border-brand-300 px-3 py-1.5 text-xs font-semibold text-brand-600 hover:bg-brand-50 dark:border-brand-800 dark:hover:bg-brand-900/20"
                   >
-                    <MdPrint className="h-4 w-4" /> Imprimir reporte ({hijo?.algorithm.toUpperCase()}{hijo?.etiqueta ? ` · ${hijo.etiqueta}` : ''})
+                    <MdPrint className="h-4 w-4" /> {uiText("Imprimir reporte (")}{hijo?.algorithm.toUpperCase()}{hijo?.etiqueta ? ` · ${hijo.etiqueta}` : ''})
                   </button>
                 </div>
               </>
@@ -1008,7 +1010,7 @@ export default function AnalisisT2Page() {
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>
               <h2 className="font-semibold text-gray-700 dark:text-gray-200">
-                Paso 5 · Resultados T2*
+                {uiText("Paso 5 · Resultados T2*")}
               </h2>
               <p className="text-xs text-gray-400 mt-0.5">
                 {config?.folder} · {config?.algorithm.toUpperCase()} · {config?.tipoTejido}
@@ -1019,7 +1021,7 @@ export default function AnalisisT2Page() {
               title="Abrir reporte imprimible (PDF)"
               className="flex shrink-0 items-center gap-1.5 rounded-lg border border-brand-300 px-3 py-1.5 text-xs font-semibold text-brand-600 hover:bg-brand-50 dark:border-brand-800 dark:hover:bg-brand-900/20 transition-colors"
             >
-              <MdPrint className="h-4 w-4" /> Imprimir reporte
+              <MdPrint className="h-4 w-4" /> {uiText("Imprimir reporte")}
             </button>
           </div>
           <T2StarResultsPanel
@@ -1063,10 +1065,10 @@ export default function AnalisisT2Page() {
       <Card extra="p-5">
         <div className="mb-4">
           <h2 className="font-semibold text-gray-700 dark:text-gray-200 text-base">
-            Datos ROI por TE
+            {uiText("Datos ROI por TE")}
           </h2>
           <p className="text-xs text-gray-400 mt-0.5">
-            Tabla completa con señal, ruido, SNR y médula por cada imagen. Filtrable por análisis o paciente.
+            {uiText("Tabla completa con señal, ruido, SNR y médula por cada imagen. Filtrable por análisis o paciente.")}
           </p>
         </div>
         <ROIDataTable

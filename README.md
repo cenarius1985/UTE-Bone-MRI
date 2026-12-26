@@ -29,7 +29,11 @@
 2. On Windows 11 x64 with WSL2 enabled, choose two separate private NTFS folders for the application and the research data. Keep the data folder when removing or reinstalling the program. The installer uses Docker Engine inside a dedicated Ubuntu distribution. It detects NVIDIA support and selects the GPU profile when available.
 3. Open the [local dashboard](http://localhost:5770/). Find the initial account in the generated local environment file, then change the password. Choose **EN** or **ES** on the sign-in page or navigation bar.
 
-The installer and main navigation support both languages. Scientific workflows are still primarily in Spanish. See the [localization plan](docs/PRD-i18n.md).
+**Language.** The Windows launcher suggests English or Spanish on first use. Switch with **EN / ES** in the header or on the sign-in page. The browser remembers your choice. The web interface includes registration, reconstruction, segmentation, T2 maps, ROI analysis, the simulator, the test bench, reports and settings. Changing the language does not run a reconstruction.
+
+The catalogs are bundled locally. Scientific terminology is under review. Existing notes, model responses, files, some service messages and server-generated exports can retain their original language. See [coverage and tests](docs/qa/i18n-review.md) and the [localization plan](docs/PRD-i18n.md).
+
+**CI.** The three backend jobs use Julia 1.11.9 on CPU and Python 3.11. The workflow loads each service’s own Julia environment before running its tests. T2 maps retains its informational status.
 
 <details>
 <summary><b>Manual installation with Docker Engine and Compose v2</b></summary>

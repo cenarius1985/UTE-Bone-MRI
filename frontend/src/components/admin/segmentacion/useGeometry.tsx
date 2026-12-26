@@ -1,4 +1,5 @@
 'use client';
+import { useUiText } from 'components/Language';
 import {confirmRoiDelete} from '../confirmRoiDelete';
 
 import { useEffect, useRef, useState } from 'react';
@@ -26,6 +27,7 @@ async function post(path: string, body: unknown) {
 
 export function useGeometry(context: GeometryContext | undefined, purpose: Purpose, shape: Shape,
                             apply: (value: Shape) => void, restore = true) {
+  const uiText = useUiText();
   const { algorithm = '', ...coords } = context || {};
   const space = { ...coords, purpose };
   const key = context ? 'geometry:' + JSON.stringify([space, algorithm]) : '';
@@ -105,31 +107,31 @@ export function useGeometry(context: GeometryContext | undefined, purpose: Purpo
   }
 
   const controls = context && <fieldset disabled={busy} className="rounded border p-2 text-sm space-y-2">
-    <legend className="px-1 font-semibold">{names[purpose]} · ROI guardadas</legend>
+    <legend className="px-1 font-semibold">{names[purpose]} {uiText("· ROI guardadas")}</legend>
     <div className="flex flex-wrap gap-3">
       {rows.map(r => <label key={r.id}><input type="radio" checked={r.id === selected}
-        onChange={() => choose(r)} /> #{r.id} {r.label} ({r.algorithm || 'compartida'})</label>)}
-      <button type="button" className="underline" onClick={() => choose()}>Nueva</button>
+        onChange={() => choose(r)} /> #{r.id} {r.label} ({r.algorithm || uiText('compartida')})</label>)}
+      <button type="button" className="underline" onClick={() => choose()}>{uiText("Nueva")}</button>
     </div>
     <div className="flex flex-wrap items-center gap-3">
-      <input className="border rounded p-1" placeholder={names[purpose]} aria-label="Etiqueta ROI" maxLength={80}
+      <input className="border rounded p-1" placeholder={names[purpose]} aria-label={uiText("Etiqueta ROI")} maxLength={80}
         value={label} onChange={e => setLabel(e.target.value)} />
       {algorithm !== 'dicom' && <label><input type="checkbox" checked={shared}
-        onChange={e => setShared(e.target.checked)} /> Compartir entre reconstrucciones</label>}
-      <label><input type="checkbox" checked={auto} onChange={e => setAuto(e.target.checked)} /> Guardar al ejecutar</label>
+        onChange={e => setShared(e.target.checked)} /> {uiText("Compartir entre reconstrucciones")}</label>}
+      <label><input type="checkbox" checked={auto} onChange={e => setAuto(e.target.checked)} /> {uiText("Guardar al ejecutar")}</label>
       <button type="button" disabled={!shape.points.length} className="underline disabled:opacity-40"
-        onClick={() => change('save')}>{current ? 'Guardar copia' : 'Guardar'}</button>
+        onClick={() => change('save')}>{current ? uiText("Guardar copia") : uiText("Guardar")}</button>
       {current && <>
-        <button type="button" className="underline" onClick={() => choose(current)}>Restaurar</button>
+        <button type="button" className="underline" onClick={() => choose(current)}>{uiText("Restaurar")}</button>
         <button type="button" className="underline disabled:opacity-40" disabled={shared !== !current.algorithm || !shape.points.length}
-          onClick={() => change('update')}>Actualizar #{current.id}</button>
+          onClick={() => change('update')}>{uiText("Actualizar #")}{current.id}</button>
         <button type="button" className="text-red-600" onClick={async () => {
           if (await confirmRoiDelete(current)) void change('delete');
-        }}>Eliminar</button>
+        }}>{uiText("Eliminar")}</button>
       </>}
     </div>
-    {busy && <p>Sincronizando ROI…</p>}
-    {error && <p role="alert" className="text-red-600">{error}</p>}
+    {busy && <p>{uiText("Sincronizando ROI…")}</p>}
+    {error && <p role="alert" className="text-red-600">{uiText(error)}</p>}
   </fieldset>;
   return { controls, selected, save: async () => !key || !auto || change('save') };
 }

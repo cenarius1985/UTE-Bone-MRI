@@ -1,10 +1,12 @@
 'use client';
+import { useUiText } from 'components/Language';
 import { MdFolder, MdFolderOpen, MdInsertDriveFile } from 'react-icons/md';
 import type { OrganizerResult } from 'types/patient';
 
 interface Props { result: OrganizerResult; }
 
 export default function OrganizerPreview({ result }: Props) {
+  const uiText = useUiText();
   return (
     <div className="rounded-xl border border-gray-100 p-4 dark:border-navy-700 space-y-3">
       <div className="flex items-center gap-2">
@@ -23,7 +25,7 @@ export default function OrganizerPreview({ result }: Props) {
         <div className="flex items-center gap-1.5">
           <MdInsertDriveFile className="h-3.5 w-3.5 text-purple-400" />
           {result.archivo_npz_ktraj}
-          <span className="text-gray-400">(trayectorias)</span>
+          <span className="text-gray-400">{uiText("(trayectorias)")}</span>
         </div>
         {(result.archivos_otros ?? []).length > 0 && (
           <>
@@ -42,7 +44,7 @@ export default function OrganizerPreview({ result }: Props) {
       </div>
 
       <div className="rounded-lg bg-green-50 p-2 text-xs text-green-700 dark:bg-green-900/20 dark:text-green-300">
-        <strong>input_path para reconstrucción:</strong> <span className="font-mono">{result.ruta_relativa}</span>
+        <strong>{uiText("input_path para reconstrucción:")}</strong> <span className="font-mono">{result.ruta_relativa}</span>
       </div>
 
       {(result.errores ?? []).length > 0 && (

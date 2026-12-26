@@ -16,6 +16,7 @@
  * tarjetas de afuera (PerpendicularResultado), no encima de los gráficos.
  */
 
+import { useLabels } from 'components/Language';
 import dynamic from 'next/dynamic';
 import { useMemo } from 'react';
 
@@ -32,7 +33,7 @@ const Plot = dynamic(
     ]);
     return createPlotlyComponent(Plotly as any);
   },
-  { ssr: false, loading: () => <div className="flex h-[320px] items-center justify-center text-sm text-gray-400">Loading chart…</div> },
+  { ssr: false, loading: () => <div className="flex h-[320px] items-center justify-center text-sm text-gray-400"><ChartLoading /></div> },
 ) as any;
 
 interface Props {
@@ -45,10 +46,31 @@ interface Props {
 const MARCO = 'rounded-lg border border-gray-200 bg-white dark:border-navy-700';
 
 export default function PerpendicularCharts({ resultado, perfilElegido, onElegirPerfil }: Props) {
+  const tr = useLabels();
   const { params, pixel_spacing_mm: spacing } = resultado;
   const g = useMemo(
-    () => graficosPerpendicular(resultado, spacing, params, perfilElegido),
-    [resultado, spacing, params, perfilElegido],
+    () => {
+      const charts = graficosPerpendicular(resultado, spacing, params, perfilElegido);
+      // The builder returns fresh chart objects. Only translate their presentation fields.
+      for (const {layout, trazas} of [charts.borde, charts.histograma, charts.perfil]) {
+        layout.title.text = layout.title.text.replace(/<b>(.*?)<\/b>/, (_, title) =>
+          '<b>' + tr(title).replace('Intensity profile', tr('Intensity profile')).replace(' — profile ', ' — ' + tr('Profile').toLowerCase() + ' ') + '</b>');
+        for (const axis of [layout.xaxis, layout.yaxis]) {
+          if (typeof axis.title === 'string') axis.title = tr(axis.title);
+        }
+        for (const item of [...trazas, ...(layout.annotations || [])]) {
+          for (const field of ['text', 'name', 'hovertemplate']) {
+            const text = item[field];
+            if (typeof text === 'string') {
+              item[field] = tr(text).replace(/\b(Profiles?|Distance|Thickness|Intensity|Threshold|Mean|Median)\b/g, tr)
+                .replace('thickness =', tr('Thickness').toLowerCase() + ' =');
+            }
+          }
+        }
+      }
+      return charts;
+    },
+    [resultado, spacing, params, perfilElegido, tr],
   );
 
   return (
@@ -79,10 +101,15 @@ export default function PerpendicularCharts({ resultado, perfilElegido, onElegir
         ) : (
           // vista previa: sólo trae las intensidades de un perfil por pedido
           <div className="flex h-[320px] items-center justify-center px-6 text-center text-sm text-gray-400">
-            Intensity profile: click a point in the first chart to show that profile.
+            {tr('Perfil de intensidad. Selecciona un punto del primer gráfico para ver su perfil.')}
           </div>
         )}
       </div>
     </div>
   );
+}
+
+function ChartLoading() {
+  const tr = useLabels();
+  return <>{tr('Cargando gráfico…')}</>;
 }

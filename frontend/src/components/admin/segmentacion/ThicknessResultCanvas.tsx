@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * ThicknessResultCanvas
  * =====================
@@ -38,6 +39,7 @@ interface Props {
 export default function ThicknessResultCanvas({
   imageUrl, imageWidth, imageHeight, thickness, displayWidth = 460,
 }: Props) {
+  const uiText = useUiText();
   const { center, rotation_deg } = thickness;
 
   const draw = useCallback((ctx: CanvasRenderingContext2D, scale: number) => {
@@ -93,7 +95,7 @@ export default function ThicknessResultCanvas({
       <div className="min-w-[180px] flex-1">
         <div className="rounded-md border border-gray-200 p-3 dark:border-navy-600">
           <div className="mb-2 text-xs font-semibold text-gray-600 dark:text-gray-300">
-            Grosor por brazo (cruz {rotation_deg}°)
+            {uiText("Grosor por brazo (cruz")} {rotation_deg}°)
           </div>
           <ul className="space-y-1.5">
             {ARMS.map((arm) => {
@@ -104,7 +106,7 @@ export default function ThicknessResultCanvas({
                 <li key={arm} className="flex items-center gap-2 text-sm">
                   <span className="inline-block h-3 w-3 flex-shrink-0 rounded-sm"
                     style={{ backgroundColor: ARM_META[arm].color }} />
-                  <span className="w-20 text-gray-600 dark:text-gray-300">{ARM_META[arm].label}</span>
+                  <span className="w-20 text-gray-600 dark:text-gray-300">{uiText(ARM_META[arm].label)}</span>
                   <span className="font-mono font-semibold text-navy-700 dark:text-white">
                     {mm != null ? `${mm} mm` : px != null ? `${px} px` : '—'}
                   </span>
@@ -116,7 +118,7 @@ export default function ThicknessResultCanvas({
             })}
           </ul>
           <div className="mt-2 border-t border-gray-100 pt-2 text-sm dark:border-navy-700">
-            <span className="text-gray-500">Media: </span>
+            <span className="text-gray-500">{uiText("Media:")} </span>
             <span className="font-bold text-brand-600 dark:text-brand-300">
               {thickness.summary.mean_mm ?? thickness.summary.mean_px ?? '—'}
               {thickness.summary.mean_mm != null ? ' mm' : ' px'}

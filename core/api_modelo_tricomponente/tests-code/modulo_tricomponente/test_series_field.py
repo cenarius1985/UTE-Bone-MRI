@@ -61,3 +61,20 @@ def test_series_validates_cache_and_regenerates(tmp_path,monkeypatch):
     assert sf.series_map(pairs,1.5,z)[0]!=tag and len(calls)==5
     with pytest.raises(ValueError):
         sf.echoes_for(tmp_path)
+
+
+def test_field_preparation_routes(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    client = TestClient(app)
+    url = "/api/v1/b0/prepare"
+    monkeypatch.setattr(sf, "prepare", lambda **kw: {"job_id": "test", **kw})
+    monkeypatch.setattr(sf, "status", lambda job_id: {"job_id": job_id} if job_id == "test" else None)
+    payload = {"date": "20260101", "folder": "synthetic", "algorithm": "m2"}
+    response = client.post(url, json=payload)
+    assert response.status_code == 202
+    assert response.json() == {"job_id": "test", "tesla": 0.55, **payload}
+    assert client.get(url + "/test").json() == {"job_id": "test"}
+    assert client.get(url + "/unknown").status_code == 404
+    assert client.post(url, json={**payload, "tesla": 0}).status_code == 422

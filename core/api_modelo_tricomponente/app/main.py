@@ -61,10 +61,11 @@ def create_app() -> FastAPI:
     app.include_router(scan.router,               prefix=API_PREFIX, tags=["Carga Masiva"])
     app.include_router(upload.router,             prefix=API_PREFIX, tags=["Carga Masiva"])
     app.include_router(images.router,             prefix=API_PREFIX, tags=["Imágenes"])
-    from app.api.routes import paired_history, roi_library
+    from app.api.routes import field_preparation, paired_history, roi_library
     app.include_router(paired_history.router, prefix=API_PREFIX, tags=["Historial"])
     app.include_router(roi_library.router, prefix=API_PREFIX, tags=["ROI"])
     app.include_router(roi.router,                prefix=API_PREFIX, tags=["ROI"])
+    app.include_router(field_preparation.router,  prefix=API_PREFIX, tags=["Alineación"])
     app.include_router(alignment.router,          prefix=API_PREFIX, tags=["Alineación"])
     app.include_router(analysis.router,           prefix=API_PREFIX, tags=["Análisis T2*"])
     # Informe PDF en tamaño oficio: mismo formato que el del módulo de mapas-t2.

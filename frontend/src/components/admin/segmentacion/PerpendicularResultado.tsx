@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * PerpendicularResultado
  * ======================
@@ -41,6 +42,7 @@ const CAJA = 'rounded-md border border-gray-200 p-3 dark:border-navy-600';
 
 /** Cuenta de perfiles por estado (los mismos colores del lienzo y del overlay). */
 function CuentaEstados({ resultado, nota }: { resultado: PerpendicularResponse; nota: boolean }) {
+  const uiText = useUiText();
   const total = resultado.profiles.length;
   const validos = grosoresValidos(resultado).todos.length;
   return (
@@ -51,7 +53,7 @@ function CuentaEstados({ resultado, nota }: { resultado: PerpendicularResponse; 
           return (
             <li key={k} className="flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full" style={{ background: STATUS_META[k].color }} />
-              <span className="text-gray-700 dark:text-gray-200">{STATUS_META[k].label}</span>
+              <span className="text-gray-700 dark:text-gray-200">{uiText(STATUS_META[k].label)}</span>
               <span className="font-mono font-semibold">{n}</span>
             </li>
           );
@@ -59,8 +61,8 @@ function CuentaEstados({ resultado, nota }: { resultado: PerpendicularResponse; 
       </ul>
       {nota && (
         <p className="mt-1 text-[11px] leading-snug text-gray-500 dark:text-gray-400">
-          Sólo los válidos entran en las estadísticas: {validos} de {total}
-          {resultado.stats.mean_all?.n ? ` · esos perfiles miden ${resultado.stats.mean_all.mean_px} px de media` : ''}.
+          {uiText("Sólo los válidos entran en las estadísticas:")} {validos} {uiText("de")} {total}
+          {resultado.stats.mean_all?.n ? uiText(" · esos perfiles miden {{0}} px de media", resultado.stats.mean_all.mean_px) : ''}.
         </p>
       )}
     </div>
@@ -79,6 +81,7 @@ function Avisos({ resultado }: { resultado: PerpendicularResponse }) {
 
 /** Valor principal + perfiles por estado + avisos. */
 export function PerpendicularTarjeta({ resultado }: { resultado: PerpendicularResponse }) {
+  const uiText = useUiText();
   const { headline, params } = resultado;
   return (
     <div className="space-y-2">
@@ -93,7 +96,7 @@ export function PerpendicularTarjeta({ resultado }: { resultado: PerpendicularRe
       <div className="text-xs text-gray-500 dark:text-gray-400">
         {etiquetaEstadistica(headline.statistic)}
         {headline.statistic === 'n_smallest' && ` (N = ${params.n_smallest})`}
-        {' '}· {headline.n} {headline.n === 1 ? 'perfil' : 'perfiles'}
+        {' '}· {headline.n} {headline.n === 1 ? uiText("perfil") : uiText("perfiles")}
       </div>
       <CuentaEstados resultado={resultado} nota={false} />
       <Avisos resultado={resultado} />
@@ -125,6 +128,7 @@ function FilaStats({ stat, s, nMenores, principal }: {
 
 /** Estadísticas, comparable con test.m, geometría del tramo y gráficos. */
 export function PerpendicularDetalle({ resultado, perfilElegido = null, onElegirPerfil }: PerfilElegido) {
+  const uiText = useUiText();
   // Sin handler externo la elección vive acá, guardada junto al resultado al
   // que pertenece: cuando cambia el resultado, deja de aplicar.
   const [propio, setPropio] = useState<{ resultado: PerpendicularResponse; indice: number | null } | null>(null);
@@ -144,15 +148,15 @@ export function PerpendicularDetalle({ resultado, perfilElegido = null, onElegir
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {/* ── Las tres estadísticas ── */}
         <div className={CAJA}>
-          <div className={TITULO}>Estadísticas del tramo (mm)</div>
+          <div className={TITULO}>{uiText("Estadísticas del tramo (mm)")}</div>
           <table className="w-full">
             <thead>
               <tr className="text-[11px] text-gray-400">
-                <th className="px-2 py-1 text-left font-medium">Estadística</th>
-                <th className="px-2 py-1 text-right font-medium">Grosor</th>
+                <th className="px-2 py-1 text-left font-medium">{uiText("Estadística")}</th>
+                <th className="px-2 py-1 text-right font-medium">{uiText("Grosor")}</th>
                 <th className="px-2 py-1 text-right font-medium">σ</th>
                 <th className="px-2 py-1 text-right font-medium">n</th>
-                <th className="px-2 py-1 text-right font-medium">mín – máx</th>
+                <th className="px-2 py-1 text-right font-medium">{uiText("mín – máx")}</th>
               </tr>
             </thead>
             <tbody>
@@ -165,39 +169,38 @@ export function PerpendicularDetalle({ resultado, perfilElegido = null, onElegir
             </tbody>
           </table>
           <p className="mt-1 text-[11px] leading-snug text-gray-500 dark:text-gray-400">
-            ★ estadística principal (el valor grande). σ: desviación estándar de la muestra
-            (— con un solo perfil).
+            {uiText("★ estadística principal (el valor grande). σ: desviación estándar de la muestra (— con un solo perfil).")}
           </p>
         </div>
 
         {/* ── Comparable con test.m ── */}
         <div className={CAJA}>
-          <div className={TITULO}>Comparable con test.m</div>
+          <div className={TITULO}>{uiText("Comparable con test.m")}</div>
           {hayReplica && rep ? (
             <>
               <div className="flex items-baseline gap-2">
                 <span className="text-xl font-bold text-gray-800 dark:text-white">{fmtMm(rep.value_mm)}</span>
                 <span className="text-xs text-gray-500 dark:text-gray-400">
-                  mm{rep.n > 1 && rep.std_mm != null ? ` ± ${fmtMm(rep.std_mm)}` : ''} · media de los{' '}
-                  {params.n_smallest} menores
+                  mm{rep.n > 1 && rep.std_mm != null ? ` ± ${fmtMm(rep.std_mm)}` : ''} {uiText("· media de los")}{' '}
+                  {params.n_smallest} {uiText("menores")}
                 </span>
               </div>
               <div className="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">
-                {replica.n_valid} de {replica.n_total} perfiles con medida · mín {fmtMm(rep.min_mm)} · máx {fmtMm(rep.max_mm)}
+                {replica.n_valid} {uiText("de")} {replica.n_total} {uiText("perfiles con medida · mín")} {fmtMm(rep.min_mm)} {uiText("· máx")} {fmtMm(rep.max_mm)}
               </div>
             </>
           ) : (
             <p className="text-xs text-amber-700 dark:text-amber-400">
-              No disponible en este borde: {rep?.n === 0
-                ? 'ningún perfil dio una medida dentro del rango válido con el muestreo del script.'
-                : replica.reason}
+              {uiText("No disponible en este borde:")} {rep?.n === 0
+                ? uiText("ningún perfil dio una medida dentro del rango válido con el muestreo del script.")
+                : uiText(replica.reason)}
             </p>
           )}
           {replica.available && replica.step_mm != null && (
             // con qué paso muestrea el script en este tramo: crece cuando el borde
             // es casi paralelo al eje de rastreo (el aviso correspondiente sale arriba)
             <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
-              Muestreo del script: paso {replica.step_mm.toFixed(2)} mm por muestra
+              {uiText("Muestreo del script: paso")} {replica.step_mm.toFixed(2)} {uiText("mm por muestra")}
               {pxMedio > 0 ? ` (${(replica.step_mm / pxMedio).toFixed(1)} px)` : ''}
             </p>
           )}
@@ -207,11 +210,11 @@ export function PerpendicularDetalle({ resultado, perfilElegido = null, onElegir
 
       {/* ── Geometría del tramo ── */}
       <div className="rounded-md bg-gray-50 px-3 py-2 text-xs text-gray-600 dark:bg-navy-800 dark:text-gray-300">
-        <span className="font-semibold">Tramo:</span>{' '}
-        borde rastreado en {resultado.frame === 'rows' ? 'filas' : 'columnas'} {resultado.traced_from}–{resultado.traced_to}
-        {' '}· medido {resultado.limit_a}–{resultado.limit_b}
-        {' '}· inclinación {resultado.angle_deg}°
-        {' '}· píxel {espaciadoTexto(spacing[0])} × {espaciadoTexto(spacing[1])} mm/px
+        <span className="font-semibold">{uiText("Tramo:")}</span>{' '}
+        {uiText("borde rastreado en")} {resultado.frame === 'rows' ? uiText("filas") : uiText("columnas")} {resultado.traced_from}–{resultado.traced_to}
+        {' '}{uiText("· medido")} {resultado.limit_a}–{resultado.limit_b}
+        {' '}{uiText("· inclinación")} {resultado.angle_deg}°
+        {' '}{uiText("· píxel")} {espaciadoTexto(spacing[0])} × {espaciadoTexto(spacing[1])} mm/px
         {' '}({origenEspaciado(resultado.pixel_spacing_source)})
       </div>
 

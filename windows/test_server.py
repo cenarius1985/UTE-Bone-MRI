@@ -40,4 +40,7 @@ for gpu in (True, False):
         assert ("yml build" in log) == (action == "build"), log
         assert ("yml stop" in log) == (action in ("stop","backup")), log
         assert "ollama" not in log.lower()
+        if action in ("start", "build"):
+            locale = "es" if gpu else "en"
+            assert f"/admin/default?lang={locale}".encode() in result.stdout
         print("GPU" if gpu else "CPU", action, "OK")

@@ -1,3 +1,4 @@
+import { useUiText } from 'components/Language';
 // Custom components
 function InputField(props: {
   id: string;
@@ -11,6 +12,7 @@ function InputField(props: {
   value?: string;
   onChange?: any;
 }) {
+  const uiText = useUiText();
   const {
     label,
     id,
@@ -32,7 +34,7 @@ function InputField(props: {
           variant === "auth" ? "ml-1.5 font-medium" : "ml-3 font-bold"
         }`}
       >
-        {label}
+        {uiText(label)}
       </label>
       <input
         onChange={onChange}
@@ -40,7 +42,7 @@ function InputField(props: {
         disabled={disabled}
         type={type}
         id={id}
-        placeholder={placeholder}
+        placeholder={uiText(placeholder)}
         className={`mt-2 flex h-12 w-full items-center justify-center rounded-xl border bg-white/0 p-3 text-sm outline-none ${
           disabled === true
             ? "!border-none !bg-gray-100 dark:!bg-white/5 dark:placeholder:!text-[rgba(255,255,255,0.15)]"

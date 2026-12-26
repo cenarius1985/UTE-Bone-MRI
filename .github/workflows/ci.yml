@@ -6,10 +6,8 @@
 # despliega nada — la decisión fue CI sí, CD no
 # (ver docs/runbooks/ci-github-actions.md).
 #
-# mapas-t2 va como job INFORMATIVO (continue-on-error): su corrida conjunta
-# arrastra una polución de fixtures preexistente (37 failed, documentada el
-# 17-10 en el vault) que no es bloqueante de merge. Cuando se arregle el
-# scoping, se le quita la bandera y pasa a bloqueante como los demás.
+# Mapas T2 remains informational. All backend jobs run the pinned Julia CPU workers.
+# Mapas T2 conserva su carácter informativo. El backend usa Julia en CPU en CI.
 
 name: CI
 
@@ -27,12 +25,19 @@ jobs:
   backend-tricomponente:
     name: Backend · tricomponent (pytest)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: core/api_modelo_tricomponente
+    env:
+      JULIA_BACKEND: cpu
+      ALIGN_BACKEND: cpu
+      JULIA_NUM_THREADS: '2'
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/julia-cpu
+        with:
+          service: core/api_modelo_tricomponente
 
       - uses: actions/setup-python@v5
         with:
@@ -80,13 +85,20 @@ jobs:
   backend-mapas-t2:
     name: Backend · mapas-t2 (informativo)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    continue-on-error: true # suite conjunta rota (polución fixtures, 17-10)
+    timeout-minutes: 40
+    continue-on-error: true
     defaults:
       run:
         working-directory: core/api_mapas_t2
+    env:
+      JULIA_BACKEND: cpu
+      ALIGN_BACKEND: cpu
+      JULIA_NUM_THREADS: '2'
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/julia-cpu
+        with:
+          service: core/api_mapas_t2
 
       - uses: actions/setup-python@v5
         with:
@@ -107,8 +119,15 @@ jobs:
     defaults:
       run:
         working-directory: core/api_segmentacion
+    env:
+      JULIA_BACKEND: cpu
+      ALIGN_BACKEND: cpu
+      JULIA_NUM_THREADS: '2'
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/julia-cpu
+        with:
+          service: core/api_segmentacion
 
       # Mismo intérprete y mismos pins que la imagen (python:3.11-slim +
       # requirements.txt): lo que pasa acá es lo que corre en el contenedor.

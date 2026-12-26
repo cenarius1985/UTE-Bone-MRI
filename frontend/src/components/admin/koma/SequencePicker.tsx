@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * SequencePicker — Paso 3. Selección de la secuencia.
  * Opción A: secuencia EPI de ejemplo de KomaMRI (source: 'default').
@@ -20,6 +21,7 @@ interface Props {
 }
 
 export default function SequencePicker({ value, onChange }: Props) {
+  const uiText = useUiText();
   const [sequences, setSequences] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -87,7 +89,7 @@ export default function SequencePicker({ value, onChange }: Props) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-gray-600 dark:text-gray-400">
-        Elige la secuencia a simular.
+        {uiText("Elige la secuencia a simular.")}
       </p>
 
       {/* Opción EPI de ejemplo */}
@@ -107,8 +109,8 @@ export default function SequencePicker({ value, onChange }: Props) {
         />
         <MdBolt className="h-5 w-5 text-brand-500" />
         <div>
-          <p className="text-sm font-semibold text-navy-700 dark:text-white">EPI de ejemplo</p>
-          <p className="text-xs text-gray-500">PulseDesigner.EPI_example() — rápido, sin archivos</p>
+          <p className="text-sm font-semibold text-navy-700 dark:text-white">{uiText("EPI de ejemplo")}</p>
+          <p className="text-xs text-gray-500">{uiText("PulseDesigner.EPI_example() — rápido, sin archivos")}</p>
         </div>
       </label>
 
@@ -132,24 +134,24 @@ export default function SequencePicker({ value, onChange }: Props) {
               className="accent-brand-500"
             />
             <span className="text-sm font-semibold text-navy-700 dark:text-white">
-              Secuencia .seq generada (UTE)
+              {uiText("Secuencia .seq generada (UTE)")}
             </span>
           </label>
           <button
             onClick={load}
             className="flex items-center gap-1 text-xs text-brand-500 hover:underline"
-            title="Recargar lista"
+            title={uiText("Recargar lista")}
           >
-            <MdRefresh /> {loading ? 'Cargando…' : 'Actualizar'}
+            <MdRefresh /> {loading ? uiText("Cargando…") : uiText("Actualizar")}
           </button>
         </div>
 
         {mode === 'secuencias' && (
           <div className="mt-3">
-            {error && <p className="text-sm text-red-600">Error: {error}</p>}
+            {error && <p className="text-sm text-red-600">Error: {uiText(error)}</p>}
             {sequences.length === 0 && !error ? (
               <p className="text-sm text-gray-500">
-                No hay secuencias en ./resultados/secuencias. Genera una en el módulo "Secuencias UTE".
+                {uiText("No hay secuencias en ./resultados/secuencias. Genera una en el módulo \"Secuencias UTE\".")}
               </p>
             ) : (
               <select
@@ -178,14 +180,14 @@ export default function SequencePicker({ value, onChange }: Props) {
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex items-center gap-2 text-sm font-semibold text-navy-700 dark:text-white">
-            <MdUploadFile className="h-5 w-5 text-brand-500" /> Subir un archivo .seq
+            <MdUploadFile className="h-5 w-5 text-brand-500" /> {uiText("Subir un archivo .seq")}
           </span>
           <button
             onClick={() => fileRef.current?.click()}
             disabled={uploading}
             className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-brand-500 hover:border-brand-500 disabled:opacity-40 dark:border-navy-600"
           >
-            {uploading ? 'Subiendo…' : 'Elegir archivo'}
+            {uploading ? uiText("Subiendo…") : uiText("Elegir archivo")}
           </button>
           <input
             ref={fileRef}
@@ -212,7 +214,7 @@ export default function SequencePicker({ value, onChange }: Props) {
           disabled={!canPlot || plotsLoading}
           className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-navy-700 hover:border-brand-500 hover:text-brand-500 disabled:opacity-40 dark:border-navy-600 dark:text-white"
         >
-          <MdShowChart /> {plotsLoading ? 'Generando gráficos…' : 'Ver gráficos (secuencia y k-space)'}
+          <MdShowChart /> {plotsLoading ? uiText("Generando gráficos…") : uiText("Ver gráficos (secuencia y k-space)")}
         </button>
 
         {plotsError && <p className="mt-2 text-sm text-red-600">Error: {plotsError}</p>}
@@ -221,15 +223,15 @@ export default function SequencePicker({ value, onChange }: Props) {
           <div className="mt-4 flex flex-col gap-5">
             {plots.seq ? (
               <div>
-                <p className="mb-1 text-xs font-semibold text-gray-500">Diagrama de secuencia</p>
+                <p className="mb-1 text-xs font-semibold text-gray-500">{uiText("Diagrama de secuencia")}</p>
                 <PlotlyView key={`seq-${plots.sequence ?? ''}`} data={plots.seq.data} layout={plots.seq.layout} style={{ height: 380 }} />
               </div>
             ) : (
-              plots.seq_error && <p className="text-xs text-red-500">Secuencia: {plots.seq_error}</p>
+              plots.seq_error && <p className="text-xs text-red-500">{uiText("Secuencia:")} {plots.seq_error}</p>
             )}
             {plots.kspace ? (
               <div>
-                <p className="mb-1 text-xs font-semibold text-gray-500">Trayectoria k-space</p>
+                <p className="mb-1 text-xs font-semibold text-gray-500">{uiText("Trayectoria k-space")}</p>
                 <PlotlyView key={`ksp-${plots.sequence ?? ''}`} data={plots.kspace.data} layout={plots.kspace.layout} style={{ height: 420 }} />
               </div>
             ) : (

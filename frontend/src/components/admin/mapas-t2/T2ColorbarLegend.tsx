@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * T2ColorbarLegend
  * ================
@@ -105,6 +106,7 @@ export default function T2ColorbarLegend({
   mostrarAyuda = true,
   maxMarcas = MAX_MARCAS,
 }: Props) {
+  const uiText = useUiText();
   const ref = useRef<HTMLDivElement>(null);
   const ancho = useAncho(ref);
 
@@ -129,7 +131,7 @@ export default function T2ColorbarLegend({
     <div ref={ref} className="w-full">
       {title && (
         <p className="mb-1 text-xs font-semibold text-gray-600 dark:text-gray-300">
-          {title}
+          {uiText(title)}
         </p>
       )}
 
@@ -139,7 +141,7 @@ export default function T2ColorbarLegend({
         <div
           className="w-full rounded-sm border border-gray-300 dark:border-navy-600"
           style={{ height: `${height}px`, background: gradientCss }}
-          aria-label={`Colorbar ${colormap}`}
+          aria-label={uiText("Colorbar {{0}}", colormap)}
           role="img"
         />
 
@@ -154,7 +156,7 @@ export default function T2ColorbarLegend({
             return (
               <div
                 key={band.shortLabel}
-                title={`${band.label}: ${fmtUsTick(band.rangeUs[0])} – ${fmtUsTick(band.rangeUs[1])}\n${band.description}`}
+                title={`${uiText(band.label)}: ${fmtUsTick(band.rangeUs[0])} – ${fmtUsTick(band.rangeUs[1])}\n${uiText(band.description)}`}
                 style={{
                   position: 'absolute',
                   left:   `${left}%`,
@@ -180,7 +182,7 @@ export default function T2ColorbarLegend({
                       textShadow: '0 1px 0 rgba(255,255,255,0.8)',
                     }}
                   >
-                    {band.shortLabel}
+                    {uiText(band.shortLabel)}
                   </span>
                 )}
               </div>
@@ -229,13 +231,13 @@ export default function T2ColorbarLegend({
             <span
               key={b.shortLabel}
               className="inline-flex items-center gap-1"
-              title={b.description}
+              title={uiText(b.description)}
             >
               <span
                 className="inline-block h-2 w-3 rounded-sm"
                 style={{ background: b.color }}
               />
-              {b.label}{' '}
+              {uiText(b.label)}{' '}
               <span className="font-mono text-gray-400">
                 ({fmtUsTick(b.rangeUs[0])}–{fmtUsTick(b.rangeUs[1])})
               </span>
@@ -247,12 +249,11 @@ export default function T2ColorbarLegend({
       {/* Mini-explicación de los extremos del colormap */}
       {mostrarAyuda && (
         <p className="mt-1.5 text-[10px] text-gray-500 dark:text-gray-400 leading-tight">
-          Izquierda <span className="inline-block h-2 w-3 align-middle rounded-sm"
+          {uiText("Izquierda")} <span className="inline-block h-2 w-3 align-middle rounded-sm"
             style={{ background: `rgb(${sampleColormap(colormap, 0).join(',')})` }} />
-          {' '}= T2* corto (tejido denso, agua ligada).
-          Derecha <span className="inline-block h-2 w-3 align-middle rounded-sm"
+          {' '}{uiText("= T2* corto (tejido denso, agua ligada). Derecha")} <span className="inline-block h-2 w-3 align-middle rounded-sm"
             style={{ background: `rgb(${sampleColormap(colormap, 1).join(',')})` }} />
-          {' '}= T2* largo (agua libre, grasa).
+          {' '}{uiText("= T2* largo (agua libre, grasa).")}
         </p>
       )}
     </div>

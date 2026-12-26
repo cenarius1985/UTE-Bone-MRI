@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * SeriesGalleryViewer
  * ===================
@@ -25,6 +26,7 @@ interface Props {
 }
 
 export default function SeriesGalleryViewer({ images, urlFor, widthPx = 420 }: Props) {
+  const uiText = useUiText();
   // Orden temporal por TE ascendente (secuencia de ecos).
   const ordered = useMemo(
     () => [...images].sort((a, b) => (a.te_us ?? 0) - (b.te_us ?? 0)),
@@ -54,7 +56,7 @@ export default function SeriesGalleryViewer({ images, urlFor, widthPx = 420 }: P
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
-        <button onClick={() => setI(x => (x - 1 + n) % n)} title="Anterior (←)" className={arrowBtn}>
+        <button onClick={() => setI(x => (x - 1 + n) % n)} title={uiText("Anterior (←)")} className={arrowBtn}>
           <MdChevronLeft className="h-6 w-6" />
         </button>
         <div className="overflow-auto rounded-lg bg-black">
@@ -65,7 +67,7 @@ export default function SeriesGalleryViewer({ images, urlFor, widthPx = 420 }: P
             className="mx-auto"
           />
         </div>
-        <button onClick={() => setI(x => (x + 1) % n)} title="Siguiente (→)" className={arrowBtn}>
+        <button onClick={() => setI(x => (x + 1) % n)} title={uiText("Siguiente (→)")} className={arrowBtn}>
           <MdChevronRight className="h-6 w-6" />
         </button>
       </div>
@@ -95,8 +97,7 @@ export default function SeriesGalleryViewer({ images, urlFor, widthPx = 420 }: P
       </div>
 
       <p className="text-[11px] text-gray-400">
-        Pasa las imágenes con ← → (o las miniaturas) para ver si el paciente se movió
-        entre ecos y decidir si activar la alineación ECC.
+        {uiText("Pasa las imágenes con ← → (o las miniaturas) para ver si el paciente se movió entre ecos y decidir si activar la alineación ECC.")}
       </p>
     </div>
   );

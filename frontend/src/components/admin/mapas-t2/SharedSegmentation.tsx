@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 import {useEffect,useState} from 'react';
 import {BancoService} from 'services/banco.service';
 import {MapasT2Service} from 'services/mapasT2.service';
@@ -12,6 +13,7 @@ type Props={
 };
 
 export default function SharedSegmentation({date,folder,algorithm,width,height,imageUrl,te,id,select,useMap}:Props){
+  const uiText = useUiText();
   const [ids,setIds]=useState<string[]>([]);
   const [editing,setEditing]=useState(false);
   const [busy,setBusy]=useState(true);
@@ -32,19 +34,19 @@ export default function SharedSegmentation({date,folder,algorithm,width,height,i
     return ()=>{live=false;};
   },[date,folder,algorithm,select]);
   return <div className="space-y-3">
-    <h3 className="font-semibold">Segmentación compartida · Mapas T2 y Análisis T2 · {algorithm.toUpperCase()}</h3>
+    <h3 className="font-semibold">{uiText("Segmentación compartida · Mapas T2 y Análisis T2 ·")} {algorithm.toUpperCase()}</h3>
     {ids.length>0&&<div className="flex flex-wrap items-center gap-3">
-      <select aria-label="Segmentación cortical" value={id} disabled={busy}
+      <select aria-label={uiText("Segmentación cortical")} value={id} disabled={busy}
         className="rounded border p-2 dark:bg-navy-800" onChange={e=>{select(e.target.value);setEditing(false);setSaved('');}}>
-        <option value="">Elegir segmentación</option>
+        <option value="">{uiText("Elegir segmentación")}</option>
         {ids.map(s=><option key={s}>{s}</option>)}
       </select>
-      {useMap&&id&&!editing&&<button type="button" className="rounded bg-brand-500 p-2 text-white" onClick={()=>useMap(id)}>Usar segmentación</button>}
-      <button type="button" className="underline" disabled={busy} onClick={()=>{setEditing(!editing);setSaved('');}}>{editing?'Cancelar dibujo':'Nueva segmentación'}</button>
+      {useMap&&id&&!editing&&<button type="button" className="rounded bg-brand-500 p-2 text-white" onClick={()=>useMap(id)}>{uiText("Usar segmentación")}</button>}
+      <button type="button" className="underline" disabled={busy} onClick={()=>{setEditing(!editing);setSaved('');}}>{editing?uiText("Cancelar dibujo"):uiText("Nueva segmentación")}</button>
     </div>}
-    {busy&&<p>Consultando la segmentación…</p>}
+    {busy&&<p>{uiText("Consultando la segmentación…")}</p>}
     {editing&&<fieldset disabled={busy}>
-      <p className="mb-2 text-sm">Define los contornos externo e interno. Al confirmar se guardarán la cortical y la médula para ambos módulos.</p>
+      <p className="mb-2 text-sm">{uiText("Define los contornos externo e interno. Al confirmar se guardarán la cortical y la médula para ambos módulos.")}</p>
       <CorticalSegmentationCanvas scope={{date,folder,algorithm,aligned:true,width,height}}
         imageUrl={imageUrl} imageWidth={width} imageHeight={height}
         onSubmit={async payload=>{
@@ -61,7 +63,7 @@ export default function SharedSegmentation({date,folder,algorithm,width,height,i
           }catch(e){setError(String(e));}finally{setBusy(false);}
         }}/>
     </fieldset>}
-    {error&&<p role="alert" className="text-red-600">{error}</p>}
-    {saved&&<p role="status" className="text-emerald-700">Segmentación guardada en ambos módulos · {saved}</p>}
+    {error&&<p role="alert" className="text-red-600">{uiText(error)}</p>}
+    {saved&&<p role="status" className="text-emerald-700">{uiText("Segmentación guardada en ambos módulos ·")} {saved}</p>}
   </div>;
 }

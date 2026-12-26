@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * T2OverlayViewer
  * ===============
@@ -55,6 +56,7 @@ function OverlaySlot({
   label, jobId, overlayHref, aviso = 'Cargando overlay…', pie,
   effectiveVmin, effectiveVmax, colormap, showBands, rangeIsManual,
 }: OverlaySlotProps) {
+  const uiText = useUiText();
   const imgRef = useRef<HTMLImageElement>(null);
   const [imgWidth, setImgWidth] = useState<number | null>(null);
 
@@ -76,7 +78,7 @@ function OverlaySlot({
   return (
     <div className="rounded-md border border-gray-200 bg-white p-2 dark:bg-navy-800 dark:border-navy-600">
       <p className="mb-2 text-center text-sm font-semibold text-gray-700 dark:text-gray-200">
-        {label}
+        {uiText(label)}
       </p>
 
       {/* Imagen centrada, max 60vh alto y full width del card.
@@ -118,7 +120,7 @@ function OverlaySlot({
           colormap={colormap}
           bands={showBands ? undefined : []}
           showLegend={showBands}
-          title={rangeIsManual ? 'Escala T2* (rango manual)' : 'Escala T2* (auto p5–p95)'}
+          title={rangeIsManual ? uiText("Escala T2* (rango manual)") : uiText("Escala T2* (auto p5–p95)")}
         />
       </div>
 
@@ -156,6 +158,7 @@ const COLORMAPS: Colormap[] = ['viridis', 'magma', 'inferno', 'turbo', 'plasma',
 type StatsPorSlot = Record<string, T2StatsResponse | null>;
 
 export default function T2OverlayViewer({ slots, baseTeUs, onAplicar }: Props) {
+  const uiText = useUiText();
   const [colormap, setColormap] = useState<Colormap>('viridis');
   const [alpha, setAlpha] = useState(0.65);
   const [vmin, setVmin] = useState<number | null>(null);
@@ -392,7 +395,7 @@ export default function T2OverlayViewer({ slots, baseTeUs, onAplicar }: Props) {
               type="number"
               value={vmin ?? ''}
               onChange={(e) => setVmin(e.target.value ? parseFloat(e.target.value) : null)}
-              placeholder="auto p5"
+              placeholder={uiText("auto p5")}
               className="ml-2 w-24 rounded border border-gray-200 bg-white px-2 py-1 text-xs dark:bg-navy-700 dark:text-white dark:border-navy-600"
             />
           </label>
@@ -403,7 +406,7 @@ export default function T2OverlayViewer({ slots, baseTeUs, onAplicar }: Props) {
               type="number"
               value={vmax ?? ''}
               onChange={(e) => setVmax(e.target.value ? parseFloat(e.target.value) : null)}
-              placeholder="auto p95"
+              placeholder={uiText("auto p95")}
               className="ml-2 w-24 rounded border border-gray-200 bg-white px-2 py-1 text-xs dark:bg-navy-700 dark:text-white dark:border-navy-600"
             />
           </label>
@@ -415,7 +418,7 @@ export default function T2OverlayViewer({ slots, baseTeUs, onAplicar }: Props) {
               onChange={(e) => setShowBands(e.target.checked)}
               className="align-middle"
             />
-            Bandas anatómicas
+            {uiText("Bandas anatómicas")}
           </label>
 
           {/* Encuadre de todas las imágenes de la sesión (overlays, PI y collage):
@@ -424,7 +427,7 @@ export default function T2OverlayViewer({ slots, baseTeUs, onAplicar }: Props) {
             className="text-xs font-medium text-gray-600 dark:text-gray-300"
             title={AYUDA_ENCUADRE}
           >
-            Encuadre:
+            {uiText("Encuadre:")}
             <select
               value={encuadre}
               onChange={(e) => cambiarEncuadre(e.target.value as Encuadre)}
@@ -440,13 +443,13 @@ export default function T2OverlayViewer({ slots, baseTeUs, onAplicar }: Props) {
             onClick={aplicar}
             className="ml-auto inline-flex items-center gap-1 rounded bg-brand-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-600"
           >
-            <MdAutoFixHigh /> Aplicar
+            <MdAutoFixHigh /> {uiText("Aplicar")}
           </button>
           <button
             onClick={() => { setVmin(null); setVmax(null); setColormap('viridis'); setAlpha(0.65); }}
             className="inline-flex items-center gap-1 rounded border border-gray-200 bg-white px-2 py-1 text-xs text-gray-700 hover:bg-gray-50 dark:bg-navy-800 dark:text-gray-300 dark:border-navy-600"
           >
-            <MdRefresh /> Defaults
+            <MdRefresh /> {uiText("Defaults")}
           </button>
         </div>
       </div>
@@ -466,7 +469,7 @@ export default function T2OverlayViewer({ slots, baseTeUs, onAplicar }: Props) {
           return (
             <OverlaySlot
               key={s.id}
-              label={s.label}
+              label={uiText(s.label)}
               jobId={s.id}
               overlayHref={esperando ? null : overlayHref}
               aviso={repintando > 0 ? (avisoRepintado ?? undefined) : undefined}

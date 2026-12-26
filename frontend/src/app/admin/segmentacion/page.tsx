@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * Página /admin/segmentacion/ — Segmentación ósea con algoritmos metaheurísticos.
  *
@@ -12,6 +13,7 @@
  *   6. Historial
  */
 
+import { useLabels } from 'components/Language';
 import { useGeometry, pairs, vertices } from 'components/admin/segmentacion/useGeometry';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MdGrain, MdCheckCircle, MdError, MdDownload, MdUndo } from 'react-icons/md';
@@ -67,6 +69,7 @@ const STEPS_META = ['Selección', 'Segmentar', 'Máscara', 'Refinar', 'Grosor'] 
 const STEPS_MANUAL = ['Selección', 'Dibujar', 'Máscara', 'Refinar', 'Grosor'] as const;
 
 function Stepper({ current, go, steps }: { current: number; go: (i: number) => void; steps: readonly string[] }) {
+  const uiText = useUiText();
   return (
     <ol className="mb-4 flex flex-wrap items-center gap-1 text-xs">
       {steps.map((label, i) => (
@@ -81,7 +84,7 @@ function Stepper({ current, go, steps }: { current: number; go: (i: number) => v
           >
             {i + 1}
           </button>
-          <span className="ml-1 mr-2 text-gray-700 dark:text-white">{label}</span>
+          <span className="ml-1 mr-2 text-gray-700 dark:text-white">{uiText(label)}</span>
           {i < steps.length - 1 && <span className="mr-2 text-gray-300">→</span>}
         </li>
       ))}
@@ -109,9 +112,10 @@ function Btn({ children, onClick, disabled, kind = 'primary' }: {
 function Slider({ label, value, set, min, max, step = 1 }: {
   label: string; value: number; set: (n: number) => void; min: number; max: number; step?: number;
 }) {
+  const uiText = useUiText();
   return (
     <label className="block text-sm">
-      <span className="flex justify-between">{label} <b>{value}</b></span>
+      <span className="flex justify-between">{uiText(label)} <b>{value}</b></span>
       <input type="range" min={min} max={max} step={step} value={value}
         onChange={(e) => set(Number(e.target.value))} className="mt-1 w-full" />
     </label>
@@ -119,6 +123,8 @@ function Slider({ label, value, set, min, max, step = 1 }: {
 }
 
 export default function SegmentacionPage() {
+  const uiText = useUiText();
+  const tr = useLabels();
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [segMode, setSegMode] = useState<SegMode>('metaheuristic');
@@ -461,7 +467,7 @@ export default function SegmentacionPage() {
     <div className="mt-3">
       <div className="mb-2 flex items-center gap-2">
         <MdGrain className="h-7 w-7 text-brand-500" />
-        <h1 className="text-xl font-bold text-navy-700 dark:text-white">Segmentación Ósea (Metaheurística)</h1>
+        <h1 className="text-xl font-bold text-navy-700 dark:text-white">{uiText("Segmentación Ósea (Metaheurística)")}</h1>
       </div>
 
       <SegmentacionGuide />
@@ -470,14 +476,14 @@ export default function SegmentacionPage() {
         <Stepper current={step} go={setStep} steps={steps} />
         {error && (
           <div className="mb-3 flex items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-            <MdError /> {error}
+            <MdError /> {uiText(error)}
           </div>
         )}
 
         {/* Paso 1 — Fuente de imagen */}
         {step === 0 && (
           <div className="space-y-3">
-            <h2 className="font-semibold text-navy-700 dark:text-white">1. Fuente de imagen</h2>
+            <h2 className="font-semibold text-navy-700 dark:text-white">{uiText("1. Fuente de imagen")}</h2>
 
             {/* Toggle de fuente: Reconstrucción UTE vs Imagen DICOM (paciente) */}
             <div className="inline-flex rounded-md border border-gray-300 p-0.5 dark:border-navy-600">
@@ -494,14 +500,14 @@ export default function SegmentacionPage() {
                       : 'text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-navy-700'
                   }`}
                 >
-                  {label}
+                  {uiText(label)}
                 </button>
               ))}
             </div>
             <p className="text-xs text-gray-500">
               {sourceType === 'reconstruction'
-                ? 'Imagen de magnitud de la reconstrucción radial UTE.'
-                : 'Localizer 2D o secuencia T1 3D cargada en registro-paciente (categoría «Imágenes»). El T1 3D requiere elegir el corte.'}
+                ? uiText("Imagen de magnitud de la reconstrucción radial UTE.")
+                : uiText("Localizer 2D o secuencia T1 3D cargada en registro-paciente (categoría «Imágenes»). El T1 3D requiere elegir el corte.")}
             </p>
 
             {/* Reconstrucción UTE */}
@@ -516,11 +522,11 @@ export default function SegmentacionPage() {
                       <div className="text-xs text-gray-400">{r.total_images} img · {r.algorithms.map((a) => a.name).join(', ')}</div>
                     </button>
                   ))}
-                  {recs.length === 0 && <p className="text-sm text-gray-500">No hay reconstrucciones disponibles.</p>}
+                  {recs.length === 0 && <p className="text-sm text-gray-500">{uiText("No hay reconstrucciones disponibles.")}</p>}
                 </div>
                 {rec && (
                   <div className="flex items-center gap-2">
-                    <label className="text-sm text-gray-600">Algoritmo:</label>
+                    <label className="text-sm text-gray-600">{uiText("Algoritmo:")}</label>
                     <select value={algorithm} onChange={(e) => changeAlgorithm(e.target.value)} className="rounded border px-2 py-1 text-sm dark:bg-navy-800">
                       {rec.algorithms.map((a) => <option key={a.name} value={a.name}>{a.name}</option>)}
                     </select>
@@ -542,7 +548,7 @@ export default function SegmentacionPage() {
             {/* Preview de la imagen activa (común a ambas fuentes) */}
             {activeImage && (
               <div>
-                <div className="mb-1 text-xs text-gray-500">Imagen a segmentar</div>
+                <div className="mb-1 text-xs text-gray-500">{uiText("Imagen a segmentar")}</div>
                 <ImageCanvas
                   imageUrl={activeImage.url}
                   imageWidth={activeImage.width} imageHeight={activeImage.height} fitWidth={460} />
@@ -551,7 +557,7 @@ export default function SegmentacionPage() {
 
             {activeImage && (
               <div>
-                <div className="mb-1 text-sm font-medium text-navy-700 dark:text-white">Modo de segmentación</div>
+                <div className="mb-1 text-sm font-medium text-navy-700 dark:text-white">{uiText("Modo de segmentación")}</div>
                 <div className="inline-flex rounded-md border border-gray-300 p-0.5 dark:border-navy-600">
                   {([
                     ['metaheuristic', 'Metaheurístico', 'Algoritmos + refinado automático'],
@@ -560,27 +566,27 @@ export default function SegmentacionPage() {
                     <button
                       key={val}
                       onClick={() => setSegMode(val)}
-                      title={hint}
+                      title={uiText(hint)}
                       className={`rounded px-4 py-1.5 text-sm font-medium transition ${
                         segMode === val
                           ? 'bg-brand-500 text-white'
                           : 'text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-navy-700'
                       }`}
                     >
-                      {label}
+                      {uiText(label)}
                     </button>
                   ))}
                 </div>
                 <p className="mt-1 text-xs text-gray-500">
                   {segMode === 'metaheuristic'
-                    ? 'Segmenta el hueso con una metaheurística sobre la ROI y luego refina la máscara.'
-                    : 'Traza el contorno externo del hueso y el interno (frontera con la médula) directamente sobre la imagen.'}
+                    ? uiText("Segmenta el hueso con una metaheurística sobre la ROI y luego refina la máscara.")
+                    : uiText("Traza el contorno externo del hueso y el interno (frontera con la médula) directamente sobre la imagen.")}
                 </p>
               </div>
             )}
 
             <div className="flex justify-end">
-              <Btn onClick={() => setStep(1)} disabled={!activeImage}>Continuar →</Btn>
+              <Btn onClick={() => setStep(1)} disabled={!activeImage}>{uiText("Continuar →")}</Btn>
             </div>
           </div>
         )}
@@ -588,7 +594,7 @@ export default function SegmentacionPage() {
         {/* Paso 2 (manual) — lienzo de 2 polígonos → máscara confirmada (Etapa 8) */}
         {step === 1 && segMode === 'manual' && activeImage && (
           <div className="space-y-3">
-            <h2 className="font-semibold text-navy-700 dark:text-white">2. Segmentación manual (2 polígonos)</h2>
+            <h2 className="font-semibold text-navy-700 dark:text-white">{uiText("2. Segmentación manual (2 polígonos)")}</h2>
             <ManualSegmentationCanvas scope={roiScope}
               imageUrl={activeImage.url}
               imageWidth={activeImage.width} imageHeight={activeImage.height}
@@ -596,14 +602,14 @@ export default function SegmentacionPage() {
             />
             {confirmResp && confirmResp.modo === 'manual' && (
               <div className="flex items-center gap-1 text-sm text-green-700">
-                <MdCheckCircle /> Máscara manual creada · cortical {confirmResp.area_px} px
+                <MdCheckCircle /> {uiText("Máscara manual creada · cortical")} {confirmResp.area_px} px
                 {confirmResp.area_mm2 != null && ` (${confirmResp.area_mm2} mm²)`}
-                {confirmResp.area_marrow_px != null && ` · médula ${confirmResp.area_marrow_px} px`}
+                {confirmResp.area_marrow_px != null && uiText(" · médula {{0}} px", confirmResp.area_marrow_px)}
               </div>
             )}
             <div className="flex justify-between">
-              <Btn kind="ghost" onClick={() => setStep(0)}>← Atrás</Btn>
-              <Btn onClick={() => setStep(4)} disabled={!confirmResp}>Ir a medir grosor →</Btn>
+              <Btn kind="ghost" onClick={() => setStep(0)}>{uiText("← Atrás")}</Btn>
+              <Btn onClick={() => setStep(4)} disabled={!confirmResp}>{uiText("Ir a medir grosor →")}</Btn>
             </div>
           </div>
         )}
@@ -611,27 +617,27 @@ export default function SegmentacionPage() {
         {/* Paso 2 (metaheurístico) */}
         {step === 1 && segMode === 'metaheuristic' && (
           <div className="space-y-3">
-            <h2 className="font-semibold text-navy-700 dark:text-white">2. ROI + segmentación metaheurística</h2>
+            <h2 className="font-semibold text-navy-700 dark:text-white">{uiText("2. ROI + segmentación metaheurística")}</h2>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              <label className="text-sm">Metaheurística
+              <label className="text-sm">{uiText("Metaheurística")}
                 <select value={metaheuristic} onChange={(e) => setMetaheuristic(e.target.value)} className="mt-1 w-full rounded border px-2 py-1 dark:bg-navy-800">
                   {options?.metaheuristics.map((m) => <option key={m}>{m}</option>)}
                 </select>
               </label>
-              <label className="text-sm">Función objetivo
+              <label className="text-sm">{uiText("Función objetivo")}
                 <select value={objective} onChange={(e) => setObjective(e.target.value)} className="mt-1 w-full rounded border px-2 py-1 dark:bg-navy-800">
                   {options?.objectives.map((o) => <option key={o}>{o}</option>)}
                 </select>
               </label>
-              <label className="text-sm">Dimensión (umbrales)
+              <label className="text-sm">{uiText("Dimensión (umbrales)")}
                 <select value={dimension} onChange={(e) => setDimension(Number(e.target.value))} className="mt-1 w-full rounded border px-2 py-1 dark:bg-navy-800">
                   {options?.dimensions.map((d) => <option key={d}>{d}</option>)}
                 </select>
               </label>
-              <label className="text-sm">Modo
+              <label className="text-sm">{uiText("Modo")}
                 <select value={mode} onChange={(e) => setMode(e.target.value as 'PROD' | 'TEST')} className="mt-1 w-full rounded border px-2 py-1 dark:bg-navy-800">
-                  <option value="PROD">PROD (completo)</option>
-                  <option value="TEST">TEST (rápido)</option>
+                  <option value="PROD">{uiText("PROD (completo)")}</option>
+                  <option value="TEST">{uiText("TEST (rápido)")}</option>
                 </select>
               </label>
             </div>
@@ -639,7 +645,7 @@ export default function SegmentacionPage() {
             {activeImage && (
               <div className="flex flex-col gap-4 lg:flex-row">
                 <div>
-                  <div className="mb-1 text-sm font-medium text-navy-700 dark:text-white">Región de interés (recomendado en imágenes ruidosas)</div>
+                  <div className="mb-1 text-sm font-medium text-navy-700 dark:text-white">{uiText("Región de interés (recomendado en imágenes ruidosas)")}</div>
                   {search.controls}
                 <RoiPolygonCanvas roiId={search.selected}
                     imageUrl={activeImage.url}
@@ -647,44 +653,43 @@ export default function SegmentacionPage() {
                     polygon={roiPolygon} onChange={setRoiPolygon} displayWidth={440} />
                 </div>
                 <div className="max-w-[280px]">
-                  <label className="mb-3 block text-sm">Semilla de segmentación
+                  <label className="mb-3 block text-sm">{uiText("Semilla de segmentación")}
                 <input type="number" min={0} max={4294967295} step={1} value={segSeed} placeholder="42"
                   onChange={e => setSegSeed(e.target.value)}
                   className="mt-1 w-full rounded border px-2 py-1 dark:bg-navy-800" />
               </label>
-              <label className="text-sm">Recorte robusto de límites (%)
+              <label className="text-sm">{uiText("Recorte robusto de límites (%)")}
                     <input type="number" min={0} max={20} step={0.5} value={robustPct}
                       onChange={(e) => setRobustPct(e.target.value)} className="mt-1 w-full rounded border px-2 py-1 dark:bg-navy-800" />
                   </label>
                   <p className="mt-1 text-xs text-gray-500">
-                    Descarta ese % de intensidades extremas al fijar el min/max del espacio de búsqueda
-                    — excluye píxeles aislados (spikes/artefactos radiales). 0 = min/max crudos.
+                    {uiText("Descarta ese % de intensidades extremas al fijar el min/max del espacio de búsqueda — excluye píxeles aislados (spikes/artefactos radiales). 0 = min/max crudos.")}
                   </p>
                 </div>
               </div>
             )}
 
             <div className="flex items-center gap-2">
-              <Btn onClick={startAndRun} disabled={polling}>{polling ? 'Segmentando…' : 'Segmentar'}</Btn>
-              {segJob && <span className="text-sm text-gray-600">Estado: <b>{segJob.status}</b> {segJob.message}</span>}
+              <Btn onClick={startAndRun} disabled={polling}>{polling ? uiText("Segmentando…") : uiText("Segmentar")}</Btn>
+              {segJob && <span className="text-sm text-gray-600">{uiText("Estado:")} <b>{uiText(segJob.status)}</b> {uiText(segJob.message)}</span>}
             </div>
 
             {segJob?.status === 'COMPLETED' && (
               <div className="space-y-2">
-                <div className="text-sm text-gray-600">{segJob.n_levels} niveles · fitness {segJob.metrics?.best_fitness} · PSNR {segJob.metrics?.psnr} · SSIM {segJob.metrics?.ssim} · {segJob.elapsed_s}s</div>
+                <div className="text-sm text-gray-600">{segJob.n_levels} {uiText("niveles · fitness")} {segJob.metrics?.best_fitness} · PSNR {segJob.metrics?.psnr} · SSIM {segJob.metrics?.ssim} · {segJob.elapsed_s}s</div>
                 {segJob.bounds && (
                   <div className="rounded-md bg-gray-50 px-3 py-2 text-xs text-gray-700 dark:bg-navy-800 dark:text-gray-200">
-                    <div className="font-medium">Espacio de búsqueda (auto-ajustado, robusto):</div>
-                    <div>min/max usados (16-bit): <b>{segJob.bounds.search_min_16bit}</b> – <b>{segJob.bounds.search_max_16bit}</b> · rango crudo: {segJob.bounds.raw_min_16bit} – {segJob.bounds.raw_max_16bit} · recorte: {segJob.bounds.robust_percentile}%</div>
-                    {segJob.thresholds_16bit && <div>umbrales (16-bit): {segJob.thresholds_16bit.join(', ')}</div>}
+                    <div className="font-medium">{uiText("Espacio de búsqueda (auto-ajustado, robusto):")}</div>
+                    <div>min/max usados (16-bit): <b>{segJob.bounds.search_min_16bit}</b> – <b>{segJob.bounds.search_max_16bit}</b> {uiText("· rango crudo:")} {segJob.bounds.raw_min_16bit} – {segJob.bounds.raw_max_16bit} {uiText("· recorte:")} {segJob.bounds.robust_percentile}%</div>
+                    {segJob.thresholds_16bit && <div>{uiText("umbrales (16-bit):")} {segJob.thresholds_16bit.join(', ')}</div>}
                     {segJob.roi_area_px != null && <div>ROI: {segJob.roi_area_px} px</div>}
                   </div>
                 )}
               </div>
             )}
             <div className="flex justify-between">
-              <Btn kind="ghost" onClick={() => setStep(0)}>← Atrás</Btn>
-              <Btn onClick={() => setStep(2)} disabled={segJob?.status !== 'COMPLETED'}>Continuar →</Btn>
+              <Btn kind="ghost" onClick={() => setStep(0)}>{uiText("← Atrás")}</Btn>
+              <Btn onClick={() => setStep(2)} disabled={segJob?.status !== 'COMPLETED'}>{uiText("Continuar →")}</Btn>
             </div>
           </div>
         )}
@@ -692,21 +697,21 @@ export default function SegmentacionPage() {
         {/* Paso 3 — Selección del nivel del hueso por IMÁGENES */}
         {step === 2 && segJob?.status === 'COMPLETED' && (
           <div className="space-y-3">
-            <h2 className="font-semibold text-navy-700 dark:text-white">3. Selecciona el nivel del hueso</h2>
-            <p className="text-sm text-gray-500">Haz click en la imagen del nivel que corresponde al hueso cortical.</p>
+            <h2 className="font-semibold text-navy-700 dark:text-white">{uiText("3. Selecciona el nivel del hueso")}</h2>
+            <p className="text-sm text-gray-500">{uiText("Haz click en la imagen del nivel que corresponde al hueso cortical.")}</p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
               {(segJob.level_preview_urls ?? []).map((url, i) => (
                 <button key={i} onClick={() => setSelectedLevel(i)}
                   className={`rounded-md border-2 p-1 text-center ${selectedLevel === i ? 'border-brand-500 ring-2 ring-brand-300' : 'border-gray-200 dark:border-navy-600'}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={url} alt={`Nivel ${i}`} className="w-full rounded object-contain" />
-                  <div className="mt-1 text-xs font-medium text-gray-600 dark:text-gray-300">Nivel {i}</div>
+                  <img src={url} alt={uiText("Nivel {{0}}", i)} className="w-full rounded object-contain" />
+                  <div className="mt-1 text-xs font-medium text-gray-600 dark:text-gray-300">{uiText("Nivel")} {i}</div>
                 </button>
               ))}
             </div>
             <div className="flex items-center justify-between">
-              <Btn kind="ghost" onClick={() => setStep(1)}>← Atrás</Btn>
-              <Btn onClick={doSelectMask}>Usar nivel {selectedLevel} →</Btn>
+              <Btn kind="ghost" onClick={() => setStep(1)}>{uiText("← Atrás")}</Btn>
+              <Btn onClick={doSelectMask}>{uiText("Usar nivel")} {selectedLevel} →</Btn>
             </div>
           </div>
         )}
@@ -714,37 +719,37 @@ export default function SegmentacionPage() {
         {/* Paso 4 — Refinar INTERACTIVO */}
         {step === 3 && mask && (
           <div className="space-y-3">
-            <h2 className="font-semibold text-navy-700 dark:text-white">4. Refinar la máscara</h2>
+            <h2 className="font-semibold text-navy-700 dark:text-white">{uiText("4. Refinar la máscara")}</h2>
             <div className="flex flex-col gap-5 lg:flex-row">
               {/* Controles */}
               <div className="w-full max-w-[320px] space-y-4">
                 <div className="rounded-md border border-gray-200 p-3 dark:border-navy-600">
-                  <div className="mb-2 text-sm font-semibold text-navy-700 dark:text-white">Rellenar huecos</div>
-                  <Slider label="Cierre (kernel)" value={closeKernel} set={setCloseKernel} min={1} max={11} step={2} />
+                  <div className="mb-2 text-sm font-semibold text-navy-700 dark:text-white">{uiText("Rellenar huecos")}</div>
+                  <Slider label={uiText("Cierre (kernel)")} value={closeKernel} set={setCloseKernel} min={1} max={11} step={2} />
                   <label className="mt-2 flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={keepMarrow} onChange={(e) => setKeepMarrow(e.target.checked)} />
-                    Conservar cavidad medular
+                    {uiText("Conservar cavidad medular")}
                   </label>
-                  <div className="mt-2"><Btn kind="ghost" onClick={applyFill}>Aplicar relleno</Btn></div>
-                  {fillResp && <div className="mt-1 text-xs text-gray-500">Rellenados {fillResp.holes_filled} px · médula {fillResp.kept_marrow ? `✔ (${fillResp.marrow_area_px}px)` : '—'}</div>}
+                  <div className="mt-2"><Btn kind="ghost" onClick={applyFill}>{uiText("Aplicar relleno")}</Btn></div>
+                  {fillResp && <div className="mt-1 text-xs text-gray-500">{uiText("Rellenados")} {fillResp.holes_filled} {uiText("px · médula")} {fillResp.kept_marrow ? `✔ (${fillResp.marrow_area_px}px)` : '—'}</div>}
                 </div>
 
                 <div className="rounded-md border border-gray-200 p-3 dark:border-navy-600">
-                  <div className="mb-2 text-sm font-semibold text-navy-700 dark:text-white">Suavizar bordes</div>
-                  <Slider label="Apertura (kernel)" value={openKernel} set={setOpenKernel} min={1} max={11} step={2} />
-                  <Slider label="Blur (mediana)" value={blurKsize} set={setBlurKsize} min={1} max={11} step={2} />
+                  <div className="mb-2 text-sm font-semibold text-navy-700 dark:text-white">{uiText("Suavizar bordes")}</div>
+                  <Slider label={uiText("Apertura (kernel)")} value={openKernel} set={setOpenKernel} min={1} max={11} step={2} />
+                  <Slider label={uiText("Blur (mediana)")} value={blurKsize} set={setBlurKsize} min={1} max={11} step={2} />
                   <Slider label="Simplificar contorno (ε×100)" value={approxEps} set={setApproxEps} min={0} max={5} step={1} />
-                  <div className="mt-2"><Btn kind="ghost" onClick={applySmooth}>Aplicar suavizado</Btn></div>
-                  {smoothResp && <div className={`mt-1 text-xs ${smoothResp.is_ring ? 'text-green-600' : 'text-amber-600'}`}>{smoothResp.is_ring ? 'Anillo OK (borde interno + externo)' : 'Se cerró el agujero — baja los kernels'}</div>}
+                  <div className="mt-2"><Btn kind="ghost" onClick={applySmooth}>{uiText("Aplicar suavizado")}</Btn></div>
+                  {smoothResp && <div className={`mt-1 text-xs ${smoothResp.is_ring ? 'text-green-600' : 'text-amber-600'}`}>{smoothResp.is_ring ? uiText("Anillo OK (borde interno + externo)") : uiText("Se cerró el agujero — baja los kernels")}</div>}
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                  <Btn kind="ghost" onClick={resetRefine}><MdUndo className="-mt-0.5 inline" /> Deshacer</Btn>
-                  <Btn onClick={doConfirm}>Confirmar máscara</Btn>
+                  <Btn kind="ghost" onClick={resetRefine}><MdUndo className="-mt-0.5 inline" /> {uiText("Deshacer")}</Btn>
+                  <Btn onClick={doConfirm}>{uiText("Confirmar máscara")}</Btn>
                 </div>
                 {confirmResp && (
                   <div className="flex items-center gap-1 text-sm text-green-700">
-                    <MdCheckCircle /> Confirmada · {confirmResp.area_px} px
+                    <MdCheckCircle /> {uiText("Confirmada ·")} {confirmResp.area_px} px
                     {confirmResp.area_mm2 != null && ` (${confirmResp.area_mm2} mm²)`}
                   </div>
                 )}
@@ -753,7 +758,7 @@ export default function SegmentacionPage() {
               {/* Vista grande del resultado actual */}
               <div className="flex-1">
                 <div className="mb-1 text-xs text-gray-500">
-                  Vista actual: {smoothResp ? 'suavizada' : fillResp ? 'rellenada' : 'cruda (nivel elegido)'} — ajusta los valores y aplica para ver el efecto.
+                  {uiText("Vista actual:")} {smoothResp ? uiText("suavizada") : fillResp ? uiText("rellenada") : uiText("cruda (nivel elegido)")} {uiText("— ajusta los valores y aplica para ver el efecto.")}
                 </div>
                 {refineOverlay && activeImage && (
                   <ImageCanvas
@@ -763,8 +768,8 @@ export default function SegmentacionPage() {
               </div>
             </div>
             <div className="flex justify-between">
-              <Btn kind="ghost" onClick={() => setStep(2)}>← Atrás</Btn>
-              <Btn onClick={() => setStep(4)} disabled={!confirmResp}>Continuar →</Btn>
+              <Btn kind="ghost" onClick={() => setStep(2)}>{uiText("← Atrás")}</Btn>
+              <Btn onClick={() => setStep(4)} disabled={!confirmResp}>{uiText("Continuar →")}</Btn>
             </div>
           </div>
         )}
@@ -773,18 +778,18 @@ export default function SegmentacionPage() {
             tramo; perfiles perpendiculares al borde) */}
         {step === 4 && confirmResp && activeImage && (
           <div className="space-y-4">
-            <h2 className="font-semibold text-navy-700 dark:text-white">5. Medición de grosor cortical</h2>
+            <h2 className="font-semibold text-navy-700 dark:text-white">{uiText("5. Medición de grosor cortical")}</h2>
 
             {/* Toggle de modo: PUNTO (cruz, intacto) | TRAMO (promedio de un segmento)
                 | PERPENDICULAR (perfiles al borde sobre la imagen original) */}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">Modo:</span>
+              <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">{uiText("Modo:")}</span>
               {(Object.keys(MED_MODES) as MedMode[]).map((m) => (
                 <button
                   key={m}
                   type="button"
                   onClick={() => setMedMode(m)}
-                  title={MED_MODES[m].hint}
+                  title={uiText(MED_MODES[m].hint)}
                   className={[
                     'rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
                     medMode === m
@@ -792,10 +797,10 @@ export default function SegmentacionPage() {
                       : 'border border-gray-200 dark:border-navy-600 text-gray-600 dark:text-gray-300 hover:border-brand-400',
                   ].join(' ')}
                 >
-                  {MED_MODES[m].label}
+                  {uiText(MED_MODES[m].label)}
                 </button>
               ))}
-              <span className="text-xs text-gray-400">{MED_MODES[medMode].hint}</span>
+              <span className="text-xs text-gray-400">{uiText(MED_MODES[medMode].hint)}</span>
             </div>
 
             {medMode === 'perpendicular' ? (
@@ -838,20 +843,20 @@ export default function SegmentacionPage() {
                   )}
                   <div className="rounded-md border border-gray-200 p-3 dark:border-navy-600">
                     <Slider
-                      label={medMode === 'punto' ? 'Rotación de la cruz (°)' : 'Rotación de las líneas (°, compartida)'}
+                      label={medMode === 'punto' ? uiText("Rotación de la cruz (°)") : uiText("Rotación de las líneas (°, compartida)")}
                       value={rotationDeg} set={setRotationDeg} min={-90} max={90} step={1}
                     />
                     <div className="mt-1 flex items-center gap-2">
-                      <Btn kind="ghost" onClick={() => setRotationDeg(0)}>Reset 0°</Btn>
+                      <Btn kind="ghost" onClick={() => setRotationDeg(0)}>{tr('Restablecer a 0°')}</Btn>
                       {medMode === 'tramo' && tramoStart && (
                         <Btn kind="ghost" onClick={() => { setTramoStart(null); setTramoEnd(null); setTramo(null); }}>
-                          Reiniciar tramo
+                          {uiText("Reiniciar tramo")}
                         </Btn>
                       )}
                       <span className="text-xs text-gray-500">
                         {medMode === 'punto'
-                          ? 'Gira la cruz para alinear los brazos con la dirección del hueso a medir.'
-                          : 'Gira AMBAS líneas a la vez para alinearlas con el hueso; el tramo se muestrea entre ellas.'}
+                          ? uiText("Gira la cruz para alinear los brazos con la dirección del hueso a medir.")
+                          : uiText("Gira AMBAS líneas a la vez para alinearlas con el hueso; el tramo se muestrea entre ellas.")}
                       </span>
                     </div>
                   </div>
@@ -861,10 +866,10 @@ export default function SegmentacionPage() {
                 <div className="space-y-3">
                   {panelArea}
                   {medMode === 'punto' ? (
-                    <Btn onClick={doMeasure} disabled={!center || (!isDicom && !pixelSpacing)}>Medir grosor</Btn>
+                    <Btn onClick={doMeasure} disabled={!center || (!isDicom && !pixelSpacing)}>{uiText("Medir grosor")}</Btn>
                   ) : (
                     <Btn onClick={doMeasureTramo} disabled={!tramoStart || !tramoEnd || (!isDicom && !pixelSpacing)}>
-                      Medir tramo
+                      {uiText("Medir tramo")}
                     </Btn>
                   )}
 
@@ -883,7 +888,7 @@ export default function SegmentacionPage() {
                               <div className="flex items-baseline gap-1.5">
                                 <span className={`h-2.5 w-2.5 rounded-full ${lado === 'up' ? 'bg-red-500' : 'bg-blue-500'}`} />
                                 <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                  Pared {lado === 'up' ? 'superior' : 'inferior'}
+                                  {uiText("Pared")} {lado === 'up' ? uiText("superior") : uiText("inferior")}
                                 </span>
                               </div>
                               <div className="mt-1 flex items-baseline gap-1.5">
@@ -895,10 +900,10 @@ export default function SegmentacionPage() {
                                 </span>
                               </div>
                               <div className="mt-0.5 text-xs text-gray-500">
-                                {s.mean_mm != null && `± ${s.std_mm} (σ) · mín ${s.min_mm} · máx ${s.max_mm} · `}
-                                {s.n_valid}/{s.n_total} válidas
+                                {s.mean_mm != null && uiText("± {{0}} (σ) · mín {{1}} · máx {{2}} · ", s.std_mm, s.min_mm, s.max_mm)}
+                                {s.n_valid}/{s.n_total} {uiText("válidas")}
                                 {s.n_discarded > 0 && (
-                                  <span className="text-amber-600"> · {s.n_discarded} descartadas</span>
+                                  <span className="text-amber-600"> · {s.n_discarded} {uiText("descartadas")}</span>
                                 )}
                               </div>
                             </div>
@@ -907,8 +912,8 @@ export default function SegmentacionPage() {
                       </div>
                       <div className="flex items-center justify-between gap-2">
                         <div className="text-xs text-gray-500">
-                          Tramo: {tramo.n_samples} muestras · rotación {tramo.rotation_deg}° ·
-                          {' '}promedio global {tramo.overall.mean_mm ?? tramo.overall.mean_px ?? '—'}
+                          {uiText("Tramo:")} {tramo.n_samples} {uiText("muestras · rotación")} {tramo.rotation_deg}° ·
+                          {' '}{uiText("promedio global")} {tramo.overall.mean_mm ?? tramo.overall.mean_px ?? '—'}
                           {tramo.overall.mean_mm != null ? ' mm' : tramo.overall.mean_px != null ? ' px' : ''}
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
@@ -934,7 +939,7 @@ export default function SegmentacionPage() {
                       {tramo.samples.some((s) => s.note) && (
                         <details className="text-xs text-gray-500">
                           <summary className="cursor-pointer select-none text-amber-600">
-                            {tramo.samples.filter((s) => s.note).length} muestras descartadas (ver motivos)
+                            {tramo.samples.filter((s) => s.note).length} {uiText("muestras descartadas (ver motivos)")}
                           </summary>
                           <ul className="mt-1 max-h-32 overflow-y-auto">
                             {tramo.samples.filter((s) => s.note).map((s) => (
@@ -958,13 +963,13 @@ export default function SegmentacionPage() {
                               {thickness.summary.mean_mm ?? thickness.summary.mean_px ?? '—'}
                             </span>
                             <span className="text-sm text-gray-500">
-                              {thickness.summary.mean_mm != null ? 'mm' : 'px'} · grosor medio
+                              {thickness.summary.mean_mm != null ? 'mm' : 'px'} {uiText("· grosor medio")}
                             </span>
                           </div>
                           <div className="mt-1 text-xs text-gray-500">
                             {thickness.summary.min_mm != null &&
-                              `mín ${thickness.summary.min_mm} · máx ${thickness.summary.max_mm} · σ ${thickness.summary.std_mm} mm · `}
-                            rotación {thickness.rotation_deg}°
+                              uiText("mín {{0}} · máx {{1}} · σ {{2}} mm · ", thickness.summary.min_mm, thickness.summary.max_mm, thickness.summary.std_mm)}
+                            {uiText("rotación")} {thickness.rotation_deg}°
                           </div>
                         </div>
                         <a href={SegmentacionService.exportExcelUrl(thickness.thk_id)}
@@ -989,7 +994,7 @@ export default function SegmentacionPage() {
               </div>
             )}
             <div className="flex justify-start">
-              <Btn kind="ghost" onClick={() => setStep(segMode === 'manual' ? 1 : 3)}>← Atrás</Btn>
+              <Btn kind="ghost" onClick={() => setStep(segMode === 'manual' ? 1 : 3)}>{uiText("← Atrás")}</Btn>
             </div>
           </div>
         )}

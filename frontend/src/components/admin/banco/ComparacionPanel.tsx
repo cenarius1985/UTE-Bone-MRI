@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * Verdad contra ajuste — la pieza que no existe en producción.
  *
@@ -60,13 +61,12 @@ const fmtUs = (v: number | null) =>
 export default function ComparacionPanel({
   comparacion, veredictoGlobal, origenT2bm, familia,
 }: Props) {
+  const uiText = useUiText();
   if (comparacion.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-gray-200 p-4 text-sm
                       text-gray-400 dark:border-navy-600">
-        Sin verdad conocida no hay comparación. El ajuste, los topes y la
-        fiabilidad se siguen viendo a la derecha — lo único que falta es contra
-        qué contrastarlos.
+        {uiText("Sin verdad conocida no hay comparación. El ajuste, los topes y la fiabilidad se siguen viendo a la derecha — lo único que falta es contra qué contrastarlos.")}
       </div>
     );
   }
@@ -76,7 +76,7 @@ export default function ComparacionPanel({
   return (
     <div>
       <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-700 dark:text-gray-200">
-        Verdad vs recuperado
+        {uiText("Verdad vs recuperado")}
       </h3>
 
       {/*
@@ -88,10 +88,7 @@ export default function ComparacionPanel({
         <p className="mb-2 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5
                       text-[11px] leading-snug text-amber-800
                       dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300">
-          Escenario <b>patológico</b>: los datos están rotos a propósito, así que
-          las desviaciones grandes son <b>lo esperado</b>. Esta tabla mide cuánto
-          se desvió; <b>si el modelo acertó lo dice el veredicto</b>, y aquí
-          acertar significa haberlo marcado.
+          {uiText("Escenario")} <b>{uiText("patológico")}</b>{uiText(": los datos están rotos a propósito, así que las desviaciones grandes son")} <b>{uiText("lo esperado")}</b>{uiText(". Esta tabla mide cuánto se desvió;")} <b>{uiText("si el modelo acertó lo dice el veredicto")}</b>{uiText(", y aquí acertar significa haberlo marcado.")}
         </p>
       )}
 
@@ -99,9 +96,9 @@ export default function ComparacionPanel({
         <table className="w-full">
           <thead className="bg-gray-50 dark:bg-navy-800">
             <tr className="text-[11px] uppercase tracking-wide text-gray-500">
-              <th className="px-3 py-1.5 text-left font-semibold">Parámetro</th>
-              <th className="px-3 py-1.5 text-right font-semibold">Verdad</th>
-              <th className="px-3 py-1.5 text-right font-semibold">Ajuste</th>
+              <th className="px-3 py-1.5 text-left font-semibold">{uiText("Parámetro")}</th>
+              <th className="px-3 py-1.5 text-right font-semibold">{uiText("Verdad")}</th>
+              <th className="px-3 py-1.5 text-right font-semibold">{uiText("Ajuste")}</th>
               <th className="px-3 py-1.5 text-right font-semibold">Error</th>
             </tr>
           </thead>
@@ -135,9 +132,7 @@ export default function ComparacionPanel({
 
       {origenT2bm === 'fijo' && (
         <p className="mt-1.5 text-[11px] leading-snug text-gray-400">
-          <b>T2_bm</b> no aparece porque está <b>congelado</b> en el ancla que
-          elegiste: su valor es una decisión declarada, no una medida, así que
-          puntuarlo contra la verdad sería cobrarle al modelo algo que no ajustó.
+          <b>T2_bm</b> {uiText("no aparece porque está")} <b>{uiText("congelado")}</b> {uiText("en el ancla que elegiste: su valor es una decisión declarada, no una medida, así que puntuarlo contra la verdad sería cobrarle al modelo algo que no ajustó.")}
         </p>
       )}
 
@@ -151,8 +146,7 @@ export default function ComparacionPanel({
                       text-gray-600 dark:bg-navy-800 dark:text-gray-300">
           {veredictoGlobal}
           <span className="mt-0.5 block text-gray-400">
-            Lo marca el <b>peor</b> parámetro: acertar dos de tres no es recuperar
-            la verdad.
+            {uiText("Lo marca el")} <b>{uiText("peor")}</b> {uiText("parámetro: acertar dos de tres no es recuperar la verdad.")}
           </span>
         </p>
       )}

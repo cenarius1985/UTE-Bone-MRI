@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * MetaheuristicSegmentPanel
  * =========================
@@ -51,9 +52,10 @@ interface Props {
 function Slider({ label, value, set, min, max, step = 1 }: {
   label: string; value: number; set: (n: number) => void; min: number; max: number; step?: number;
 }) {
+  const uiText = useUiText();
   return (
     <label className="block text-sm">
-      <span className="flex justify-between">{label} <b>{value}</b></span>
+      <span className="flex justify-between">{uiText(label)} <b>{value}</b></span>
       <input type="range" min={min} max={max} step={step} value={value}
         onChange={e => set(Number(e.target.value))} className="mt-1 w-full accent-brand-500" />
     </label>
@@ -61,6 +63,7 @@ function Slider({ label, value, set, min, max, step = 1 }: {
 }
 
 function StepBar({ current }: { current: number }) {
+  const uiText = useUiText();
   const labels = ['Segmentar', 'Máscara', 'Refinar'];
   return (
     <ol className="flex items-center gap-0 text-xs">
@@ -71,7 +74,7 @@ function StepBar({ current }: { current: number }) {
               : i < current ? 'bg-green-500 text-white'
                 : 'bg-gray-200 text-gray-500 dark:bg-navy-700'
           }`}>{i + 1}</span>
-          <span className="ml-1 mr-2 text-gray-700 dark:text-white">{label}</span>
+          <span className="ml-1 mr-2 text-gray-700 dark:text-white">{uiText(label)}</span>
           {i < labels.length - 1 && <span className="mr-2 text-gray-300">›</span>}
         </li>
       ))}
@@ -84,6 +87,7 @@ function StepBar({ current }: { current: number }) {
 export default function MetaheuristicSegmentPanel({
   date, folder, algorithm, filename, imageType, imageUrl, imageWidth, imageHeight, onConfirmed,
 }: Props) {
+  const uiText = useUiText();
   const [phase, setPhase] = useState<Phase>('params');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -239,63 +243,62 @@ export default function MetaheuristicSegmentPanel({
       <StepBar current={stepIndex} />
 
       {error && (
-        <p className="rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 p-2 text-sm text-red-600">{error}</p>
+        <p className="rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 p-2 text-sm text-red-600">{uiText(error)}</p>
       )}
 
       {/* ── 1. Segmentar (params) ── */}
       {phase === 'params' && (
         <div className="flex flex-col gap-3">
-          <h2 className="font-semibold text-navy-700 dark:text-white">Segmentación metaheurística</h2>
+          <h2 className="font-semibold text-navy-700 dark:text-white">{uiText("Segmentación metaheurística")}</h2>
           <div className="flex flex-wrap gap-3">
-            <label className="flex flex-col gap-1 text-xs text-gray-500">Metaheurística
+            <label className="flex flex-col gap-1 text-xs text-gray-500">{uiText("Metaheurística")}
               <select value={metaheuristic} onChange={e => setMetaheuristic(e.target.value)} className={selectClass}>
                 {(options?.metaheuristics ?? ['HBA']).map(m => <option key={m} value={m}>{m}</option>)}
               </select></label>
-            <label className="flex flex-col gap-1 text-xs text-gray-500">Función objetivo
+            <label className="flex flex-col gap-1 text-xs text-gray-500">{uiText("Función objetivo")}
               <select value={objective} onChange={e => setObjective(e.target.value)} className={selectClass}>
                 {(options?.objectives ?? ['Kapur']).map(o => <option key={o} value={o}>{o}</option>)}
               </select></label>
-            <label className="flex flex-col gap-1 text-xs text-gray-500">Dimensión (umbrales)
+            <label className="flex flex-col gap-1 text-xs text-gray-500">{uiText("Dimensión (umbrales)")}
               <select value={dimension} onChange={e => setDimension(Number(e.target.value))} className={selectClass}>
                 {(options?.dimensions ?? [5]).map(d => <option key={d} value={d}>{d}</option>)}
               </select></label>
-            <label className="flex flex-col gap-1 text-xs text-gray-500">Modo
+            <label className="flex flex-col gap-1 text-xs text-gray-500">{uiText("Modo")}
               <select value={mode} onChange={e => setMode(e.target.value as 'PROD' | 'TEST')} className={selectClass}>
-                <option value="PROD">PROD (completo)</option>
-                <option value="TEST">TEST (rápido)</option>
+                <option value="PROD">{uiText("PROD (completo)")}</option>
+                <option value="TEST">{uiText("TEST (rápido)")}</option>
               </select></label>
           </div>
 
           <div className="flex flex-col gap-4 lg:flex-row">
             <div>
               <div className="mb-1 text-xs font-medium text-gray-600 dark:text-gray-300">
-                Región de interés (recomendado en imágenes ruidosas)
+                {uiText("Región de interés (recomendado en imágenes ruidosas)")}
               </div>
               {search.controls}
                 <RoiPolygonCanvas roiId={search.selected} imageUrl={imageUrl} imageWidth={imageWidth} imageHeight={imageHeight}
                 polygon={roiPolygon} onChange={setRoiPolygon} displayWidth={440} />
-              <p className="mt-1 text-[11px] text-gray-400">Click para añadir vértices (≥3). Vacío = imagen completa.</p>
+              <p className="mt-1 text-[11px] text-gray-400">{uiText("Click para añadir vértices (≥3). Vacío = imagen completa.")}</p>
             </div>
             <div className="max-w-[280px]">
-              <label className="mb-3 block text-sm">Semilla de segmentación
+              <label className="mb-3 block text-sm">{uiText("Semilla de segmentación")}
                 <input type="number" min={0} max={4294967295} step={1} value={segSeed} placeholder="42"
                   onChange={e => setSegSeed(e.target.value)}
                   className="mt-1 w-full rounded border px-2 py-1 dark:bg-navy-800" />
               </label>
-              <label className="text-xs text-gray-600 dark:text-gray-300">Recorte robusto de límites (%)
+              <label className="text-xs text-gray-600 dark:text-gray-300">{uiText("Recorte robusto de límites (%)")}
                 <input type="number" min={0} max={20} step={0.5} value={robustPct}
                   onChange={e => setRobustPct(e.target.value)}
                   className="mt-1 w-full rounded border border-gray-200 px-2 py-1 text-sm dark:border-navy-600 dark:bg-navy-800" />
               </label>
               <p className="mt-1 text-[11px] text-gray-400">
-                Descarta ese % de intensidades extremas al fijar el min/max del espacio de búsqueda
-                — excluye píxeles aislados (spikes/artefactos radiales). 0 = crudo.
+                {uiText("Descarta ese % de intensidades extremas al fijar el min/max del espacio de búsqueda — excluye píxeles aislados (spikes/artefactos radiales). 0 = crudo.")}
               </p>
             </div>
           </div>
 
           <button onClick={run} disabled={busy || !options} className={`w-fit ${btnPrimary} px-4 py-2`}>
-            {busy ? 'Iniciando…' : 'Ejecutar segmentación'}
+            {busy ? uiText("Iniciando…") : uiText("Ejecutar segmentación")}
           </button>
         </div>
       )}
@@ -304,28 +307,28 @@ export default function MetaheuristicSegmentPanel({
       {phase === 'running' && (
         <div className="flex items-center gap-3 py-6 text-sm text-gray-500">
           <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand-400 border-t-transparent" />
-          Segmentando ({metaheuristic}/{objective}, {dimension} umbrales, {mode})…
+          {uiText("Segmentando (")}{metaheuristic}/{objective}, {dimension} {uiText("umbrales,")} {mode})…
         </div>
       )}
 
       {/* ── 2. Máscara: elegir nivel ── */}
       {phase === 'levels' && segJob?.level_preview_urls && (
         <div className="flex flex-col gap-3">
-          <h2 className="font-semibold text-navy-700 dark:text-white">Selecciona el nivel del hueso</h2>
-          <p className="text-sm text-gray-500">Haz click en la imagen del nivel que corresponde al hueso cortical (normalmente el último).</p>
+          <h2 className="font-semibold text-navy-700 dark:text-white">{uiText("Selecciona el nivel del hueso")}</h2>
+          <p className="text-sm text-gray-500">{uiText("Haz click en la imagen del nivel que corresponde al hueso cortical (normalmente el último).")}</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
             {segJob.level_preview_urls.map((url, i) => (
               <button key={i} onClick={() => setSelectedLevel(i)}
                 className={`rounded-md border-2 p-1 text-center ${
                   selectedLevel === i ? 'border-brand-500 ring-2 ring-brand-300' : 'border-gray-200 dark:border-navy-600'
                 }`}>
-                <img src={url} alt={`Nivel ${i}`} className="w-full rounded object-contain" style={{ imageRendering: 'pixelated' }} />
-                <div className="mt-1 text-xs font-medium text-gray-600 dark:text-gray-300">Nivel {i}</div>
+                <img src={url} alt={uiText("Nivel {{0}}", i)} className="w-full rounded object-contain" style={{ imageRendering: 'pixelated' }} />
+                <div className="mt-1 text-xs font-medium text-gray-600 dark:text-gray-300">{uiText("Nivel")} {i}</div>
               </button>
             ))}
           </div>
           <button onClick={applyLevel} disabled={busy} className={`w-fit ${btnPrimary}`}>
-            {busy ? 'Aplicando…' : `Usar nivel ${selectedLevel} →`}
+            {busy ? uiText("Aplicando…") : uiText("Usar nivel {{0}} →", selectedLevel)}
           </button>
         </div>
       )}
@@ -333,40 +336,40 @@ export default function MetaheuristicSegmentPanel({
       {/* ── 3. Refinar (mismo layout que /admin/segmentacion) ── */}
       {phase === 'refine' && mask && (
         <div className="space-y-3">
-          <h2 className="font-semibold text-navy-700 dark:text-white">Refinar la máscara</h2>
+          <h2 className="font-semibold text-navy-700 dark:text-white">{uiText("Refinar la máscara")}</h2>
           <div className="flex flex-col gap-5 lg:flex-row">
             {/* Controles */}
             <div className="w-full max-w-[320px] space-y-4">
               <div className="rounded-md border border-gray-200 p-3 dark:border-navy-600">
-                <div className="mb-2 text-sm font-semibold text-navy-700 dark:text-white">Rellenar huecos</div>
-                <Slider label="Cierre (kernel)" value={closeKernel} set={setCloseKernel} min={1} max={11} step={2} />
+                <div className="mb-2 text-sm font-semibold text-navy-700 dark:text-white">{uiText("Rellenar huecos")}</div>
+                <Slider label={uiText("Cierre (kernel)")} value={closeKernel} set={setCloseKernel} min={1} max={11} step={2} />
                 <label className="mt-2 flex items-center gap-2 text-sm">
                   <input type="checkbox" checked={keepMarrow} onChange={e => setKeepMarrow(e.target.checked)} />
-                  Conservar cavidad medular
+                  {uiText("Conservar cavidad medular")}
                 </label>
-                <div className="mt-2"><button onClick={applyFill} disabled={busy} className={btnGhost}>Aplicar relleno</button></div>
-                {fillResp && <div className="mt-1 text-xs text-gray-500">Rellenados {fillResp.holes_filled} px · médula {fillResp.kept_marrow ? `✔ (${fillResp.marrow_area_px}px)` : '—'}</div>}
+                <div className="mt-2"><button onClick={applyFill} disabled={busy} className={btnGhost}>{uiText("Aplicar relleno")}</button></div>
+                {fillResp && <div className="mt-1 text-xs text-gray-500">{uiText("Rellenados")} {fillResp.holes_filled} {uiText("px · médula")} {fillResp.kept_marrow ? `✔ (${fillResp.marrow_area_px}px)` : '—'}</div>}
               </div>
 
               <div className="rounded-md border border-gray-200 p-3 dark:border-navy-600">
-                <div className="mb-2 text-sm font-semibold text-navy-700 dark:text-white">Suavizar bordes</div>
-                <Slider label="Apertura (kernel)" value={openKernel} set={setOpenKernel} min={1} max={11} step={2} />
-                <Slider label="Blur (mediana)" value={blurKsize} set={setBlurKsize} min={1} max={11} step={2} />
+                <div className="mb-2 text-sm font-semibold text-navy-700 dark:text-white">{uiText("Suavizar bordes")}</div>
+                <Slider label={uiText("Apertura (kernel)")} value={openKernel} set={setOpenKernel} min={1} max={11} step={2} />
+                <Slider label={uiText("Blur (mediana)")} value={blurKsize} set={setBlurKsize} min={1} max={11} step={2} />
                 <Slider label="Simplificar contorno (ε×100)" value={approxEps} set={setApproxEps} min={0} max={5} step={1} />
-                <div className="mt-2"><button onClick={applySmooth} disabled={busy} className={btnGhost}>Aplicar suavizado</button></div>
-                {smoothResp && <div className={`mt-1 text-xs ${(smoothResp as any).is_ring ? 'text-green-600' : 'text-amber-600'}`}>{(smoothResp as any).is_ring ? 'Anillo OK (borde interno + externo)' : 'Se cerró el agujero — baja los kernels'}</div>}
+                <div className="mt-2"><button onClick={applySmooth} disabled={busy} className={btnGhost}>{uiText("Aplicar suavizado")}</button></div>
+                {smoothResp && <div className={`mt-1 text-xs ${(smoothResp as any).is_ring ? 'text-green-600' : 'text-amber-600'}`}>{(smoothResp as any).is_ring ? uiText("Anillo OK (borde interno + externo)") : uiText("Se cerró el agujero — baja los kernels")}</div>}
               </div>
 
               <div className="flex flex-wrap gap-2">
-                <button onClick={resetRefine} disabled={busy} className={btnGhost}><MdUndo className="-mt-0.5 inline" /> Deshacer</button>
-                <button onClick={doConfirm} disabled={busy} className={btnPrimary}>{busy ? 'Confirmando…' : 'Confirmar máscara'}</button>
+                <button onClick={resetRefine} disabled={busy} className={btnGhost}><MdUndo className="-mt-0.5 inline" /> {uiText("Deshacer")}</button>
+                <button onClick={doConfirm} disabled={busy} className={btnPrimary}>{busy ? uiText("Confirmando…") : uiText("Confirmar máscara")}</button>
               </div>
             </div>
 
             {/* Vista grande del resultado actual */}
             <div className="flex-1">
               <div className="mb-1 text-xs text-gray-500">
-                Vista actual: {smoothResp ? 'suavizada' : fillResp ? 'rellenada' : 'cruda (nivel elegido)'} — ajusta los valores y aplica para ver el efecto.
+                {uiText("Vista actual:")} {smoothResp ? uiText("suavizada") : fillResp ? uiText("rellenada") : uiText("cruda (nivel elegido)")} {uiText("— ajusta los valores y aplica para ver el efecto.")}
               </div>
               {overlay && (
                 <ImageCanvas
@@ -376,7 +379,7 @@ export default function MetaheuristicSegmentPanel({
             </div>
           </div>
           <div className="flex justify-between">
-            <button onClick={() => setPhase('levels')} className={btnGhost}>← Otro nivel</button>
+            <button onClick={() => setPhase('levels')} className={btnGhost}>{uiText("← Otro nivel")}</button>
           </div>
         </div>
       )}

@@ -11,6 +11,7 @@
  */
 
 'use client';
+import { useUiText } from 'components/Language';
 import { useEffect, useMemo, useState } from 'react';
 import { RegistroPacienteService } from 'services/registro-paciente.service';
 import type { CampoPaciente, PacienteCreate } from 'types/patient';
@@ -53,6 +54,7 @@ function defaultsPara(defs: CampoPaciente[]): Record<string, any> {
 }
 
 export default function PatientForm({ onSubmit, loading, initialData, submitLabel, onCancel }: Props) {
+  const uiText = useUiText();
   const [defs, setDefs] = useState<CampoPaciente[] | null>(null);
   const [defsError, setDefsError] = useState<string | null>(null);
   const [valores, setValores] = useState<Record<string, any>>({});
@@ -142,10 +144,10 @@ export default function PatientForm({ onSubmit, loading, initialData, submitLabe
     `w-full rounded-lg border px-3 py-2 text-sm dark:bg-navy-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-400 ${errors[k] ? 'border-red-400' : 'border-gray-200 dark:border-navy-600'}`;
 
   if (defsError) {
-    return <p className="text-sm text-red-500">No se pudieron cargar los campos del estudio: {defsError}</p>;
+    return <p className="text-sm text-red-500">{uiText("No se pudieron cargar los campos del estudio:")} {defsError}</p>;
   }
   if (!defs) {
-    return <p className="text-sm text-gray-400">Cargando campos del estudio…</p>;
+    return <p className="text-sm text-gray-400">{uiText("Cargando campos del estudio…")}</p>;
   }
 
   const etiqueta = (c: CampoPaciente) => (
@@ -153,7 +155,7 @@ export default function PatientForm({ onSubmit, loading, initialData, submitLabe
       {c.label}
       {c.unidad && <span className="ml-1 font-normal text-gray-400">({c.unidad})</span>}
       {c.requerido ? <span className="text-red-500"> *</span>
-        : <span className="ml-1 font-normal text-gray-400">opcional</span>}
+        : <span className="ml-1 font-normal text-gray-400">{uiText("opcional")}</span>}
     </label>
   );
 
@@ -183,7 +185,7 @@ export default function PatientForm({ onSubmit, loading, initialData, submitLabe
             {(c.opciones ?? ['M', 'F']).map(s => (
               <label key={s} className="flex items-center gap-2 cursor-pointer text-sm">
                 <input type="radio" checked={v === s} onChange={() => set(c.field_key, s)} className="accent-brand-500" />
-                {s === 'M' ? 'Masculino' : s === 'F' ? 'Femenino' : s}
+                {s === 'M' ? uiText("Masculino") : s === 'F' ? uiText("Femenino") : s}
               </label>
             ))}
           </div>
@@ -195,7 +197,7 @@ export default function PatientForm({ onSubmit, loading, initialData, submitLabe
         <div key={c.field_key} className="sm:col-span-2">
           {etiqueta(c)}
           <textarea rows={2} maxLength={500} className={inputCls(c.field_key)} value={v ?? ''}
-            onChange={e => set(c.field_key, e.target.value || undefined)} placeholder="Observaciones del operador…" />
+            onChange={e => set(c.field_key, e.target.value || undefined)} placeholder={uiText("Observaciones del operador…")} />
         </div>
       );
     }
@@ -212,7 +214,7 @@ export default function PatientForm({ onSubmit, loading, initialData, submitLabe
               className={inputCls(c.field_key)} value={v ?? ''}
               onChange={e => set(c.field_key, e.target.value === '' ? undefined : Number(e.target.value))}
               placeholder={c.min != null || c.max != null ? `${c.min ?? ''}–${c.max ?? ''}` : '—'} />
-            {c.descripcion && <p className="mt-0.5 text-[10px] text-gray-400">{c.descripcion}</p>}
+            {c.descripcion && <p className="mt-0.5 text-[10px] text-gray-400">{uiText(c.descripcion)}</p>}
             {errors[c.field_key] && <p className="mt-0.5 text-xs text-red-500">{errors[c.field_key]}</p>}
           </div>
         );
@@ -252,7 +254,7 @@ export default function PatientForm({ onSubmit, loading, initialData, submitLabe
               {([true, false] as const).map(b => (
                 <label key={String(b)} className="flex items-center gap-2 cursor-pointer text-sm">
                   <input type="radio" checked={v === b} onChange={() => set(c.field_key, b)} className="accent-brand-500" />
-                  {b ? 'Sí' : 'No'}
+                  {b ? uiText("Sí") : 'No'}
                 </label>
               ))}
             </div>
@@ -275,7 +277,7 @@ export default function PatientForm({ onSubmit, loading, initialData, submitLabe
             <input type="text" maxLength={c.field_key === 'enlace' ? 200 : undefined}
               className={inputCls(c.field_key)} value={v ?? ''}
               onChange={e => set(c.field_key, e.target.value || undefined)}
-              placeholder={c.field_key === 'enlace' ? '0000-000' : (c.descripcion ?? '')} />
+              placeholder={c.field_key === 'enlace' ? '0000-000' : (uiText(c.descripcion) ?? '')} />
             {errors[c.field_key] && <p className="mt-0.5 text-xs text-red-500">{errors[c.field_key]}</p>}
           </div>
         );
@@ -301,12 +303,12 @@ export default function PatientForm({ onSubmit, loading, initialData, submitLabe
         {onCancel && (
           <button type="button" onClick={onCancel}
             className="rounded-xl border border-gray-300 px-5 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50 dark:border-navy-600 dark:text-gray-300 dark:hover:bg-navy-700 transition-colors">
-            Cancelar
+            {uiText("Cancelar")}
           </button>
         )}
         <button type="submit" disabled={loading}
           className="rounded-xl bg-brand-500 px-6 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-50 transition-colors">
-          {loading ? 'Guardando…' : (submitLabel ?? 'Registrar paciente →')}
+          {loading ? uiText("Guardando…") : (submitLabel ?? uiText("Registrar paciente →"))}
         </button>
       </div>
     </form>

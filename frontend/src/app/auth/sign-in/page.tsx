@@ -1,4 +1,5 @@
 'use client';
+import { useUiText } from 'components/Language';
 import { useLabels, Language } from 'components/Language';
 import InputField from 'components/fields/InputField';
 import Default from 'components/auth/variants/DefaultAuthLayout';
@@ -9,6 +10,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Swal from 'sweetalert2';
 
 function SignInDefault() {
+  const uiText = useUiText();
   const router = useRouter();
   const tr = useLabels();
   const searchParams = useSearchParams();
@@ -36,7 +38,7 @@ function SignInDefault() {
       if (!email || !password) {
         Swal.fire({
           icon: 'warning',
-          title: 'Campos incompletos',
+          title: uiText("Campos incompletos"),
           text: tr('Por favor ingrese correo y contraseña'),
           confirmButtonColor: '#422AFB'
         });
@@ -124,7 +126,7 @@ function SignInDefault() {
               variant="auth"
               extra="mb-3"
               label={tr('Correo Electrónico o Usuario*')}
-              placeholder="nombre@ejemplo.com"
+              placeholder={uiText("nombre@ejemplo.com")}
               id="email"
               type="text"
               value={email}

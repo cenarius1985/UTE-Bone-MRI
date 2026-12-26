@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * DicomSliceSelector — Etapa 9 (3ª actualización: fuente DICOM).
  *
@@ -32,6 +33,7 @@ interface Props {
 }
 
 export default function DicomSliceSelector({ file, info, onMaterialized, onError }: Props) {
+  const uiText = useUiText();
   const [eje, setEje] = useState<SliceAxis>('axial');
   const nCortes = info.es_3d ? info.ejes?.[eje]?.n_cortes ?? 1 : 1;
   const [indice, setIndice] = useState(0);
@@ -65,7 +67,7 @@ export default function DicomSliceSelector({ file, info, onMaterialized, onError
           }`}
         >
           {info.es_3d
-            ? `Volumen 3D ${info.volumen_shape?.join('×') ?? ''}`
+            ? uiText("Volumen 3D {{0}}", info.volumen_shape?.join('×') ?? '')
             : `Localizer 2D ${info.image_shape?.join('×') ?? ''}`}
         </span>
         {info.modality && <span className="text-gray-500">{info.modality}</span>}
@@ -85,13 +87,13 @@ export default function DicomSliceSelector({ file, info, onMaterialized, onError
                   eje === a.key ? 'bg-brand-500 text-white' : 'text-gray-600 hover:bg-gray-50 dark:text-gray-300'
                 }`}
               >
-                {a.label} <span className="text-xs opacity-70">({info.ejes?.[a.key]?.n_cortes ?? 0})</span>
+                {uiText(a.label)} <span className="text-xs opacity-70">({info.ejes?.[a.key]?.n_cortes ?? 0})</span>
               </button>
             ))}
           </div>
           <label className="block text-sm">
             <span className="flex justify-between">
-              Corte <b>{indice} / {Math.max(0, nCortes - 1)}</b>
+              {uiText("Corte")} <b>{indice} / {Math.max(0, nCortes - 1)}</b>
             </span>
             <input
               type="range"
@@ -108,7 +110,7 @@ export default function DicomSliceSelector({ file, info, onMaterialized, onError
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={previewUrl}
-        alt="preview del corte DICOM"
+        alt={uiText("preview del corte DICOM")}
         className="max-w-[460px] rounded border border-gray-200 dark:border-navy-600"
       />
 
@@ -118,7 +120,7 @@ export default function DicomSliceSelector({ file, info, onMaterialized, onError
           disabled={busy}
           className="rounded-md bg-brand-500 px-3 py-2 text-sm font-medium text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {busy ? 'Preparando…' : info.es_3d ? 'Usar este corte →' : 'Usar imagen →'}
+          {busy ? uiText("Preparando…") : info.es_3d ? uiText("Usar este corte →") : uiText("Usar imagen →")}
         </button>
       </div>
     </div>

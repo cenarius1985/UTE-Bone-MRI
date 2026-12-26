@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * PhantomPicker — Paso 2. Selección del fantoma.
  * Fantomas predefinidos (GET /phantoms) o subir uno JEMRIS .h5 (POST /phantoms/upload).
@@ -26,6 +27,7 @@ const LABELS: Record<string, string> = {
 };
 
 export default function PhantomPicker({ value, onChange }: Props) {
+  const uiText = useUiText();
   const [phantoms, setPhantoms] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -84,9 +86,9 @@ export default function PhantomPicker({ value, onChange }: Props) {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-gray-600 dark:text-gray-400">
-        Elige el modelo numérico a simular (mapas T1/T2/densidad de protones).
+        {uiText("Elige el modelo numérico a simular (mapas T1/T2/densidad de protones).")}
       </p>
-      {error && <p className="text-sm text-red-600">Error: {error}</p>}
+      {error && <p className="text-sm text-red-600">Error: {uiText(error)}</p>}
 
       <div className="flex flex-col gap-2">
         {phantoms.map((p) => (
@@ -108,12 +110,12 @@ export default function PhantomPicker({ value, onChange }: Props) {
             <MdPerson className="h-5 w-5 text-brand-500" />
             <div>
               <p className="text-sm font-semibold text-navy-700 dark:text-white">{p}</p>
-              <p className="text-xs text-gray-500">{LABELS[p] ?? ''}</p>
+              <p className="text-xs text-gray-500">{uiText(LABELS[p]) ?? ''}</p>
             </div>
           </label>
         ))}
         {phantoms.length === 0 && !error && (
-          <p className="text-sm text-gray-500">Cargando fantomas…</p>
+          <p className="text-sm text-gray-500">{uiText("Cargando fantomas…")}</p>
         )}
 
         {/* Subir fantoma JEMRIS .h5 */}
@@ -126,14 +128,14 @@ export default function PhantomPicker({ value, onChange }: Props) {
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-2 text-sm font-semibold text-navy-700 dark:text-white">
-              <MdUploadFile className="h-5 w-5 text-brand-500" /> Subir fantoma JEMRIS (.h5)
+              <MdUploadFile className="h-5 w-5 text-brand-500" /> {uiText("Subir fantoma JEMRIS (.h5)")}
             </span>
             <button
               onClick={() => fileRef.current?.click()}
               disabled={uploading}
               className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-brand-500 hover:border-brand-500 disabled:opacity-40 dark:border-navy-600"
             >
-              {uploading ? 'Subiendo…' : 'Elegir .h5'}
+              {uploading ? uiText("Subiendo…") : uiText("Elegir .h5")}
             </button>
             <input
               ref={fileRef}
@@ -148,7 +150,7 @@ export default function PhantomPicker({ value, onChange }: Props) {
             />
           </div>
           {value.type === 'upload' && value.name && (
-            <p className="mt-2 text-xs text-green-600">Fantoma cargado: {value.name}</p>
+            <p className="mt-2 text-xs text-green-600">{uiText("Fantoma cargado:")} {value.name}</p>
           )}
           {uploadError && <p className="mt-2 text-xs text-red-600">Error: {uploadError}</p>}
         </div>
@@ -168,14 +170,14 @@ export default function PhantomPicker({ value, onChange }: Props) {
           >
             <option value="T1">T1</option>
             <option value="T2">T2</option>
-            <option value="ρ">ρ (densidad)</option>
+            <option value="ρ">{uiText("ρ (densidad)")}</option>
           </select>
           <button
             onClick={() => loadPreview()}
             disabled={previewLoading}
             className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-navy-700 hover:border-brand-500 hover:text-brand-500 disabled:opacity-40 dark:border-navy-600 dark:text-white"
           >
-            <MdImage /> {previewLoading ? 'Generando…' : 'Ver mapa del fantoma'}
+            <MdImage /> {previewLoading ? uiText("Generando…") : uiText("Ver mapa del fantoma")}
           </button>
         </div>
         {previewError && <p className="mt-2 text-sm text-red-600">Error: {previewError}</p>}

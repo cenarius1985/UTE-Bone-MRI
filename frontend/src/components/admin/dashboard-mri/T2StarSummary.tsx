@@ -1,4 +1,5 @@
 'use client';
+import { useUiText } from 'components/Language';
 import Card from 'components/card';
 import type { T2Stats } from 'types/dashboard';
 
@@ -56,6 +57,7 @@ function getEstado(
 }
 
 const T2StarSummary = ({ t2star }: T2StarSummaryProps) => {
+  const uiText = useUiText();
   if (!t2star) return null;
 
   /*
@@ -81,15 +83,15 @@ const T2StarSummary = ({ t2star }: T2StarSummaryProps) => {
     <Card extra="w-full p-4">
       <div className="mb-4 w-full text-left">
         <h4 className="text-xl font-bold text-navy-700 dark:text-white">
-          Resumen T2* por Compartimento
+          {uiText("Resumen T2* por Compartimento")}
         </h4>
         <p className="mt-1 text-sm text-gray-500">
-          Medias sobre <b>{nUsados}</b> análisis originales fiables
+          {uiText("Medias sobre")} <b>{nUsados}</b> {uiText("análisis originales fiables")}
           {exclusiones.length > 0 && (
-            <> · excluidos: {exclusiones.join(', ')}</>
+            <> {uiText("· excluidos:")} {exclusiones.join(', ')}</>
           )}
           {t2star.n_sin_evaluar ? (
-            <> · {t2star.n_sin_evaluar} previos sin evaluar (cuentan)</>
+            <> · {t2star.n_sin_evaluar} {uiText("previos sin evaluar (cuentan)")}</>
           ) : null}
         </p>
       </div>
@@ -101,16 +103,16 @@ const T2StarSummary = ({ t2star }: T2StarSummaryProps) => {
                 Compartimento
               </th>
               <th className="px-3 py-2 text-right font-medium text-gray-600 dark:text-gray-300">
-                Media (us)
+                {uiText("Media (us)")}
               </th>
               <th className="px-3 py-2 text-right font-medium text-gray-600 dark:text-gray-300">
                 SD
               </th>
               <th className="px-3 py-2 text-center font-medium text-gray-600 dark:text-gray-300">
-                Referencia
+                {uiText("Referencia")}
               </th>
               <th className="px-3 py-2 text-center font-medium text-gray-600 dark:text-gray-300">
-                Estado
+                {uiText("Estado")}
               </th>
             </tr>
           </thead>
@@ -124,7 +126,7 @@ const T2StarSummary = ({ t2star }: T2StarSummaryProps) => {
                   className="border-b border-gray-100 dark:border-navy-700"
                 >
                   <td className="px-3 py-2 font-medium text-navy-700 dark:text-white">
-                    {ref.label}
+                    {uiText(ref.label)}
                   </td>
                   <td className="px-3 py-2 text-right text-gray-700 dark:text-gray-300">
                     {media === 0 ? 'N/A' : media.toFixed(1)}
@@ -139,7 +141,7 @@ const T2StarSummary = ({ t2star }: T2StarSummaryProps) => {
                     <span
                       className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${estado.color}`}
                     >
-                      {estado.label}
+                      {uiText(estado.label)}
                     </span>
                   </td>
                 </tr>
@@ -158,7 +160,7 @@ const T2StarSummary = ({ t2star }: T2StarSummaryProps) => {
       {hayVeredicto && (
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-gray-100 dark:border-navy-700 pt-3">
           <span className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-            Veredicto AICc
+            {uiText("Veredicto AICc")}
           </span>
           <span className="rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-semibold text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">
             3-Comp: {rec3}
@@ -168,15 +170,15 @@ const T2StarSummary = ({ t2star }: T2StarSummaryProps) => {
           </span>
           {sinVeredicto > 0 && (
             <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-500 dark:bg-navy-700 dark:text-gray-400">
-              sin veredicto: {sinVeredicto}
+              {uiText("sin veredicto:")} {sinVeredicto}
             </span>
           )}
           {nPodados > 0 && (
             <span
               className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-500/20 dark:text-amber-300"
-              title="Análisis donde la poda por parsimonia eliminó al menos un pool (fracción fijada en 0)"
+              title={uiText("Análisis donde la poda por parsimonia eliminó al menos un pool (fracción fijada en 0)")}
             >
-              ⚠ {nPodados} con pool podado
+              ⚠ {nPodados} {uiText("con pool podado")}
             </span>
           )}
         </div>

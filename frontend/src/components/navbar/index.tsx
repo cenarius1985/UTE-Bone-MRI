@@ -241,7 +241,7 @@ const Navbar = (props: {
               width={40}
               height={40}
               src={photoURL || avatar}
-              alt="User Avatar"
+              alt={tr('Avatar de usuario')}
             />
           }
           classNames={'py-2 top-8 -left-[180px] w-max'}

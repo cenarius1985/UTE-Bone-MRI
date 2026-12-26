@@ -59,3 +59,7 @@ En **Administración → Carpeta de proyectos**, pulsa **Cambiar carpeta**. El s
 El lanzador detiene las escrituras, respalda MongoDB, detiene WSL y copia los resultados, la configuración y el disco virtual. Reserva espacio para una copia completa, incluido el tamaño expandido del disco. Verifica SHA-256, registra el disco copiado y comprueba los servicios, los montajes, MongoDB y el acceso web antes de sustituir la selección. Mantén conectados ambos discos. La carpeta original y la distribución anterior se conservan. No arranques ambas copias simultáneamente.
 
 Si la copia falla, vuelve a abrir el lanzador y comprueba el origen. No utilices destinos marcados con `.migration-incomplete`. Tras el cambio, consulta `.mri-us/distribution` para conocer el nombre activo y reemplaza MRI-US por ese nombre en los comandos de WSL. No muevas el disco virtual manualmente. La migración integral de una instalación WSL2 real sigue pendiente de validación en un equipo de prueba.
+
+## Idioma del navegador
+
+En el primer inicio, el instalador abre el panel en el idioma elegido. Si el navegador ya tiene una preferencia, se conserva. Puedes cambiarla con EN / ES al iniciar sesión o desde la barra superior. El ejecutable contiene ambos catálogos. La traducción no requiere servidores externos ni descargar modelos.

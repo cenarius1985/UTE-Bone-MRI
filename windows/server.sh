@@ -8,6 +8,7 @@ export DEBIAN_FRONTEND=noninteractive
 action=${1:-start}
 say() { if [[ $language == es ]]; then echo "$2"; else echo "$1"; fi; }
 language=${2:-en}
+case "$language" in en|es) ;; *) exit 2 ;; esac
 case "$action" in start|build|stop|backup|probe) ;; *) exit 2 ;; esac
 [[ ${WSL_DISTRO_NAME:-} =~ ^MRI-US(-[a-f0-9]{32})?$ && $EUID == 0 && -f .mri-us-docker ]] || {
     say "Run this from the private MRI-US distribution and installation folder." "Se requiere la distribución privada MRI-US y la carpeta de instalación." >&2
@@ -99,7 +100,7 @@ fi
 for i in {1..120}; do
     if curl -fsS --max-time 3 http://localhost:5770/ >/dev/null 2>&1; then
         say "MRI-US ready at http://localhost:5770/" "MRI-US disponible en http://localhost:5770/"
-        /mnt/c/Windows/explorer.exe http://localhost:5770/ || true
+        /mnt/c/Windows/explorer.exe "http://localhost:5770/admin/default?lang=$language" || true
         # Keep the WSL session alive until the project is stopped.
         while [[ -n $("${compose[@]}" ps -q --status running nginx) ]]; do sleep 15; done
         exit

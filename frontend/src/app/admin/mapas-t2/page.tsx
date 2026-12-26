@@ -1,5 +1,6 @@
 'use client';
 
+import { currentRegion, useUiText } from 'components/Language';
 /**
  * Página /admin/mapas-t2/
  *
@@ -12,6 +13,7 @@
  *   6. Historial                             (panel paralelo siempre visible)
  */
 
+import { useLabels } from 'components/Language';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MdMap, MdCheckCircle, MdError, MdRefresh } from 'react-icons/md';
 
@@ -54,6 +56,7 @@ function extractPacienteId(folder: string | undefined): string | undefined {
 const STEPS = ['Selección', 'Alineación', 'Segmentación', 'Cálculo T2', 'Visualización'] as const;
 
 function Stepper({ current }: { current: number }) {
+  const uiText = useUiText();
   return (
     <ol className="flex items-center gap-0 text-xs">
       {STEPS.map((label, i) => (
@@ -75,7 +78,7 @@ function Stepper({ current }: { current: number }) {
               i === current ? 'font-semibold text-gray-700 dark:text-white' : 'text-gray-400'
             }`}
           >
-            {label}
+            {uiText(label)}
           </span>
           {i < STEPS.length - 1 && (
             <span className={`mx-1 text-gray-200 dark:text-navy-600 ${i < current ? 'text-brand-300' : ''}`}>›</span>
@@ -89,6 +92,7 @@ function Stepper({ current }: { current: number }) {
 // ── Polling helpers ──────────────────────────────────────────────────────────
 
 function RepeatSummary({id,title}:{id:string;title:string}){
+  const uiText = useUiText();
   const base='/api/mapas-t2/api/v1/t2-map/'+encodeURIComponent(id)+'/repetitions/';
   const [data,setData]=useState<{quartiles_us:number[]|null;runs:{usable:number;median_us:number|null}[];seed:number}>();
   const [error,setError]=useState(false);
@@ -98,14 +102,14 @@ function RepeatSummary({id,title}:{id:string;title:string}){
       .then(v=>{if(live)setData(v);}).catch(()=>{if(live)setError(true);});
     return ()=>{live=false;};
   },[base]);
-  if(error)return <p>{title} · No se pudo recuperar el resumen.</p>;
-  if(!data)return <p>Recuperando repeticiones…</p>;
+  if(error)return <p>{uiText(title)} {uiText("· No se pudo recuperar el resumen.")}</p>;
+  if(!data)return <p>{uiText("Recuperando repeticiones…")}</p>;
   const ms=(v:number|null)=>v==null?'sin datos':(v/1000).toFixed(3);
   const q=data.quartiles_us;
   return <details className="my-2 rounded border p-3 text-sm">
-    <summary>{title} · {data.runs.length} ejecuciones · {q?'Mediana '+ms(q[1])+' ms [Q1 '+ms(q[0])+', Q3 '+ms(q[2])+']':'Sin píxeles fiables'}</summary>
-    <p>Medianas de la máscara cortical sobre píxeles fiables · semilla {data.seed}. El mapa principal conserva el primer ajuste.</p>
-    {data.runs.map((r,i)=><p key={i}>#{i+1} · {ms(r.median_us)} ms · {r.usable} píxeles</p>)}
+    <summary>{uiText(title)} · {data.runs.length} {uiText("ejecuciones ·")} {q?'Mediana '+ms(q[1])+' ms [Q1 '+ms(q[0])+', Q3 '+ms(q[2])+']':uiText("Sin píxeles fiables")}</summary>
+    <p>{uiText("Medianas de la máscara cortical sobre píxeles fiables · semilla")} {data.seed}{uiText(". El mapa principal conserva el primer ajuste.")}</p>
+    {data.runs.map((r,i)=><p key={i}>#{i+1} · {ms(r.median_us)} ms · {r.usable} {uiText("píxeles")}</p>)}
     {['summary','runs','median','q25','q75','count'].map((key,i)=><a key={key} className="mr-3 underline" href={base+key} download>{['Resumen','Ajustes','Mediana','Q1','Q3','Conteo'][i]}</a>)}
   </details>;
 }
@@ -129,6 +133,8 @@ function usePollingT2Job(jobId: string | null, intervalMs = 1500) {
 // ── Página ───────────────────────────────────────────────────────────────────
 
 export default function MapasT2Page() {
+  const uiText = useUiText();
+  const tr = useLabels();
   const [step, setStep] = useState(0);
 
   // 1. Selección de reconstrucción
@@ -216,7 +222,7 @@ export default function MapasT2Page() {
   // ── Helpers para historial ─────────────────────────────────────────────────
 
   function pushHistory(kind: 't2'|'wf'|'seg'|'t2w'|'t2f', id: string, label: string) {
-    setHistory((h) => [{ id, label, kind, created_at: new Date().toLocaleTimeString('es-CL') }, ...h]);
+    setHistory((h) => [{ id, label, kind, created_at: new Date().toLocaleTimeString(currentRegion()) }, ...h]);
   }
 
   // ── Acción: lanzar alineación ──────────────────────────────────────────────
@@ -376,7 +382,7 @@ export default function MapasT2Page() {
       <div className="flex flex-wrap items-center gap-3">
         <MdMap className="text-3xl text-brand-500" />
         <h1 className="text-xl font-bold text-gray-800 dark:text-white">
-          Mapas T2 — Hueso Cortical (con/sin separación agua/grasa)
+          {uiText("Mapas T2 — Hueso Cortical (con/sin separación agua/grasa)")}
         </h1>
         <div className="ml-auto"><Stepper current={step} /></div>
       </div>
@@ -395,17 +401,17 @@ export default function MapasT2Page() {
           {step === 0 && (
             <Card extra="p-4">
               <h2 className="mb-3 text-lg font-bold text-gray-800 dark:text-white">
-                1. Selecciona la reconstrucción
+                {uiText("1. Selecciona la reconstrucción")}
               </h2>
               <div className="max-h-[50vh] overflow-y-auto rounded border border-gray-200 dark:border-navy-600">
                 <table className="min-w-full text-sm">
                   <thead className="bg-gray-50 dark:bg-navy-700">
                     <tr className="text-left text-xs text-gray-600 dark:text-gray-300">
-                      <th className="px-3 py-2">Fecha</th>
-                      <th className="px-3 py-2">Paciente</th>
-                      <th className="px-3 py-2">Folder</th>
-                      <th className="px-3 py-2">Algoritmos</th>
-                      <th className="px-3 py-2">Imágenes</th>
+                      <th className="px-3 py-2">{uiText("Fecha")}</th>
+                      <th className="px-3 py-2">{uiText("Paciente")}</th>
+                      <th className="px-3 py-2">{uiText("Folder")}</th>
+                      <th className="px-3 py-2">{uiText("Algoritmos")}</th>
+                      <th className="px-3 py-2">{uiText("Imágenes")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100 dark:divide-navy-700">
@@ -457,12 +463,12 @@ export default function MapasT2Page() {
                       <p className="flex items-center gap-2">
                         {seriesInfo.validation.eligible ? <MdCheckCircle /> : <MdError />}
                         <strong>
-                          {seriesInfo.validation.eligible ? 'Serie elegible para T2*' : 'Serie NO elegible'}
+                          {seriesInfo.validation.eligible ? uiText("Serie elegible para T2*") : uiText("Serie NO elegible")}
                         </strong>
                       </p>
                       <p className="text-xs mt-1">
                         bit-depth: {seriesInfo.bit_depth} ({seriesInfo.image_mode}) ·
-                        TEs: {seriesInfo.te_count} · rango {seriesInfo.te_us_min}–{seriesInfo.te_us_max} µs
+                        TEs: {seriesInfo.te_count} {uiText("· rango")} {seriesInfo.te_us_min}–{seriesInfo.te_us_max} µs
                       </p>
                       {seriesInfo.validation.reasons.map((r, i) => (
                         <p key={i} className="text-xs mt-1">• {r}</p>
@@ -475,7 +481,7 @@ export default function MapasT2Page() {
                     disabled={!seriesInfo?.validation.eligible}
                     className="rounded bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-50"
                   >
-                    Continuar → Alineación
+                    {uiText("Continuar → Alineación")}
                   </button>
                 </div>
               )}
@@ -486,32 +492,29 @@ export default function MapasT2Page() {
           {step === 1 && selRec && (
             <Card extra="p-4">
               <h2 className="mb-3 text-lg font-bold text-gray-800 dark:text-white">
-                2. Alineación obligatoria (ECC rígido)
+                {uiText("2. Alineación obligatoria (ECC rígido)")}
               </h2>
               <p className="mb-3 text-xs text-gray-500">
-                Se comprueban los ecos y se reutiliza la alineación existente. Si está incompleta se repara sin tocar los originales.
-                Preserva bit-depth uint16.
+                {uiText("Se comprueban los ecos y se reutiliza la alineación existente. Si está incompleta se repara sin tocar los originales. Preserva bit-depth uint16.")}
               </p>
               {!alignJob ? (
                 <button
                   disabled={checking} onClick={startAlignment}
                   className="rounded bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600"
                 >
-                  {checking?'Verificando alineación…':'Reintentar comprobación'}
+                  {checking?uiText("Verificando alineación…"):uiText("Reintentar comprobación")}
                 </button>
               ) : (
                 <div className="space-y-2">
                   <p className="text-sm">
-                    <strong>Status:</strong> {alignJob.status} — {alignJob.message}
+                    <strong>{tr('Estado:')}</strong> {uiText(alignJob.status)} — {uiText(alignJob.message)}
                   </p>
                   {alignJob.metrics && (
                     <p className="text-xs text-gray-600 dark:text-gray-300">
-                      Desplazamiento promedio: {alignJob.metrics.desplazamiento_promedio.toFixed(2)} px ·
-                      máximo: {alignJob.metrics.desplazamiento_max.toFixed(2)} px ·
-                      N imágenes: {alignJob.metrics.n_imagenes}
+                      {uiText("Desplazamiento promedio:")} {alignJob.metrics.desplazamiento_promedio.toFixed(2)} {uiText("px · máximo:")} {alignJob.metrics.desplazamiento_max.toFixed(2)} {uiText("px · N imágenes:")} {alignJob.metrics.n_imagenes}
                     </p>
                   )}
-                  {alignJob.error && <p className="text-sm text-red-500">{alignJob.error}</p>}
+                  {alignJob.error && <p className="text-sm text-red-500">{uiText(alignJob.error)}</p>}
                 </div>
               )}
               {alignError && <p className="text-sm text-red-500 mt-2">{alignError}</p>}
@@ -522,7 +525,7 @@ export default function MapasT2Page() {
           {step === 2 && refImageUrl && refImageInfo && (
             <Card extra="p-4">
               <h2 className="mb-3 text-lg font-bold text-gray-800 dark:text-white">
-                3. Segmentación cortical
+                {uiText("3. Segmentación cortical")}
               </h2>
               <SharedSegmentation key={selRec!.date+selRec!.folder+selAlgo}
                 date={selRec!.date} folder={selRec!.folder} algorithm={selAlgo}
@@ -535,21 +538,21 @@ export default function MapasT2Page() {
           {step === 3 && segId && (
             <Card extra="p-4">
               <h2 className="mb-3 text-lg font-bold text-gray-800 dark:text-white">
-                4. Cálculo de mapas T2*
+                {uiText("4. Cálculo de mapas T2*")}
               </h2>
               <label className="mb-3 block text-sm">
-                Ejecuciones por píxel de la ROI (1–50)
+                {uiText("Ejecuciones por píxel de la ROI (1–50)")}
                 <input className="mx-2 w-20 rounded border p-1 dark:bg-navy-800" type="number" min={1} max={50} disabled={!!t2Id} value={repeats} onChange={e=>setRepeats(+e.target.value)}/>
               </label>
-              <label>Semilla <input className="mx-2 w-28 rounded border p-1 dark:bg-navy-800" type="number" min={0} max={2147483647} disabled={!!t2Id} value={seed} onChange={e=>setSeed(+e.target.value)}/></label>
-              <p className="my-2 text-xs">Se conservan los ecos y se varía el T2* inicial en los ajustes de señal total, agua y grasa.</p>
+              <label>{uiText("Semilla")} <input className="mx-2 w-28 rounded border p-1 dark:bg-navy-800" type="number" min={0} max={2147483647} disabled={!!t2Id} value={seed} onChange={e=>setSeed(+e.target.value)}/></label>
+              <p className="my-2 text-xs">{uiText("Se conservan los ecos y se varía el T2* inicial en los ajustes de señal total, agua y grasa.")}</p>
               <label className="mb-3 block text-sm">
-                Modelo para la magnitud total
+                {uiText("Modelo para la magnitud total")}
                 <select value={totalModel} disabled={!!t2Id}
                   onChange={e => setTotalModel(e.target.value as 'mono' | 'mono-fat')}
                   className="ml-2 rounded border px-2 py-1 dark:bg-navy-800">
                   <option value="mono">Mono Rician</option>
-                  <option value="mono-fat">Mono Rician con grasa (0,55 T)</option>
+                  <option value="mono-fat">{uiText("Mono Rician con grasa (0,55 T)")}</option>
                 </select>
               </label>
               <label className="mb-3 inline-flex items-center gap-2 text-sm">
@@ -558,13 +561,13 @@ export default function MapasT2Page() {
                   checked={includeSeparation}
                   onChange={(e) => setIncludeSeparation(e.target.checked)}
                 />
-                Incluir separación agua/grasa (hmrGC + T2 water + T2 fat)
+                {uiText("Incluir separación agua/grasa (hmrGC + T2 water + T2 fat)")}
               </label>
               {includeSeparation && (
-                <label className="block mb-3 text-sm">Graph Cuts multirresolución
+                <label className="block mb-3 text-sm">{uiText("Graph Cuts multirresolución")}
                   <select className="ml-2" value={graphEngine} disabled={!!t2Id}
                     onChange={e => setGraphEngine(e.target.value as typeof graphEngine)}>
-                    <option value="hmrgc_python">hmrGC · referencia</option>
+                    <option value="hmrgc_python">{uiText("hmrGC · referencia")}</option>
                     <option value="julia_cpu">Julia CPU</option>
                     <option value="julia_cuda">Julia CUDA</option>
                   </select>
@@ -575,40 +578,40 @@ export default function MapasT2Page() {
                 disabled={!!t2Id}
                 className="block rounded bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-50"
               >
-                Iniciar pipeline
+                {uiText("Iniciar pipeline")}
               </button>
               {pipelineStatus && (
                 <p className="mt-3 text-sm text-gray-700 dark:text-gray-300">{pipelineStatus}</p>
               )}
               {t2Job && (
                 <p className="text-xs text-gray-500 mt-1">
-                  Total: {t2Job.status} {t2Job.n_pixels_fit !== null && `· n_fitted=${t2Job.n_pixels_fit}`}
+                  Total: {uiText(t2Job.status)} {t2Job.n_pixels_fit !== null && `· n_fitted=${t2Job.n_pixels_fit}`}
                 </p>
               )}
               {wfJob && (
                 <p className="text-xs text-gray-500">
-                  WF: {wfJob.status} {wfJob.n_echoes !== null && `· ${wfJob.n_echoes} ecos`}
+                  WF: {uiText(wfJob.status)} {wfJob.n_echoes !== null && uiText("· {{0}} ecos", wfJob.n_echoes)}
                 </p>
               )}
               {wfId && wfJob?.status === 'COMPLETED' && (
                 <fieldset disabled={testing} className="my-3 rounded border p-3 text-sm">
-                  <legend>Comparación de Graph Cuts</legend>
-                  <p>Compara el error absoluto medio frente a la separación actual sin reemplazar mapas.</p>
-                  <label>Motor <select value={engine} onChange={e => setEngine(e.target.value as typeof engine)}>
+                  <legend>{uiText("Comparación de Graph Cuts")}</legend>
+                  <p>{uiText("Compara el error absoluto medio frente a la separación actual sin reemplazar mapas.")}</p>
+                  <label>{uiText("Motor")} <select value={engine} onChange={e => setEngine(e.target.value as typeof engine)}>
                     <option value="julia_cpu">Julia CPU</option>
                     <option value="julia_cuda">Julia CUDA</option>
                   </select></label>
-                  <label className="mx-2">Factor de regularización <input type="number" className="w-20"
+                  <label className="mx-2">{uiText("Factor de regularización")} <input type="number" className="w-20"
                     min={0.001} max={10} step={0.001} value={smooth}
                     onChange={e => setSmooth(Number(e.target.value))} /></label>
                   <button type="button" className="underline" disabled={smooth <= 0 || smooth > 10}
-                    onClick={() => compareDixon(wfId)}>{testing ? 'Calculando…' : 'Comparar'}</button>
+                    onClick={() => compareDixon(wfId)}>{testing ? uiText("Calculando…") : uiText("Comparar")}</button>
                   <p aria-live="polite">{comparison}</p>
                 </fieldset>
               )}
               {sepStatus && (
                 <p className="text-xs text-gray-500">
-                  Sep T2: water={sepStatus.water.status} · fat={sepStatus.fat.status} · overall={sepStatus.overall_status}
+                  {uiText("Sep T2: water=")}{uiText(sepStatus.water.status)} · {uiText("Grasa")}={uiText(sepStatus.fat.status)} · {uiText("Estado:")} {uiText(sepStatus.overall_status)}
                 </p>
               )}
               {pipelineError && <p className="text-sm text-red-500 mt-2">{pipelineError}</p>}
@@ -617,14 +620,14 @@ export default function MapasT2Page() {
 
           {/* ── Paso 5: Visualización ────────────────────────────────── */}
           {step===4&&repeats>1&&<Card extra="p-4">
-            {t2Id&&<RepeatSummary id={t2Id} title="Total"/>}
-            {t2WaterId&&<RepeatSummary id={t2WaterId} title="Agua"/>}
-            {t2FatId&&<RepeatSummary id={t2FatId} title="Grasa"/>}
+            {t2Id&&<RepeatSummary id={t2Id} title={uiText("Total")}/>}
+            {t2WaterId&&<RepeatSummary id={t2WaterId} title={uiText("Agua")}/>}
+            {t2FatId&&<RepeatSummary id={t2FatId} title={uiText("Grasa")}/>}
           </Card>}
           {step === 4 && overlaysSlots.length > 0 && (
             <Card extra="p-4">
               <h2 className="mb-3 text-lg font-bold text-gray-800 dark:text-white">
-                5. Visualización comparativa
+                {uiText("5. Visualización comparativa")}
               </h2>
               <T2OverlayViewer
                 slots={overlaysSlots}
@@ -659,7 +662,7 @@ export default function MapasT2Page() {
               {collageSrc && (
                 <div className="mt-4 rounded border border-gray-200 dark:border-navy-600 p-2">
                   <p className="mb-1 text-sm font-semibold text-gray-700 dark:text-gray-200">
-                    Collage diagnóstico hmrGC (Etapa 6.b)
+                    {uiText("Collage diagnóstico hmrGC (Etapa 6.b)")}
                   </p>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -677,10 +680,10 @@ export default function MapasT2Page() {
         <div className="lg:col-span-1">
           <Card extra="p-4">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200">Historial sesión</h3>
+              <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200">{uiText("Historial sesión")}</h3>
               <button
                 onClick={() => setHistory([])}
-                title="Limpiar historial visible"
+                title={uiText("Limpiar historial visible")}
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
               >
                 <MdRefresh />

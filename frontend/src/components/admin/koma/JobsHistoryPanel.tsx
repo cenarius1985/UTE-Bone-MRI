@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * JobsHistoryPanel — historial lateral de jobs (GET /jobs).
  * Clic en un job → lo carga en el visor de resultados.
@@ -19,6 +20,7 @@ interface Props {
 }
 
 export default function JobsHistoryPanel({ refreshKey, activeId, onSelect }: Props) {
+  const uiText = useUiText();
   const [jobs, setJobs] = useState<JobResult[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -36,15 +38,15 @@ export default function JobsHistoryPanel({ refreshKey, activeId, onSelect }: Pro
     <Card extra="p-5">
       <div className="mb-3 flex items-center justify-between">
         <span className="flex items-center gap-2 text-base font-bold text-navy-700 dark:text-white">
-          <MdHistory className="h-5 w-5" /> Historial
+          <MdHistory className="h-5 w-5" /> {uiText("Historial")}
         </span>
         <button onClick={load} className="flex items-center gap-1 text-xs text-brand-500 hover:underline">
-          <MdRefresh /> {loading ? '…' : 'Actualizar'}
+          <MdRefresh /> {loading ? '…' : uiText("Actualizar")}
         </button>
       </div>
 
       {jobs.length === 0 ? (
-        <p className="text-sm text-gray-500">Sin jobs todavía.</p>
+        <p className="text-sm text-gray-500">{uiText("Sin jobs todavía.")}</p>
       ) : (
         <div className="flex max-h-[28rem] flex-col gap-2 overflow-auto">
           {jobs.map((j) => (

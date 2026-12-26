@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * TricomponentGuide
  * =================
@@ -336,6 +337,7 @@ const STEPS: GuideStep[] = [
 
 
 export default function TricomponentGuide() {
+  const uiText = useUiText();
   const [open, setOpen] = useState(false);
 
   return (
@@ -347,14 +349,14 @@ export default function TricomponentGuide() {
         <div className="flex items-center gap-2.5">
           <MdMenuBook className="h-5 w-5 text-brand-500 flex-shrink-0" />
           <span className="text-base font-bold text-navy-700 dark:text-white">
-            Documentación de uso
+            {uiText("Documentación de uso")}
           </span>
           <span className="text-xs text-gray-400 font-normal hidden sm:inline">
-            — ROI guardadas · franjas · S0–S7 · Julia y fase · repeticiones · fiabilidad a 0,55 T · Rician, MLE/LSQ e IA
+            {uiText("— ROI guardadas · franjas · S0–S7 · Julia y fase · repeticiones · fiabilidad a 0,55 T · Rician, MLE/LSQ e IA")}
           </span>
         </div>
         <div className="flex items-center gap-1.5 flex-shrink-0 text-brand-500">
-          <span className="text-xs font-medium">{open ? 'Ocultar' : 'Ver guía'}</span>
+          <span className="text-xs font-medium">{open ? uiText("Ocultar") : uiText("Ver guía")}</span>
           {open ? <MdExpandLess className="h-5 w-5" /> : <MdExpandMore className="h-5 w-5" />}
         </div>
       </button>
@@ -369,14 +371,14 @@ export default function TricomponentGuide() {
                 </div>
                 <div className="flex flex-col gap-1.5 pt-0.5 min-w-0 flex-1">
                   <p className="font-semibold text-navy-700 dark:text-white text-sm">
-                    {titulo}
+                    {uiText(titulo)}
                   </p>
                   <p className="text-sm text-gray-500 leading-relaxed whitespace-pre-line">
-                    {desc}
+                    {uiText(desc)}
                   </p>
                   {code && (
                     <pre className="bg-gray-50 dark:bg-navy-700 rounded-lg px-3 py-2 text-xs font-mono text-gray-600 dark:text-gray-300 whitespace-pre-wrap leading-relaxed overflow-x-auto">
-                      {code}
+                      {uiText(code)}
                     </pre>
                   )}
                   {links && links.length > 0 && (
@@ -390,7 +392,7 @@ export default function TricomponentGuide() {
                             className="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline dark:text-brand-300"
                           >
                             <MdOpenInNew className="h-3.5 w-3.5" />
-                            {l.label}
+                            {uiText(l.label)}
                           </a>
                         </li>
                       ))}

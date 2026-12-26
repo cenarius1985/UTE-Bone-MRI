@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * ThicknessBandCanvas
  * ===================
@@ -45,6 +46,7 @@ export default function ThicknessBandCanvas({
   imageUrl, imageWidth, imageHeight, start, end, onChange,
   bands, rotationDeg = 0, spacing = null, displayWidth = 460,
 }: Props) {
+  const uiText = useUiText();
   const distPx = start && end ? Math.hypot(end.x - start.x, end.y - start.y) : 0;
   // mm del tramo según la dirección del EJE (anisotropía del DICOM: sy≠sx)
   const distMm = start && end && spacing && distPx > 0
@@ -153,7 +155,7 @@ export default function ThicknessBandCanvas({
         redrawKey={`${start?.x}-${start?.y}-${end?.x}-${end?.y}-${rotationDeg}-${bands}`}
         cursor="crosshair"
       />
-      <p className="mt-1 text-xs text-gray-500">{caption}</p>
+      <p className="mt-1 text-xs text-gray-500">{uiText(caption)}</p>
     </div>
   );
 }

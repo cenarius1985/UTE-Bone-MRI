@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * Monte Carlo: N repeticiones del mismo escenario con semillas distintas.
  *
@@ -54,6 +55,7 @@ const val = (v: number | null) =>
  * unos rectángulos, y la dependencia costaría más que el código.
  */
 function Histograma({ e }: { e: EstadisticoParametro }) {
+  const uiText = useUiText();
   const vals = e.valores ?? [];
   if (vals.length < 2) return null;
 
@@ -93,7 +95,7 @@ function Histograma({ e }: { e: EstadisticoParametro }) {
       </svg>
       <div className="flex justify-between text-[9px] text-gray-400">
         <span>{val(min)}</span>
-        {xVerdad != null && <span className="text-emerald-600">▲ verdad</span>}
+        {xVerdad != null && <span className="text-emerald-600">{uiText("▲ verdad")}</span>}
         <span>{val(max)}</span>
       </div>
     </div>
@@ -101,6 +103,7 @@ function Histograma({ e }: { e: EstadisticoParametro }) {
 }
 
 function FilaParametro({ e }: { e: EstadisticoParametro }) {
+  const uiText = useUiText();
   const sesgo = e.sesgo_mediana_relativo;
   const disp = e.dispersion_relativa;
   const haySesgo = sesgo != null && Math.abs(sesgo) > 0.10;
@@ -113,44 +116,44 @@ function FilaParametro({ e }: { e: EstadisticoParametro }) {
           {e.parametro}
         </span>
         <span className="text-[11px] text-gray-400">
-          verdad {val(e.verdadero)} · {e.n_validos} repeticiones
+          {uiText("verdad")} {val(e.verdadero)} · {e.n_validos} {uiText("repeticiones")}
         </span>
         {haySesgo && (
           <span className="rounded-md bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold
                            text-red-700 dark:bg-red-500/20 dark:text-red-300">
-            sesgo
+            {uiText("sesgo")}
           </span>
         )}
         {!haySesgo && hayCola && (
           <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold
                            text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
-            muy disperso
+            {uiText("muy disperso")}
           </span>
         )}
       </div>
 
       <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-4">
         <div>
-          <p className="text-[10px] uppercase text-gray-400">Mediana</p>
+          <p className="text-[10px] uppercase text-gray-400">{uiText("Mediana")}</p>
           <p className="font-mono text-xs text-gray-800 dark:text-white">{val(e.mediana)}</p>
           <p className={`text-[10px] ${haySesgo ? 'font-semibold text-red-600' : 'text-gray-400'}`}>
-            {pct(sesgo)} de sesgo
+            {pct(sesgo)} {uiText("de sesgo")}
           </p>
         </div>
         <div>
-          <p className="text-[10px] uppercase text-gray-400">Media</p>
+          <p className="text-[10px] uppercase text-gray-400">{uiText("Media")}</p>
           <p className="font-mono text-xs text-gray-600 dark:text-gray-300">{val(e.media)}</p>
           <p className="text-[10px] text-gray-400">{pct(e.sesgo_relativo)}</p>
         </div>
         <div>
-          <p className="text-[10px] uppercase text-gray-400">σ (dispersión)</p>
+          <p className="text-[10px] uppercase text-gray-400">{uiText("σ (dispersión)")}</p>
           <p className="font-mono text-xs text-gray-800 dark:text-white">{val(e.desviacion)}</p>
           <p className={`text-[10px] ${hayCola ? 'font-semibold text-amber-700' : 'text-gray-400'}`}>
-            {pct(disp, 0)} de la verdad
+            {pct(disp, 0)} {uiText("de la verdad")}
           </p>
         </div>
         <div>
-          <p className="text-[10px] uppercase text-gray-400">Distribución</p>
+          <p className="text-[10px] uppercase text-gray-400">{uiText("Distribución")}</p>
           <Histograma e={e} />
         </div>
       </div>
@@ -162,10 +165,7 @@ function FilaParametro({ e }: { e: EstadisticoParametro }) {
       {e.sesgo_relativo != null && sesgo != null &&
        Math.abs(e.sesgo_relativo - sesgo) > 0.15 && (
         <p className="mt-1.5 text-[10px] leading-snug text-gray-500 dark:text-gray-400">
-          La <b>media</b> ({pct(e.sesgo_relativo)}) y la <b>mediana</b> ({pct(sesgo)})
-          discrepan: unas pocas repeticiones se disparan y arrastran la media. El
-          estimador está <b>centrado</b>; el problema es la <b>cola</b>, no un
-          desplazamiento.
+          La <b>{uiText("media")}</b> ({pct(e.sesgo_relativo)}{uiText(") y la")} <b>{uiText("mediana")}</b> ({pct(sesgo)}{uiText(") discrepan: unas pocas repeticiones se disparan y arrastran la media. El estimador está")} <b>{uiText("centrado")}</b>{uiText("; el problema es la")} <b>{uiText("cola")}</b>{uiText(", no un desplazamiento.")}
         </p>
       )}
     </div>
@@ -173,6 +173,7 @@ function FilaParametro({ e }: { e: EstadisticoParametro }) {
 }
 
 export default function MonteCarloPanel({ peticion }: Props) {
+  const uiText = useUiText();
   const [n, setN] = useState(30);
   const [semillaInicial, setSemillaInicial] = useState(1000);
   const [jobId, setJobId] = useState<string | null>(null);
@@ -230,8 +231,7 @@ export default function MonteCarloPanel({ peticion }: Props) {
   if (!peticion) {
     return (
       <p className="text-sm text-gray-400">
-        El barrido repite un <b>escenario simulado</b>. Con datos propios de Excel
-        no aplica: no hay de dónde sacar repeticiones distintas.
+        {uiText("El barrido repite un")} <b>{uiText("escenario simulado")}</b>{uiText(". Con datos propios de Excel no aplica: no hay de dónde sacar repeticiones distintas.")}
       </p>
     );
   }
@@ -242,19 +242,17 @@ export default function MonteCarloPanel({ peticion }: Props) {
         <MdBarChart className="mt-0.5 h-6 w-6 shrink-0 text-brand-500" />
         <div>
           <h3 className="text-sm font-bold text-gray-800 dark:text-white">
-            Monte Carlo — ¿funciona el modelo, o salió bien esta semilla?
+            {uiText("Monte Carlo — ¿funciona el modelo, o salió bien esta semilla?")}
           </h3>
           <p className="mt-0.5 text-xs leading-snug text-gray-500 dark:text-gray-400">
-            Repite <b>{peticion.escenario}</b> con semillas distintas. Es lo único
-            que distingue un modelo que funciona de una tirada afortunada, y lo
-            único que detecta un sesgo pequeño y sistemático.
+            {uiText("Repite")} <b>{peticion.escenario}</b> {uiText("con semillas distintas. Es lo único que distingue un modelo que funciona de una tirada afortunada, y lo único que detecta un sesgo pequeño y sistemático.")}
           </p>
         </div>
       </div>
 
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <label className="text-xs text-gray-500 dark:text-gray-400">
-          Repeticiones
+          {uiText("Repeticiones")}
           <input
             type="number" min={2} max={500} value={n}
             onChange={(e) => setN(Math.max(2, Math.min(500, +e.target.value || 2)))}
@@ -265,7 +263,7 @@ export default function MonteCarloPanel({ peticion }: Props) {
           />
         </label>
         <label className="text-xs text-gray-500 dark:text-gray-400">
-          Semilla inicial
+          {uiText("Semilla inicial")}
           <input
             type="number" value={semillaInicial}
             onChange={(e) => setSemillaInicial(+e.target.value || 0)}
@@ -282,10 +280,10 @@ export default function MonteCarloPanel({ peticion }: Props) {
                      font-semibold text-white disabled:opacity-40"
         >
           {corriendo ? <MdStop className="h-4 w-4" /> : <MdPlayArrow className="h-4 w-4" />}
-          {corriendo ? 'Corriendo…' : 'Lanzar barrido'}
+          {corriendo ? uiText("Corriendo…") : uiText("Lanzar barrido")}
         </button>
         <span className="text-[11px] text-gray-400">
-          semillas {semillaInicial}…{semillaInicial + n - 1} · reproducible
+          {uiText("semillas")} {semillaInicial}…{semillaInicial + n - 1} · reproducible
         </span>
       </div>
 
@@ -296,7 +294,7 @@ export default function MonteCarloPanel({ peticion }: Props) {
                  style={{ width: `${Math.round(progreso * 100)}%` }} />
           </div>
           <p className="mt-1 text-[11px] text-gray-500">
-            {Math.round(progreso * 100)} % · {Math.round(progreso * n)} de {n} repeticiones
+            {Math.round(progreso * 100)} % · {Math.round(progreso * n)} {uiText("de")} {n} {uiText("repeticiones")}
           </p>
         </div>
       )}
@@ -304,7 +302,7 @@ export default function MonteCarloPanel({ peticion }: Props) {
       {error && (
         <div className="mt-3 rounded-xl border border-red-300 bg-red-50 p-3 text-sm
                         text-red-700 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300">
-          {error}
+          {uiText(error)}
         </div>
       )}
 
@@ -319,10 +317,10 @@ export default function MonteCarloPanel({ peticion }: Props) {
           )}
 
           <p className="mt-2 text-[11px] text-gray-500 dark:text-gray-400">
-            {resultado.n_completadas} de {resultado.n_pedidas} completadas
-            {resultado.n_fallidas > 0 && ` · ${resultado.n_fallidas} fallaron`}
+            {resultado.n_completadas} {uiText("de")} {resultado.n_pedidas} {uiText("completadas")}
+            {resultado.n_fallidas > 0 && uiText(" · {{0}} fallaron", resultado.n_fallidas)}
             {' · '}
-            <b>{resultado.n_con_topes}</b> con algún parámetro en tope
+            <b>{resultado.n_con_topes}</b> {uiText("con algún parámetro en tope")}
             {resultado.n_con_topes > 0 &&
               ` (${Math.round(100 * resultado.n_con_topes / Math.max(1, resultado.n_completadas))} %)`}
           </p>
@@ -340,9 +338,7 @@ export default function MonteCarloPanel({ peticion }: Props) {
           */}
           {peticion.origen_t2_bm === 'fijo' && (
             <p className="mt-2 text-[10px] leading-snug text-gray-400">
-              <b>T2_bm</b> no se puntúa: en modo de prior fijo es el ancla que se
-              declaró, no una medida. Incluirlo daría un sesgo constante con
-              dispersión cero — la firma de estar midiendo una constante.
+              <b>T2_bm</b> {uiText("no se puntúa: en modo de prior fijo es el ancla que se declaró, no una medida. Incluirlo daría un sesgo constante con dispersión cero — la firma de estar midiendo una constante.")}
             </p>
           )}
         </div>

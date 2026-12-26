@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * HealthBadge — pill de estado de la API koma-api.
  * Muestra si el servicio responde y si hay GPU disponible (RTX 4060) o corre en CPU.
@@ -14,6 +15,7 @@ import type { KomaHealth } from 'types/koma.types';
 type State = 'loading' | 'ok' | 'error';
 
 export default function HealthBadge() {
+  const uiText = useUiText();
   const [state, setState] = useState<State>('loading');
   const [health, setHealth] = useState<KomaHealth | null>(null);
 
@@ -41,7 +43,7 @@ export default function HealthBadge() {
   if (state === 'loading') {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-500">
-        <MdAccessTime /> Verificando…
+        <MdAccessTime /> {uiText("Verificando…")}
       </span>
     );
   }
@@ -49,7 +51,7 @@ export default function HealthBadge() {
   if (state === 'error') {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-3 py-1 text-sm font-medium text-red-700">
-        <MdError /> API sin respuesta
+        <MdError /> {uiText("API sin respuesta")}
       </span>
     );
   }
@@ -63,7 +65,7 @@ export default function HealthBadge() {
       title={`KomaMRI ${health?.koma_version ?? ''}`}
     >
       {gpu ? <MdMemory /> : <MdCheckCircle />}
-      {gpu ? 'GPU disponible' : 'CPU'}
+      {gpu ? uiText("GPU disponible") : 'CPU'}
     </span>
   );
 }

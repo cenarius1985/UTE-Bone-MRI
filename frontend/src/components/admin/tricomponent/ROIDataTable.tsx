@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * ROIDataTable
  * ============
@@ -53,6 +54,7 @@ function Pagination({
   totalPages: number;
   onChange: (page: number) => void;
 }) {
+  const uiText = useUiText();
   if (totalPages <= 1) return null;
 
   // Generar rango de páginas a mostrar (ventana de ±2 alrededor de la actual)
@@ -72,7 +74,7 @@ function Pagination({
         disabled={currentPage === 0}
         onClick={() => onChange(currentPage - 1)}
         className="rounded border border-gray-200 dark:border-navy-600 px-2 py-1 hover:border-brand-400 disabled:opacity-40"
-        title="Anterior"
+        title={uiText("Anterior")}
       >
         ‹
       </button>
@@ -98,7 +100,7 @@ function Pagination({
         disabled={currentPage >= totalPages - 1}
         onClick={() => onChange(currentPage + 1)}
         className="rounded border border-gray-200 dark:border-navy-600 px-2 py-1 hover:border-brand-400 disabled:opacity-40"
-        title="Siguiente"
+        title={uiText("Siguiente")}
       >
         ›
       </button>
@@ -116,6 +118,7 @@ interface Props {
 // ── Componente ────────────────────────────────────────────────────────────────
 
 export default function ROIDataTable({ fixedAnalysisId }: Props) {
+  const uiText = useUiText();
   // Selectores en cascada
   const [fechaDesde, setFechaDesde] = useState(monthAgoIso());
   const [fechaHasta, setFechaHasta] = useState(todayIso());
@@ -243,12 +246,12 @@ export default function ROIDataTable({ fixedAnalysisId }: Props) {
       {!fixedAnalysisId && (
         <div className="rounded-xl border border-gray-200 dark:border-navy-700 p-3">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">
-            Filtrar análisis
+            {uiText("Filtrar análisis")}
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-gray-500 dark:text-gray-400">Fecha desde</label>
+              <label className="text-xs text-gray-500 dark:text-gray-400">{uiText("Fecha desde")}</label>
               <input
                 type="date"
                 value={fechaDesde}
@@ -257,7 +260,7 @@ export default function ROIDataTable({ fixedAnalysisId }: Props) {
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-gray-500 dark:text-gray-400">Fecha hasta</label>
+              <label className="text-xs text-gray-500 dark:text-gray-400">{uiText("Fecha hasta")}</label>
               <input
                 type="date"
                 value={fechaHasta}
@@ -267,7 +270,7 @@ export default function ROIDataTable({ fixedAnalysisId }: Props) {
             </div>
             <div className="flex flex-col gap-1">
               <label className="text-xs text-gray-500 dark:text-gray-400">
-                Paciente ({pacientesDisponibles.length})
+                {uiText("Paciente (")}{pacientesDisponibles.length})
               </label>
               <select
                 value={pacienteSel}
@@ -275,7 +278,7 @@ export default function ROIDataTable({ fixedAnalysisId }: Props) {
                 disabled={facetsLoading || pacientesDisponibles.length === 0}
                 className="rounded-lg border border-gray-200 dark:border-navy-700 bg-white dark:bg-navy-800 px-3 py-1.5 text-sm focus:outline-none focus:border-brand-400 disabled:opacity-50"
               >
-                <option value="">— Todos —</option>
+                <option value="">{uiText("— Todos —")}</option>
                 {pacientesDisponibles.map(p => (
                   <option key={p} value={p}>{p}</option>
                 ))}
@@ -283,7 +286,7 @@ export default function ROIDataTable({ fixedAnalysisId }: Props) {
             </div>
             <div className="flex flex-col gap-1">
               <label className="text-xs text-gray-500 dark:text-gray-400">
-                Análisis ({analysisDisponibles.length})
+                {uiText("Análisis (")}{analysisDisponibles.length})
               </label>
               <select
                 value={analysisSel}
@@ -291,7 +294,7 @@ export default function ROIDataTable({ fixedAnalysisId }: Props) {
                 disabled={!pacienteSel || analysisDisponibles.length === 0}
                 className="rounded-lg border border-gray-200 dark:border-navy-700 bg-white dark:bg-navy-800 px-3 py-1.5 text-sm focus:outline-none focus:border-brand-400 disabled:opacity-50 font-mono"
               >
-                <option value="">— Todos los del paciente —</option>
+                <option value="">{uiText("— Todos los del paciente —")}</option>
                 {analysisDisponibles.map(a => (
                   <option key={a.analysis_id} value={a.analysis_id}>
                     {a.analysis_id} · {a.tipo_tejido} · {a.algoritmo.toUpperCase()}
@@ -301,11 +304,11 @@ export default function ROIDataTable({ fixedAnalysisId }: Props) {
             </div>
           </div>
 
-          {facetsLoading && <p className="mt-2 text-xs text-gray-400">Cargando facetas…</p>}
-          {facetsError  && <p className="mt-2 text-xs text-red-500">Error facetas: {facetsError}</p>}
+          {facetsLoading && <p className="mt-2 text-xs text-gray-400">{uiText("Cargando facetas…")}</p>}
+          {facetsError  && <p className="mt-2 text-xs text-red-500">{uiText("Error facetas:")} {facetsError}</p>}
           {!facetsLoading && !facetsError && facets.length === 0 && (
             <p className="mt-2 text-xs text-gray-400">
-              No hay análisis en el rango de fechas seleccionado.
+              {uiText("No hay análisis en el rango de fechas seleccionado.")}
             </p>
           )}
         </div>
@@ -313,7 +316,7 @@ export default function ROIDataTable({ fixedAnalysisId }: Props) {
 
       {fixedAnalysisId && (
         <div className="flex items-center gap-2 rounded-lg bg-brand-50 dark:bg-brand-900/20 px-3 py-2">
-          <span className="text-xs text-gray-500">Análisis fijo:</span>
+          <span className="text-xs text-gray-500">{uiText("Análisis fijo:")}</span>
           <span className="font-mono text-xs text-brand-600 dark:text-brand-400">
             {fixedAnalysisId}
           </span>
@@ -323,7 +326,7 @@ export default function ROIDataTable({ fixedAnalysisId }: Props) {
       {/* ── Controles inferiores: page size + export ── */}
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
-          <label className="text-xs text-gray-500 dark:text-gray-400">Filas por página</label>
+          <label className="text-xs text-gray-500 dark:text-gray-400">{uiText("Filas por página")}</label>
           <select
             value={limit}
             onChange={e => setLimit(Number(e.target.value))}
@@ -336,7 +339,7 @@ export default function ROIDataTable({ fixedAnalysisId }: Props) {
         <button
           onClick={loadData}
           className="rounded-lg p-1.5 text-gray-400 hover:text-gray-600"
-          title="Recargar"
+          title={uiText("Recargar")}
         >
           <MdRefresh className={`h-5 w-5 ${dataLoading ? 'animate-spin' : ''}`} />
         </button>
@@ -348,29 +351,29 @@ export default function ROIDataTable({ fixedAnalysisId }: Props) {
               href={TricomponentService.getROIDataExportUrl(analysisSel)}
               download
               className="flex items-center gap-1 rounded-lg bg-green-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-green-600 shadow-sm"
-              title="Exportar Excel multi-hoja del análisis (DatosROI + Resultados + Curvas + Métricas)"
+              title={uiText("Exportar Excel multi-hoja del análisis (DatosROI + Resultados + Curvas + Métricas)")}
             >
               <MdDownload className="h-4 w-4" />
-              Exportar análisis
+              {uiText("Exportar análisis")}
             </a>
           ) : pacienteSel ? (
             <a
               href={TricomponentService.getROIDataExportByPacienteUrl(pacienteSel)}
               download
               className="flex items-center gap-1 rounded-lg bg-green-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-green-600 shadow-sm"
-              title="Exportar Excel con TODOS los análisis del sujeto seleccionado"
+              title={uiText("Exportar Excel con TODOS los análisis del sujeto seleccionado")}
             >
               <MdDownload className="h-4 w-4" />
-              Exportar sujeto (todos)
+              {uiText("Exportar sujeto (todos)")}
             </a>
           ) : (
             <button
               disabled
               className="flex items-center gap-1 rounded-lg bg-gray-200 dark:bg-navy-700 px-3 py-1.5 text-xs font-medium text-gray-400 cursor-not-allowed"
-              title="Selecciona un sujeto o un análisis para habilitar la descarga"
+              title={uiText("Selecciona un sujeto o un análisis para habilitar la descarga")}
             >
               <MdDownload className="h-4 w-4" />
-              Exportar Excel
+              {uiText("Exportar Excel")}
             </button>
           )}
 
@@ -380,10 +383,10 @@ export default function ROIDataTable({ fixedAnalysisId }: Props) {
               href={TricomponentService.getROIDataExportAllUrl({ fechaDesde, fechaHasta })}
               download
               className="flex items-center gap-1 rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-600 shadow-sm"
-              title="Exportar TODA la base de datos ROI a Excel (respeta el rango de fechas seleccionado)"
+              title={uiText("Exportar TODA la base de datos ROI a Excel (respeta el rango de fechas seleccionado)")}
             >
               <MdDownload className="h-4 w-4" />
-              Exportar toda la base
+              {uiText("Exportar toda la base")}
             </a>
           )}
         </div>
@@ -394,8 +397,8 @@ export default function ROIDataTable({ fixedAnalysisId }: Props) {
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500 dark:text-gray-400">
           <span>
             {data.total === 0
-              ? 'Sin datos'
-              : `${data.skip + 1}–${Math.min(data.skip + limit, data.total)} de ${data.total} filas`}
+              ? uiText("Sin datos")
+              : uiText("{{0}}–{{1}} de {{2}} filas", data.skip + 1, Math.min(data.skip + limit, data.total), data.total)}
           </span>
           <Pagination
             currentPage={currentPage}
@@ -460,12 +463,11 @@ export default function ROIDataTable({ fixedAnalysisId }: Props) {
 
       {!dataLoading && !data && !dataError && (
         <p className="text-sm text-gray-400">
-          Selecciona un <b>análisis</b> para ver los datos ROI por TE.
-          La tabla se filtra siempre por <code>analysis_id</code>.
+          {uiText("Selecciona un")} <b>{uiText("análisis")}</b> {uiText("para ver los datos ROI por TE. La tabla se filtra siempre por")} <code>analysis_id</code>.
         </p>
       )}
       {!dataLoading && data && data.items.length === 0 && !dataError && (
-        <p className="text-sm text-gray-400">Sin datos para este análisis.</p>
+        <p className="text-sm text-gray-400">{uiText("Sin datos para este análisis.")}</p>
       )}
 
       {/* Paginador inferior (visible cuando hay muchas páginas) */}

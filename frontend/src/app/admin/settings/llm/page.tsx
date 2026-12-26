@@ -11,6 +11,7 @@
  * mismo problema para las credenciales de Neon.
  */
 
+import {useLabels,useLocale} from 'components/Language';
 import { useCallback, useEffect, useState } from 'react';
 import {
   MdSave, MdDelete, MdWifiTethering, MdKey, MdCheckCircle,
@@ -52,6 +53,8 @@ function IconoEstado({ estado }: { estado: string }) {
 
 
 function LLMSettings() {
+  const tr = useLabels();
+  const locale = useLocale();
   const [providers, setProviders] = useState<ProviderEstado[]>([]);
   const [activo, setActivo] = useState<ActivoConfig | null>(null);
   const [catalogo, setCatalogo] = useState<CatalogoProveedor[]>([]);
@@ -144,7 +147,7 @@ function LLMSettings() {
   const catalogoDe = (p: string) => catalogo.find((c) => c.provider === p);
 
   if (cargando) {
-    return <div className="mt-4 p-6 text-gray-500">Cargando configuración…</div>;
+    return <div className="mt-4 p-6 text-gray-500">{tr("Cargando configuración…")}</div>;
   }
 
   const esRemoto = activo?.provider_activo !== PROVEEDOR_LOCAL;
@@ -155,7 +158,7 @@ function LLMSettings() {
       {error && (
         <div className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800
                         dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300">
-          {error}
+          {error && tr(error)}
         </div>
       )}
 
@@ -164,20 +167,19 @@ function LLMSettings() {
         <div className="mb-3 flex items-center gap-2">
           {esRemoto ? <MdCloud className="text-brand-500" /> : <MdComputer className="text-brand-500" />}
           <h2 className="text-lg font-bold text-navy-700 dark:text-white">
-            Modelo que analiza
-          </h2>
+            {tr("Modelo que analiza")} </h2>
         </div>
 
         <div className="mb-4 rounded-xl bg-gray-50 p-3 dark:bg-navy-800">
           <p className="text-sm text-navy-700 dark:text-white">
-            Ahora mismo:{' '}
-            <b>{ETIQUETAS[activo?.provider_activo ?? PROVEEDOR_LOCAL] ?? activo?.provider_activo}</b>
+            {tr("Ahora mismo:")}{' '}
+            <b>{tr(ETIQUETAS[activo?.provider_activo ?? PROVEEDOR_LOCAL] ?? activo?.provider_activo ?? '')}</b>
             {activo?.modelo_activo && <> · <span className="font-mono text-xs">{activo.modelo_activo}</span></>}
           </p>
           <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">
             {esRemoto
-              ? 'Las solicitudes se envían al servidor seleccionado. Si falla, revisa la conexión.'
-              : 'La IA es opcional. Puedes reconstruir y analizar T2* sin instalar un modelo.'}
+              ? tr("Las solicitudes se envían al servidor seleccionado. Si falla, revisa la conexión.")
+              : tr("La IA es opcional. Puedes reconstruir y analizar T2* sin instalar un modelo.")}
           </p>
         </div>
 
@@ -203,7 +205,7 @@ function LLMSettings() {
                   }
                   activar(prov, cat?.modelo_alto ?? null);
                 }}
-                title={puede ? undefined : (cat?.razon ?? 'No disponible')}
+                title={puede ? undefined : (cat?.razon ?? tr("No disponible"))}
                 className={`rounded-xl px-4 py-2 text-sm font-medium transition
                   ${seleccionado
                     ? 'bg-brand-500 text-white'
@@ -211,7 +213,7 @@ function LLMSettings() {
                       ? 'bg-gray-100 text-navy-700 hover:bg-gray-200 dark:bg-navy-700 dark:text-white'
                       : 'cursor-not-allowed bg-gray-100 text-gray-400 dark:bg-navy-800 dark:text-gray-600'}`}
               >
-                {ETIQUETAS[prov]}
+                {tr(ETIQUETAS[prov] ?? '')}
                 {prov === PROVEEDOR_CUSTOM && modeloCustom && (
                   <span className="ml-1 font-mono text-xs opacity-70">· {modeloCustom}</span>
                 )}
@@ -229,13 +231,10 @@ function LLMSettings() {
         <div className="mb-1 flex items-center gap-2">
           <MdKey className="text-brand-500" />
           <h2 className="text-lg font-bold text-navy-700 dark:text-white">
-            Tus credenciales
-          </h2>
+            {tr("Tus credenciales")} </h2>
         </div>
         <p className="mb-4 text-xs text-gray-600 dark:text-gray-400">
-          Se guardan cifradas y son tuyas: otro usuario de esta instancia no las ve.
-          Una vez guardadas no se pueden volver a leer — sólo se muestra una pista.
-        </p>
+          {tr("Se guardan cifradas y son tuyas: otro usuario de esta instancia no las ve. Una vez guardadas no se pueden volver a leer — sólo se muestra una pista.")} </p>
 
         <div className="flex flex-col gap-3">
           {providers.filter((p) => p.provider !== PROVEEDOR_LOCAL).sort((a,b) => Number(b.provider === PROVEEDOR_CUSTOM) - Number(a.provider === PROVEEDOR_CUSTOM)).map((p) => {
@@ -246,21 +245,21 @@ function LLMSettings() {
                    className="rounded-xl border border-gray-200 p-3 dark:border-navy-700">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="font-semibold text-navy-700 dark:text-white">
-                    {ETIQUETAS[p.provider]}
+                    {tr(ETIQUETAS[p.provider] ?? '')}
                   </span>
                   <span className="text-xs">
                     {p.provider === PROVEEDOR_CUSTOM ? (
                       p.base_url
                         ? <span className="text-green-600 dark:text-green-400">
                             <span className="font-mono">{p.base_url}</span>
-                            {p.has_key ? ' · clave guardada' : ' · sin clave (opcional)'}
+                            {p.has_key ? ' ' + tr("· clave guardada") : ' ' + tr("· sin clave (opcional)")}
                           </span>
-                        : <span className="text-gray-500">sin URL configurada</span>
+                        : <span className="text-gray-500">{tr("sin URL configurada")}</span>
                     ) : p.has_key
                       ? <span className="text-green-600 dark:text-green-400">
-                          clave guardada <span className="font-mono">{p.key_hint}</span>
+                          {tr("clave guardada")} <span className="font-mono">{p.key_hint}</span>
                         </span>
-                      : <span className="text-gray-500">sin clave</span>}
+                      : <span className="text-gray-500">{tr("sin clave")}</span>}
                   </span>
                 </div>
 
@@ -269,8 +268,8 @@ function LLMSettings() {
                     type="password"
                     autoComplete="off"
                     placeholder={p.provider === PROVEEDOR_CUSTOM
-                      ? (p.has_key ? 'Nueva clave (opcional)' : 'API key — opcional en servidores locales')
-                      : (p.has_key ? 'Escribí una nueva para reemplazarla' : 'Pegá tu API key')}
+                      ? (p.has_key ? tr("Nueva clave (opcional)") : tr("API key — opcional en servidores locales"))
+                      : (p.has_key ? tr("Escribí una nueva para reemplazarla") : tr("Pegá tu API key"))}
                     value={claves[p.provider] ?? ''}
                     onChange={(e) => setClaves((c) => ({ ...c, [p.provider]: e.target.value }))}
                     className="min-w-[220px] flex-1 rounded-lg border border-gray-300 px-3 py-1.5
@@ -286,8 +285,7 @@ function LLMSettings() {
                     className="flex items-center gap-1 rounded-lg bg-brand-500 px-3 py-1.5 text-sm
                                text-white disabled:opacity-40"
                   >
-                    <MdSave /> Guardar
-                  </button>
+                    <MdSave /> {tr("Guardar")} </button>
                   <button
                     onClick={() => probar(p.provider)}
                     disabled={
@@ -298,8 +296,7 @@ function LLMSettings() {
                     className="flex items-center gap-1 rounded-lg bg-gray-100 px-3 py-1.5 text-sm
                                text-navy-700 disabled:opacity-40 dark:bg-navy-700 dark:text-white"
                   >
-                    <MdWifiTethering /> Probar
-                  </button>
+                    <MdWifiTethering /> {tr("Probar")} </button>
                   {(p.provider !== PROVEEDOR_CUSTOM || p.base_url) && (
                     <button
                       onClick={() => borrar(p.provider)}
@@ -307,8 +304,7 @@ function LLMSettings() {
                       className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm
                                  text-red-600 disabled:opacity-40"
                     >
-                      <MdDelete /> Borrar
-                    </button>
+                      <MdDelete /> {tr("Borrar")} </button>
                   )}
                 </div>
 
@@ -332,12 +328,12 @@ function LLMSettings() {
                           }}>{name}</button>
                       ))}
                     </div>
-                    <p className="text-xs">Inicia el servidor en tu equipo y carga el modelo. Elige un acceso rápido o escribe una URL accesible desde Docker. Si el servidor requiere una clave, introdúcela antes de guardar.</p>
+                    <p className="text-xs">{tr("Inicia el servidor en tu equipo y carga el modelo. Elige un acceso rápido o escribe una URL accesible desde Docker. Si el servidor requiere una clave, introdúcela antes de guardar.")}</p>
                     <input
                       type="text"
-                      aria-label="URL del servidor de IA"
+                      aria-label={tr("URL del servidor de IA")}
                       spellCheck={false}
-                      placeholder="URL del servidor — raíz OpenAI-compatible, p. ej. http://host.docker.internal:8080/v1 u https://openrouter.ai/api/v1"
+                      placeholder={tr("URL del servidor — raíz OpenAI-compatible, p. ej. http://host.docker.internal:8080/v1 u https://openrouter.ai/api/v1")}
                       value={urls[p.provider] ?? ''}
                       onChange={(e) => setUrls((u) => ({ ...u, [p.provider]: e.target.value }))}
                       className="w-full rounded-lg border border-gray-300 px-3 py-1.5 font-mono text-xs
@@ -351,14 +347,14 @@ function LLMSettings() {
                           className="max-w-[240px] rounded-lg border border-gray-300 px-2 py-1.5 text-xs
                                      dark:border-navy-600 dark:bg-navy-900 dark:text-white"
                         >
-                          <option value="">Del catálogo ({cat.modelos.length})…</option>
+                          <option value="">{tr("Del catálogo (")}{cat.modelos.length})…</option>
                           {cat.modelos.map((m) => <option key={m} value={m}>{m}</option>)}
                         </select>
                       )}
                       <input
                         type="text"
                         spellCheck={false}
-                        placeholder="Identificador del modelo en tu servidor"
+                        placeholder={tr("Identificador del modelo en tu servidor")}
                         value={modeloCustom}
                         onChange={(e) => setModeloCustom(e.target.value)}
                         className="min-w-[200px] flex-1 rounded-lg border border-gray-300 px-3 py-1.5
@@ -370,12 +366,10 @@ function LLMSettings() {
                         className="rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-medium text-white
                                    disabled:opacity-40"
                       >
-                        Usar este modelo
-                      </button>
+                        {tr("Usar este modelo")} </button>
                     </div>
                     <p className="text-xs text-gray-500 dark:text-gray-400">
-                      Guarda la URL y pulsa «Probar». Elige un modelo del catálogo o escribe su identificador y pulsa «Usar este modelo». Cambiar de servidor sustituye la conexión personalizada.
-                    </p>
+                      {tr("Guarda la URL y pulsa «Probar». Elige un modelo del catálogo o escribe su identificador y pulsa «Usar este modelo». Cambiar de servidor sustituye la conexión personalizada.")} </p>
                   </div>
                 )}
 
@@ -392,9 +386,9 @@ function LLMSettings() {
                 {v && (
                   <div className="mt-3 rounded-lg bg-gray-50 p-2 dark:bg-navy-800">
                     <p className={`mb-1 text-sm font-semibold ${COLOR_ESTADO[v.estado]}`}>
-                      {v.estado === 'ok' && 'Responde como se espera'}
-                      {v.estado === 'degradado' && 'Responde, pero algo cambió'}
-                      {v.estado === 'roto' && 'No se puede usar'}
+                      {v.estado === 'ok' && tr("Responde como se espera")}
+                      {v.estado === 'degradado' && tr("Responde, pero algo cambió")}
+                      {v.estado === 'roto' && tr("No se puede usar")}
                       <span className="ml-2 font-normal text-gray-500">
                         {v.modelo_probado} · {v.elapsed_s}s
                       </span>
@@ -421,20 +415,19 @@ function LLMSettings() {
         <Card extra="p-5">
           <div className="mb-1 flex items-center justify-between">
             <h2 className="text-lg font-bold text-navy-700 dark:text-white">
-              Consumo de {consumo.periodo}
+              {tr("Consumo de")} {consumo.periodo}
             </h2>
             <button onClick={() => void cargar()}
                     className="flex items-center gap-1 text-sm text-gray-500 hover:text-brand-500">
-              <MdRefresh /> Actualizar
-            </button>
+              <MdRefresh /> {tr("Actualizar")} </button>
           </div>
 
           <div className="mb-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              ['Llamadas', consumo.total.llamadas],
-              ['Tokens entrada', consumo.total.tokens_input.toLocaleString()],
-              ['Tokens salida', consumo.total.tokens_output.toLocaleString()],
-              ['Costo estimado', `US$ ${consumo.total.costo_estimado_usd.toFixed(4)}`],
+              [tr("Llamadas"), consumo.total.llamadas],
+              [tr("Tokens entrada"), consumo.total.tokens_input.toLocaleString(locale === 'es' ? 'es-CL' : 'en-US')],
+              [tr("Tokens salida"), consumo.total.tokens_output.toLocaleString(locale === 'es' ? 'es-CL' : 'en-US')],
+              [tr("Costo estimado"), `US$ ${consumo.total.costo_estimado_usd.toFixed(4)}`],
             ].map(([k, v]) => (
               <div key={String(k)} className="rounded-xl bg-gray-50 p-3 dark:bg-navy-800">
                 <p className="text-xs text-gray-500">{k}</p>
@@ -452,37 +445,34 @@ function LLMSettings() {
           <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs
                           text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10
                           dark:text-amber-300">
-            <b>El costo es una ESTIMACIÓN, no tu factura.</b>{' '}
-            Los tokens son reales —los reporta cada proveedor—, pero el importe
-            sale de una tabla de precios local
-            {consumo.precios_actualizados
-              ? <> (actualizada el {consumo.precios_actualizados})</>
-              : <> que <b>todavía no está rellenada</b></>}
+            <b>{tr("El costo es una ESTIMACIÓN, no tu factura.")}</b>{' '}
+            {tr("Los tokens son reales —los reporta cada proveedor—, pero el importe sale de una tabla de precios local")} {consumo.precios_actualizados
+              ? <> {tr("(actualizada el")} {consumo.precios_actualizados})</>
+              : <> {tr("que")} <b>{tr("todavía no está rellenada")}</b></>}
             {consumo.total.sin_precio > 0 && (
-              <>, y <b>{consumo.total.sin_precio}</b> de las {consumo.total.llamadas}{' '}
-                llamadas no se pudieron valorar por falta de precio</>
-            )}. No incluye descuentos ni caché de contexto.
-          </div>
+              <>{tr(", y")} <b>{consumo.total.sin_precio}</b> {tr("de las")} {consumo.total.llamadas}{' '}
+                {tr("llamadas no se pudieron valorar por falta de precio")}</>
+            )}{tr(". No incluye descuentos ni caché de contexto.")} </div>
 
           {Object.keys(consumo.por_proveedor).length > 0 && (
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-xs text-gray-500">
-                    <th className="pb-1">Proveedor</th>
-                    <th className="pb-1 text-right">Llamadas</th>
-                    <th className="pb-1 text-right">Entrada</th>
-                    <th className="pb-1 text-right">Salida</th>
-                    <th className="pb-1 text-right">Estimado</th>
+                    <th className="pb-1">{tr("Proveedor")}</th>
+                    <th className="pb-1 text-right">{tr("Llamadas")}</th>
+                    <th className="pb-1 text-right">{tr("Entrada")}</th>
+                    <th className="pb-1 text-right">{tr("Salida")}</th>
+                    <th className="pb-1 text-right">{tr("Estimado")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {Object.entries(consumo.por_proveedor).map(([prov, t]) => (
                     <tr key={prov} className="border-t border-gray-100 dark:border-navy-700">
-                      <td className="py-1">{ETIQUETAS[prov] ?? prov}</td>
+                      <td className="py-1">{tr(ETIQUETAS[prov] ?? prov ?? '')}</td>
                       <td className="py-1 text-right font-mono">{t.llamadas}</td>
-                      <td className="py-1 text-right font-mono">{t.tokens_input.toLocaleString()}</td>
-                      <td className="py-1 text-right font-mono">{t.tokens_output.toLocaleString()}</td>
+                      <td className="py-1 text-right font-mono">{t.tokens_input.toLocaleString(locale === 'es' ? 'es-CL' : 'en-US')}</td>
+                      <td className="py-1 text-right font-mono">{t.tokens_output.toLocaleString(locale === 'es' ? 'es-CL' : 'en-US')}</td>
                       <td className="py-1 text-right font-mono">
                         {t.sin_precio > 0 ? '—' : `US$ ${t.costo_estimado_usd.toFixed(4)}`}
                       </td>

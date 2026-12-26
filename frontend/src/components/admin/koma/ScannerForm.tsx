@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * ScannerForm — Paso 1. Parámetros del escáner.
  * (Fase E) Precarga los valores reales de Scanner() desde GET /scanner/default;
@@ -27,6 +28,7 @@ const FIELDS: { key: 'B0' | 'Gmax' | 'Smax'; label: string; unit: string; step: 
 ];
 
 export default function ScannerForm({ value, onChange }: Props) {
+  const uiText = useUiText();
   const [defaults, setDefaults] = useState<Record<string, number>>(FALLBACK);
 
   useEffect(() => {
@@ -43,12 +45,12 @@ export default function ScannerForm({ value, onChange }: Props) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-gray-600 dark:text-gray-400">
-        Configura el escáner. Los valores se precargan con el equipo <strong>Siemens MAGNETOM Free.Max (0.55&nbsp;T)</strong>; edítalos si lo necesitas.
+        {uiText("Configura el escáner. Los valores se precargan con el equipo")} <strong>Siemens MAGNETOM Free.Max (0.55&nbsp;T)</strong>{uiText("; edítalos si lo necesitas.")}
       </p>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {FIELDS.map((f) => (
           <label key={f.key} className="flex flex-col gap-1">
-            <span className="text-sm font-medium text-navy-700 dark:text-white">{f.label}</span>
+            <span className="text-sm font-medium text-navy-700 dark:text-white">{uiText(f.label)}</span>
             <div className="flex items-center gap-2">
               <input
                 type="number"
@@ -57,7 +59,7 @@ export default function ScannerForm({ value, onChange }: Props) {
                 onChange={(e) => set(f.key, e.target.value)}
                 className="w-full rounded-xl border border-gray-200 bg-white/0 px-3 py-2 text-sm outline-none focus:border-brand-500 dark:border-navy-600 dark:text-white"
               />
-              <span className="text-xs text-gray-500">{f.unit}</span>
+              <span className="text-xs text-gray-500">{uiText(f.unit)}</span>
             </div>
           </label>
         ))}

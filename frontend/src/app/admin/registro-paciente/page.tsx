@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   MdPersonAdd, MdCheckCircle, MdError, MdRefresh,
@@ -35,6 +36,7 @@ import { PACIENTES_FILTROS_VACIOS } from 'types/patient';
 const STEPS = ['Datos paciente', 'Seleccionar archivos', 'Confirmar', 'Cargando', 'Completado'] as const;
 
 function Stepper({ current }: { current: number }) {
+  const uiText = useUiText();
   return (
     <ol className="flex flex-wrap items-center gap-0 text-xs mb-5">
       {STEPS.map((label, i) => (
@@ -48,7 +50,7 @@ function Stepper({ current }: { current: number }) {
             {i < current ? '✓' : i + 1}
           </span>
           <span className={`hidden sm:block mx-1.5 text-xs ${i === current ? 'font-semibold text-gray-700 dark:text-white' : 'text-gray-400'}`}>
-            {label}
+            {uiText(label)}
           </span>
           {i < STEPS.length - 1 && (
             <span className={`mx-1 ${i < current ? 'text-brand-300' : 'text-gray-200 dark:text-navy-600'}`}>›</span>
@@ -93,6 +95,7 @@ function PacientesTable({
   total?: number;
   filtrosActivos?: boolean;
 }) {
+  const uiText = useUiText();
   const [detailPaciente, setDetailPaciente] = useState<PacienteResponse | null>(null);
   const isRemote = origin === 'remoto';
   const totalEfectivo = total ?? pacientes.length;
@@ -109,7 +112,7 @@ function PacientesTable({
         <div className="flex flex-wrap items-center gap-2">
           <MdTableChart className="h-4 w-4 shrink-0 text-brand-500" />
           <span className="text-sm font-semibold text-gray-700 dark:text-white">
-            Pacientes registrados
+            {uiText("Pacientes registrados")}
             {totalEfectivo > 0 && (
               <span className="ml-2 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-600 dark:bg-brand-900/30">
                 {totalEfectivo}
@@ -136,7 +139,7 @@ function PacientesTable({
                   : 'text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-navy-700'
               }`}
             >
-              <MdCloudQueue className="h-3.5 w-3.5" /> Remoto
+              <MdCloudQueue className="h-3.5 w-3.5" /> {uiText("Remoto")}
             </button>
           </div>
         </div>
@@ -146,7 +149,7 @@ function PacientesTable({
             disabled={pacientes.length === 0}
             className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40 dark:border-navy-600 dark:text-gray-300 dark:hover:bg-navy-700"
           >
-            <MdDownload className="h-3.5 w-3.5 shrink-0" /> Exportar Excel
+            <MdDownload className="h-3.5 w-3.5 shrink-0" /> {uiText("Exportar Excel")}
           </button>
           <button
             onClick={onRefresh}
@@ -154,7 +157,7 @@ function PacientesTable({
             className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-navy-600 dark:text-gray-300 dark:hover:bg-navy-700"
           >
             <MdRefresh className={`h-3.5 w-3.5 shrink-0 ${loading ? 'animate-spin' : ''}`} />
-            {loading ? 'Cargando…' : 'Actualizar'}
+            {loading ? uiText("Cargando…") : uiText("Actualizar")}
           </button>
         </div>
       </div>
@@ -162,10 +165,10 @@ function PacientesTable({
       {pacientes.length === 0 && !loading ? (
         <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-sm text-gray-400 dark:border-navy-600">
           {filtrosActivos
-            ? 'No hay pacientes que coincidan con los filtros.'
+            ? uiText("No hay pacientes que coincidan con los filtros.")
             : origin === 'remoto'
-              ? 'No hay pacientes en el respaldo remoto (Neon).'
-              : 'No hay pacientes registrados aún.'}
+              ? uiText("No hay pacientes en el respaldo remoto (Neon).")
+              : uiText("No hay pacientes registrados aún.")}
         </div>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-gray-100 dark:border-navy-700">
@@ -205,7 +208,7 @@ function PacientesTable({
                   </td>
                   <td className="px-3 py-2">
                     <span className={`rounded-full px-2 py-0.5 ${p.toma_farmaco ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-500'}`}>
-                      {p.toma_farmaco ? 'Sí' : 'No'}
+                      {p.toma_farmaco ? uiText("Sí") : 'No'}
                     </span>
                   </td>
                   <td className="px-3 py-2 text-gray-700 dark:text-gray-200 whitespace-nowrap">{p.pi_us ?? '—'}</td>
@@ -221,7 +224,7 @@ function PacientesTable({
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => setDetailPaciente(p)}
-                        title="Ver detalle"
+                        title={uiText("Ver detalle")}
                         className="flex items-center justify-center rounded-lg border border-gray-200 p-1.5 text-gray-500 hover:bg-gray-100 dark:border-navy-600 dark:text-gray-400 dark:hover:bg-navy-700 transition-colors"
                       >
                         <MdVisibility className="h-3.5 w-3.5" />
@@ -229,21 +232,21 @@ function PacientesTable({
                       {/* CRUD disponible en AMBOS orígenes (local y remoto) */}
                       <button
                         onClick={() => onEdit(p)}
-                        title="Editar paciente"
+                        title={uiText("Editar paciente")}
                         className="flex items-center justify-center rounded-lg border border-brand-200 p-1.5 text-brand-500 hover:bg-brand-50 dark:border-brand-800 dark:hover:bg-brand-900/20 transition-colors"
                       >
                         <MdEdit className="h-3.5 w-3.5" />
                       </button>
                       <button
                         onClick={() => onFiles(p)}
-                        title="Archivos adjuntos (MRI/US)"
+                        title={uiText("Archivos adjuntos (MRI/US)")}
                         className="flex items-center justify-center rounded-lg border border-amber-200 p-1.5 text-amber-600 hover:bg-amber-50 dark:border-amber-800 dark:hover:bg-amber-900/20 transition-colors"
                       >
                         <MdAttachFile className="h-3.5 w-3.5" />
                       </button>
                       <button
                         onClick={() => onDelete(p)}
-                        title="Eliminar paciente"
+                        title={uiText("Eliminar paciente")}
                         className="flex items-center justify-center rounded-lg border border-red-200 p-1.5 text-red-500 hover:bg-red-50 dark:border-red-800 dark:hover:bg-red-900/20 transition-colors"
                       >
                         <MdDelete className="h-3.5 w-3.5" />
@@ -253,7 +256,7 @@ function PacientesTable({
                         onMigrateToLocal && (
                           <button
                             onClick={() => onMigrateToLocal(p)}
-                            title="Migrar a local (Mongo)"
+                            title={uiText("Migrar a local (Mongo)")}
                             className="flex items-center justify-center rounded-lg border border-sky-200 p-1.5 text-sky-600 hover:bg-sky-50 dark:border-sky-800 dark:hover:bg-sky-900/20 transition-colors"
                           >
                             <MdCloudDownload className="h-3.5 w-3.5" />
@@ -264,7 +267,7 @@ function PacientesTable({
                           {onMigrate && (
                             <button
                               onClick={() => onMigrate(p)}
-                              title="Migrar a remoto (Neon)"
+                              title={uiText("Migrar a remoto (Neon)")}
                               className="flex items-center justify-center rounded-lg border border-emerald-200 p-1.5 text-emerald-600 hover:bg-emerald-50 dark:border-emerald-800 dark:hover:bg-emerald-900/20 transition-colors"
                             >
                               <MdCloudUpload className="h-3.5 w-3.5" />
@@ -272,10 +275,10 @@ function PacientesTable({
                           )}
                           <button
                             onClick={() => onSelect(p)}
-                            title="Cargar datos MRI"
+                            title={uiText("Cargar datos MRI")}
                             className="flex items-center gap-1 rounded-lg bg-brand-500 px-2.5 py-1 text-xs font-semibold text-white hover:bg-brand-600 transition-colors whitespace-nowrap"
                           >
-                            Cargar
+                            {uiText("Cargar")}
                           </button>
                         </>
                       )}
@@ -295,7 +298,7 @@ function PacientesTable({
             <button onClick={() => setDetailPaciente(null)} className="absolute right-4 top-4 text-gray-400 hover:text-gray-600">
               <MdClose className="h-5 w-5" />
             </button>
-            <h3 className="mb-4 text-sm font-bold text-gray-700 dark:text-white">Detalle del paciente</h3>
+            <h3 className="mb-4 text-sm font-bold text-gray-700 dark:text-white">{uiText("Detalle del paciente")}</h3>
             <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-2 text-xs mb-6">
               {([
                 ['Codigo estudio', detailPaciente.codigo_estudio],
@@ -332,7 +335,7 @@ function PacientesTable({
                 ] as [string, string]),
               ] as [string, string][]).map(([label, value]) => (
                 <div key={label} className={label === 'Notas' || label === 'Codigo estudio' ? 'col-span-2' : ''}>
-                  <dt className="font-semibold text-gray-500 dark:text-gray-400">{label}</dt>
+                  <dt className="font-semibold text-gray-500 dark:text-gray-400">{uiText(label)}</dt>
                   <dd className="text-gray-700 dark:text-gray-200 break-all">{value}</dd>
                 </div>
               ))}
@@ -352,6 +355,7 @@ function PacientesTable({
 // ── Pagina principal ──────────────────────────────────────────────────────────
 
 export default function RegistroPacientePage() {
+  const uiText = useUiText();
   // ── Estado de tabla ──────────────────────────────────────────────────────
   const [pacientes, setPacientes] = useState<PacienteResponse[]>([]);
   const [tableLoading, setTableLoading] = useState(false);
@@ -468,10 +472,10 @@ export default function RegistroPacientePage() {
     const noConfig = /no est[áa] configurado|not configured|422/i.test(msg);
     Swal.fire({
       icon: noConfig ? 'info' : 'warning',
-      title: noConfig ? 'Almacenamiento remoto no configurado' : titleOk,
+      title: noConfig ? uiText("Almacenamiento remoto no configurado") : titleOk,
       html: noConfig
-        ? 'Configura el respaldo remoto en <b>⚙ → Almacenamiento remoto</b> para usar la nube.'
-        : `Detalle: ${msg}`,
+        ? uiText("Configura el respaldo remoto en <b>⚙ → Almacenamiento remoto</b> para usar la nube.")
+        : uiText("Detalle: {{0}}", msg),
       confirmButtonColor: '#422AFB',
     });
   }
@@ -498,14 +502,14 @@ export default function RegistroPacientePage() {
   async function handleMigrate(p: PacienteResponse) {
     const r = await Swal.fire({
       icon: 'question',
-      title: 'Migrar a remoto',
-      html: `¿Respaldar el paciente <b>${p.codigo_estudio.slice(0, 8)}…</b> en Neon (nube)?`
+      title: uiText("Migrar a remoto"),
+      html: uiText("¿Respaldar el paciente <b>{{0}}…</b> en Neon (nube)?", p.codigo_estudio.slice(0, 8))
         + (Object.keys(p.campos_extra ?? {}).length
-          ? `<br/><small class="text-gray-500">Incluye ${Object.keys(p.campos_extra!).length} variable(s) de estudio: ${Object.keys(p.campos_extra!).join(', ')}</small>`
+          ? uiText("<br/><small class=\"text-gray-500\">Incluye {{0}} variable(s) de estudio: {{1}}</small>", Object.keys(p.campos_extra!).length, Object.keys(p.campos_extra!).join(', '))
           : ''),
       showCancelButton: true,
-      confirmButtonText: 'Sí, migrar',
-      cancelButtonText: 'Cancelar',
+      confirmButtonText: uiText("Sí, migrar"),
+      cancelButtonText: uiText("Cancelar"),
       confirmButtonColor: '#422AFB',
       cancelButtonColor: '#6B7280',
     });
@@ -514,8 +518,8 @@ export default function RegistroPacientePage() {
       const res = await RemoteSyncService.upsertPaciente(p);
       Swal.fire({
         icon: 'success',
-        title: 'Migrado a remoto',
-        html: `Neon: <b>${res.action ?? 'ok'}</b>`,
+        title: uiText("Migrado a remoto"),
+        html: uiText("Neon: <b>{{0}}</b>", res.action ?? 'ok'),
         confirmButtonColor: '#422AFB',
       });
     } catch (e: any) {
@@ -555,15 +559,15 @@ export default function RegistroPacientePage() {
         await RemoteSyncService.upsertPaciente(merged);
         setRemotos(prev => prev.map(p => p.codigo_estudio === editingPaciente.codigo_estudio ? merged : p));
         setEditingPaciente(null);
-        Swal.fire({ icon: 'success', title: 'Paciente remoto actualizado', text: 'Los datos se guardaron en Neon.', confirmButtonColor: '#422AFB' });
+        Swal.fire({ icon: 'success', title: uiText("Paciente remoto actualizado"), text: uiText("Los datos se guardaron en Neon."), confirmButtonColor: '#422AFB' });
       } else {
         const updated = await RegistroPacienteService.updatePaciente(editingPaciente.object_id, data);
         setPacientes(prev => prev.map(p => p.object_id === updated.object_id ? updated : p));
         setEditingPaciente(null);
-        Swal.fire({ icon: 'success', title: 'Paciente actualizado', text: 'Los datos se guardaron correctamente.', confirmButtonColor: '#422AFB' });
+        Swal.fire({ icon: 'success', title: uiText("Paciente actualizado"), text: uiText("Los datos se guardaron correctamente."), confirmButtonColor: '#422AFB' });
       }
     } catch (e: any) {
-      Swal.fire({ icon: 'error', title: 'Error al actualizar', text: e.message, confirmButtonColor: '#422AFB' });
+      Swal.fire({ icon: 'error', title: uiText("Error al actualizar"), text: uiText(e.message), confirmButtonColor: '#422AFB' });
     } finally {
       setEditLoading(false);
     }
@@ -574,11 +578,11 @@ export default function RegistroPacientePage() {
   async function handleDeletePaciente(p: PacienteResponse) {
     const result = await Swal.fire({
       icon: 'warning',
-      title: 'Eliminar paciente',
-      html: `¿Está seguro de eliminar el paciente con código <b>${p.codigo_estudio.slice(0, 8)}…</b>?<br/><small class="text-gray-500">Esta acción no se puede deshacer.</small>`,
+      title: uiText("Eliminar paciente"),
+      html: uiText("¿Está seguro de eliminar el paciente con código <b>{{0}}…</b>?<br/><small class=\"text-gray-500\">Esta acción no se puede deshacer.</small>", p.codigo_estudio.slice(0, 8)),
       showCancelButton: true,
-      confirmButtonText: 'Sí, eliminar',
-      cancelButtonText: 'Cancelar',
+      confirmButtonText: uiText("Sí, eliminar"),
+      cancelButtonText: uiText("Cancelar"),
       confirmButtonColor: '#EF4444',
       cancelButtonColor: '#6B7280',
     });
@@ -594,9 +598,9 @@ export default function RegistroPacientePage() {
         loadPacientes();
         if (paciente?.object_id === p.object_id) resetWizard();
       }
-      Swal.fire({ icon: 'success', title: 'Eliminado', text: 'El paciente fue eliminado correctamente.', confirmButtonColor: '#422AFB' });
+      Swal.fire({ icon: 'success', title: uiText("Eliminado"), text: uiText("El paciente fue eliminado correctamente."), confirmButtonColor: '#422AFB' });
     } catch (e: any) {
-      Swal.fire({ icon: 'error', title: 'Error al eliminar', text: e.message, confirmButtonColor: '#422AFB' });
+      Swal.fire({ icon: 'error', title: uiText("Error al eliminar"), text: uiText(e.message), confirmButtonColor: '#422AFB' });
     }
   }
 
@@ -629,8 +633,8 @@ export default function RegistroPacientePage() {
     } catch (e: any) {
       Swal.fire({
         icon: 'error',
-        title: 'No se pudo verificar el registro local',
-        text: e?.message ?? String(e),
+        title: uiText("No se pudo verificar el registro local"),
+        text: uiText(e?.message) ?? String(e),
         confirmButtonColor: '#422AFB',
       });
       return;
@@ -638,27 +642,27 @@ export default function RegistroPacientePage() {
     if (existente) {
       const r = await Swal.fire({
         icon: 'question',
-        title: 'Ya existe en local',
-        html: `El paciente <b>${p.codigo_estudio.slice(0, 8)}…</b> ya está en local. ¿Actualizar el registro local con los datos del remoto (incluido <b>enlace</b>)?`,
-        showCancelButton: true, confirmButtonText: 'Sí, actualizar', cancelButtonText: 'Cancelar',
+        title: uiText("Ya existe en local"),
+        html: uiText("El paciente <b>{{0}}…</b> ya está en local. ¿Actualizar el registro local con los datos del remoto (incluido <b>enlace</b>)?", p.codigo_estudio.slice(0, 8)),
+        showCancelButton: true, confirmButtonText: uiText("Sí, actualizar"), cancelButtonText: uiText("Cancelar"),
         confirmButtonColor: '#422AFB', cancelButtonColor: '#6B7280',
       });
       if (!r.isConfirmed) return;
       try {
         const updated = await RegistroPacienteService.updatePaciente(existente.object_id, fields as PacienteUpdate);
         setPacientes(prev => prev.map(x => x.object_id === updated.object_id ? updated : x));
-        Swal.fire({ icon: 'success', title: 'Local actualizado', text: 'Los datos del remoto se sincronizaron en el registro local.', confirmButtonColor: '#422AFB' });
+        Swal.fire({ icon: 'success', title: uiText("Local actualizado"), text: uiText("Los datos del remoto se sincronizaron en el registro local."), confirmButtonColor: '#422AFB' });
       } catch (e: any) {
-        Swal.fire({ icon: 'error', title: 'No se pudo actualizar el local', text: e?.message ?? String(e), confirmButtonColor: '#422AFB' });
+        Swal.fire({ icon: 'error', title: uiText("No se pudo actualizar el local"), text: uiText(e?.message) ?? String(e), confirmButtonColor: '#422AFB' });
       }
       return;
     }
 
     const r = await Swal.fire({
       icon: 'question',
-      title: 'Migrar a local',
-      html: `¿Traer el paciente <b>${p.codigo_estudio.slice(0, 8)}…</b> a la base local (Mongo)? Se conserva el mismo código.`,
-      showCancelButton: true, confirmButtonText: 'Sí, migrar', cancelButtonText: 'Cancelar',
+      title: uiText("Migrar a local"),
+      html: uiText("¿Traer el paciente <b>{{0}}…</b> a la base local (Mongo)? Se conserva el mismo código.", p.codigo_estudio.slice(0, 8)),
+      showCancelButton: true, confirmButtonText: uiText("Sí, migrar"), cancelButtonText: uiText("Cancelar"),
       confirmButtonColor: '#422AFB', cancelButtonColor: '#6B7280',
     });
     if (!r.isConfirmed) return;
@@ -679,12 +683,12 @@ export default function RegistroPacientePage() {
       await loadPacientes();
       Swal.fire({
         icon: 'success',
-        title: 'Migrado a local',
-        html: `Paciente creado en local.${urls ? ` ${urls} enlace(s) copiados.` : ''}${binarios ? `<br/><small>${binarios} archivo(s) binario(s) permanecen solo en remoto.</small>` : ''}`,
+        title: uiText("Migrado a local"),
+        html: uiText("Paciente creado en local.{{0}}{{1}}", urls ? ` ${urls} enlace(s) copiados.` : '', binarios ? `<br/><small>${binarios} archivo(s) binario(s) permanecen solo en remoto.</small>` : ''),
         confirmButtonColor: '#422AFB',
       });
     } catch (e: any) {
-      Swal.fire({ icon: 'error', title: 'No se pudo migrar a local', text: e?.message ?? String(e), confirmButtonColor: '#422AFB' });
+      Swal.fire({ icon: 'error', title: uiText("No se pudo migrar a local"), text: uiText(e?.message) ?? String(e), confirmButtonColor: '#422AFB' });
     }
   }
 
@@ -708,11 +712,11 @@ export default function RegistroPacientePage() {
 
     const r = await Swal.fire({
       icon: 'question',
-      title: '¿Guardar también en remoto?',
-      html: 'El registro se guardó en <b>local (Mongo)</b>.<br/>¿Respaldarlo también en <b>Neon (remoto)</b>?',
+      title: uiText("¿Guardar también en remoto?"),
+      html: uiText("El registro se guardó en <b>local (Mongo)</b>.<br/>¿Respaldarlo también en <b>Neon (remoto)</b>?"),
       showCancelButton: true,
-      confirmButtonText: 'Sí, también remoto',
-      cancelButtonText: 'No, solo local',
+      confirmButtonText: uiText("Sí, también remoto"),
+      cancelButtonText: uiText("No, solo local"),
       confirmButtonColor: '#422AFB',
       cancelButtonColor: '#6B7280',
     });
@@ -722,8 +726,8 @@ export default function RegistroPacientePage() {
       const res = await RemoteSyncService.upsertPaciente(p);
       Swal.fire({
         icon: 'success',
-        title: 'Respaldado en remoto',
-        html: `Origen: <b>Local + Remoto</b><br/><small class="text-gray-500">Neon: ${res.action ?? 'ok'}</small>`,
+        title: uiText("Respaldado en remoto"),
+        html: uiText("Origen: <b>Local + Remoto</b><br/><small class=\"text-gray-500\">Neon: {{0}}</small>", res.action ?? 'ok'),
         confirmButtonColor: '#422AFB',
       });
     } catch (e: any) {
@@ -732,12 +736,12 @@ export default function RegistroPacientePage() {
       Swal.fire({
         icon: noConfig ? 'info' : 'warning',
         title: noConfig
-          ? 'Almacenamiento remoto no configurado'
-          : 'Guardado local OK, remoto falló',
+          ? uiText("Almacenamiento remoto no configurado")
+          : uiText("Guardado local OK, remoto falló"),
         html: noConfig
-          ? 'El paciente quedó guardado en <b>local</b>. Para respaldarlo en la nube, ' +
-            'configura el módulo en <b>⚙ → Almacenamiento remoto</b>.'
-          : `El paciente quedó en <b>local</b>. Respaldo remoto: ${msg}`,
+          ? uiText("El paciente quedó guardado en <b>local</b>. Para respaldarlo en la nube, ") +
+            uiText("configura el módulo en <b>⚙ → Almacenamiento remoto</b>.")
+          : uiText("El paciente quedó en <b>local</b>. Respaldo remoto: {{0}}", msg),
         confirmButtonColor: '#422AFB',
       });
     }
@@ -758,7 +762,7 @@ export default function RegistroPacientePage() {
       await maybeOfferRemoteBackup(p);
     } catch (e: any) {
       setPacienteError(e.message);
-      Swal.fire({ icon: 'error', title: 'Error al registrar paciente', text: e.message, confirmButtonColor: '#422AFB' });
+      Swal.fire({ icon: 'error', title: uiText("Error al registrar paciente"), text: uiText(e.message), confirmButtonColor: '#422AFB' });
     } finally {
       setPacienteLoading(false);
     }
@@ -822,19 +826,19 @@ export default function RegistroPacientePage() {
           });
         } catch (e: any) {
           setEstudiosError(`Advertencia: estudio no registrado — ${e.message}`);
-          Swal.fire({ icon: 'warning', title: 'Estudio no registrado', text: e.message, confirmButtonColor: '#422AFB' });
+          Swal.fire({ icon: 'warning', title: uiText("Estudio no registrado"), text: uiText(e.message), confirmButtonColor: '#422AFB' });
         }
       }
       setStep(4);
       Swal.fire({
         icon: 'success',
-        title: 'Carga completada',
-        html: `Archivos organizados en <b>${result.organizer_result.ruta_relativa}</b>`,
+        title: uiText("Carga completada"),
+        html: uiText("Archivos organizados en <b>{{0}}</b>", result.organizer_result.ruta_relativa),
         confirmButtonColor: '#422AFB',
       });
     } catch (e: any) {
       setSessionError(e.message);
-      Swal.fire({ icon: 'error', title: 'Error en la carga', text: e.message, confirmButtonColor: '#422AFB' });
+      Swal.fire({ icon: 'error', title: uiText("Error en la carga"), text: uiText(e.message), confirmButtonColor: '#422AFB' });
     } finally {
       setSessionLoading(false);
     }
@@ -858,8 +862,8 @@ export default function RegistroPacientePage() {
             <MdPersonAdd className="h-5 w-5 text-brand-600 dark:text-brand-400" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-navy-700 dark:text-white">Registro y Carga MRI</h1>
-            <p className="text-xs text-gray-400">Registro de participantes + carga masiva de archivos Siemens</p>
+            <h1 className="text-xl font-bold text-navy-700 dark:text-white">{uiText("Registro y Carga MRI")}</h1>
+            <p className="text-xs text-gray-400">{uiText("Registro de participantes + carga masiva de archivos Siemens")}</p>
           </div>
         </div>
       </div>
@@ -919,43 +923,43 @@ export default function RegistroPacientePage() {
               <MdCheckCircle className="h-4 w-4 text-brand-500" />
               <div>
                 <p className="text-xs font-semibold text-brand-600 dark:text-brand-300">
-                  Paciente activo
+                  {uiText("Paciente activo")}
                 </p>
                 <p className="font-mono text-xs text-gray-600 dark:text-gray-300">
-                  {paciente.sitio_anatomico} · {paciente.sexo} · {paciente.edad} años · IMC {paciente.imc != null ? Number(paciente.imc).toFixed(2) : '—'}
+                  {paciente.sitio_anatomico} · {paciente.sexo} · {paciente.edad} {uiText("años · IMC")} {paciente.imc != null ? Number(paciente.imc).toFixed(2) : '—'}
                 </p>
                 <p className="font-mono text-[10px] text-gray-400">{paciente.codigo_estudio}</p>
               </div>
               <button onClick={resetWizard} className="ml-3 text-xs text-gray-400 hover:text-gray-600 underline">
-                cambiar
+                {uiText("cambiar")}
               </button>
             </div>
           ) : (
             <div className="flex items-center gap-2">
               <p className="text-sm text-gray-500 dark:text-gray-400">
-                Selecciona un paciente de la tabla o registra uno nuevo.
+                {uiText("Selecciona un paciente de la tabla o registra uno nuevo.")}
               </p>
               <button
                 onClick={() => setShowForm(v => !v)}
                 className="flex items-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-600 transition-colors"
               >
-                <MdAdd className="h-4 w-4" /> Nuevo paciente
+                <MdAdd className="h-4 w-4" /> {uiText("Nuevo paciente")}
               </button>
             </div>
           )}
           <button
             onClick={() => setShowCampos(true)}
-            title="Definir los campos del formulario (crear, quitar, reordenar)"
+            title={uiText("Definir los campos del formulario (crear, quitar, reordenar)")}
             className="flex items-center gap-1.5 rounded-xl border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-600 hover:border-brand-300 hover:text-brand-500 transition-colors dark:border-navy-600 dark:text-gray-300"
           >
-            <MdTune className="h-4 w-4" /> Campos del estudio
+            <MdTune className="h-4 w-4" /> {uiText("Campos del estudio")}
           </button>
         </div>
 
         {/* Formulario nuevo paciente (colapsable) */}
         {showForm && !paciente && (
           <div className="mb-5 rounded-xl border border-brand-200 p-4 dark:border-brand-800/40">
-            <h2 className="mb-4 text-sm font-semibold text-gray-600 dark:text-gray-300">Datos del participante</h2>
+            <h2 className="mb-4 text-sm font-semibold text-gray-600 dark:text-gray-300">{uiText("Datos del participante")}</h2>
             <PatientForm onSubmit={handlePatientSubmit} loading={pacienteLoading} />
             {pacienteError && (
               <div className="mt-3 flex items-center gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-600 dark:bg-red-900/20">
@@ -980,14 +984,14 @@ export default function RegistroPacientePage() {
             {/* Step 1: escaneo */}
             {step === 1 && (
               <div className="space-y-4">
-                <h2 className="text-sm font-semibold text-gray-600 dark:text-gray-300">Seleccionar carpeta de datos</h2>
+                <h2 className="text-sm font-semibold text-gray-600 dark:text-gray-300">{uiText("Seleccionar carpeta de datos")}</h2>
                 <FolderScanner onResult={handleScanResult} />
                 {scanResult && <ScanResultTable result={scanResult} />}
                 {scanResult?.estado === 'listo' && (
                   <div className="flex justify-end">
                     <button onClick={() => setStep(2)}
                       className="rounded-xl bg-brand-500 px-6 py-2 text-sm font-semibold text-white hover:bg-brand-600 transition-colors">
-                      Continuar →
+                      {uiText("Continuar →")}
                     </button>
                   </div>
                 )}
@@ -997,7 +1001,7 @@ export default function RegistroPacientePage() {
             {/* Step 2: confirmar */}
             {step === 2 && scanResult && (
               <div className="space-y-4">
-                <h2 className="text-sm font-semibold text-gray-600 dark:text-gray-300">Confirmar y cargar archivos</h2>
+                <h2 className="text-sm font-semibold text-gray-600 dark:text-gray-300">{uiText("Confirmar y cargar archivos")}</h2>
                 <ScanResultTable result={scanResult} />
                 {sessionError && (
                   <div className="flex items-center gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-600 dark:bg-red-900/20">
@@ -1006,11 +1010,11 @@ export default function RegistroPacientePage() {
                 )}
                 <div className="flex justify-between">
                   <button onClick={() => setStep(1)} className="rounded-xl px-4 py-2 text-sm text-gray-500 hover:bg-gray-100 dark:hover:bg-navy-700">
-                    ← Volver
+                    {uiText("← Volver")}
                   </button>
                   <button onClick={handleConfirmAndUpload} disabled={sessionLoading}
                     className="rounded-xl bg-brand-500 px-6 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-50 transition-colors">
-                    {sessionLoading ? 'Iniciando…' : 'Iniciar carga →'}
+                    {sessionLoading ? uiText("Iniciando…") : uiText("Iniciar carga →")}
                   </button>
                 </div>
               </div>
@@ -1019,7 +1023,7 @@ export default function RegistroPacientePage() {
             {/* Step 3: cargando */}
             {step === 3 && sessionId && (
               <div className="space-y-4">
-                <h2 className="text-sm font-semibold text-gray-600 dark:text-gray-300">Cargando archivos…</h2>
+                <h2 className="text-sm font-semibold text-gray-600 dark:text-gray-300">{uiText("Cargando archivos…")}</h2>
                 <UploadProgress
                   sessionId={sessionId}
                   onComplete={() => {}}
@@ -1038,22 +1042,22 @@ export default function RegistroPacientePage() {
               <div className="space-y-4">
                 <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
                   <MdCheckCircle className="h-5 w-5" />
-                  <h2 className="text-sm font-semibold">Carga completada</h2>
+                  <h2 className="text-sm font-semibold">{uiText("Carga completada")}</h2>
                 </div>
                 <OrganizerPreview result={finalResult.organizer_result} />
                 {estudiosError && (
                   <div className="rounded-lg bg-yellow-50 p-3 text-xs text-yellow-700 dark:bg-yellow-900/20">{estudiosError}</div>
                 )}
                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                  Los archivos están listos en{' '}
+                  {uiText("Los archivos están listos en")}{' '}
                   <span className="font-mono font-semibold">{finalResult.organizer_result.ruta_relativa}</span>.
-                  Ve a <strong>Reconstrucción MRI</strong> para iniciar la reconstrucción.
+                  Ve a <strong>{uiText("Reconstrucción MRI")}</strong> {uiText("para iniciar la reconstrucción.")}
                 </p>
                 <button
                   onClick={resetWizard}
                   className="rounded-xl border border-brand-300 px-5 py-2 text-sm font-semibold text-brand-600 hover:bg-brand-50 transition-colors"
                 >
-                  Nueva carga
+                  {uiText("Nueva carga")}
                 </button>
               </div>
             )}
@@ -1083,11 +1087,10 @@ export default function RegistroPacientePage() {
               <MdClose className="h-5 w-5" />
             </button>
             <h3 className="mb-1 flex items-center gap-2 text-sm font-bold text-gray-700 dark:text-white">
-              <MdTune className="h-4 w-4 text-brand-500" /> Campos del estudio
+              <MdTune className="h-4 w-4 text-brand-500" /> {uiText("Campos del estudio")}
             </h3>
             <p className="mb-4 text-[11px] text-gray-400">
-              Define las variables del registro de pacientes. Los cambios aplican a registros nuevos;
-              los datos ya guardados nunca se pierden.
+              {uiText("Define las variables del registro de pacientes. Los cambios aplican a registros nuevos; los datos ya guardados nunca se pierden.")}
             </p>
             <CamposEstudioPanel />
           </div>
@@ -1105,7 +1108,7 @@ export default function RegistroPacientePage() {
               <MdClose className="h-5 w-5" />
             </button>
             <h3 className="mb-1 text-sm font-bold text-gray-700 dark:text-white">
-              Archivos adjuntos — {filesPaciente.sitio_anatomico} · {filesPaciente.sexo} · {filesPaciente.edad} años
+              {uiText("Archivos adjuntos —")} {filesPaciente.sitio_anatomico} · {filesPaciente.sexo} · {filesPaciente.edad} {uiText("años")}
             </h3>
             <p className="mb-4 font-mono text-[10px] text-gray-400">{filesPaciente.codigo_estudio}</p>
             <PatientFilesPanel paciente={filesPaciente} origen={viewOrigin} />
@@ -1120,7 +1123,7 @@ export default function RegistroPacientePage() {
             <button onClick={() => setEditingPaciente(null)} className="absolute right-4 top-4 text-gray-400 hover:text-gray-600">
               <MdClose className="h-5 w-5" />
             </button>
-            <h3 className="mb-1 text-sm font-bold text-gray-700 dark:text-white">Editar paciente</h3>
+            <h3 className="mb-1 text-sm font-bold text-gray-700 dark:text-white">{uiText("Editar paciente")}</h3>
             <p className="mb-4 font-mono text-[10px] text-gray-400">{editingPaciente.codigo_estudio}</p>
             <PatientForm
               key={editingPaciente.object_id}

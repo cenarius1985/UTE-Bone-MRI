@@ -1121,29 +1121,28 @@ def analizar_modelos(self, tipo_tejido: str = None) -> None:
                 t2_medido = None
                 modelo_prior = None
                 if ancla_bicomp is not None:
-                    # Etiquetado canónico: |a + b·e^jφ|² = a²+b²+2ab·cosφ es
-                    # SIMÉTRICO bajo intercambio de los dos pools, así que el
-                    # bi-comp de MAGNITUD no puede saber cuál oscila — el espejo
-                    # exacto del óptimo encaja igual de bien y el optimizador
-                    # etiqueta por trayectoria. Medido 26-09 con el fantasma
-                    # agua(20 ms, 15 %)+grasa(60 ms, 85 %): la grasa salió como
-                    # "agua" y el agua como "médula" con R² 0,998 y cero topes
-                    # — ninguna compuerta lo delata. Sin ordenar, un espejo
-                    # congelaría un T2_bm de AGUA en silencio.
-                    #
-                    # Convención física de la médula a 0,55 T: la grasa es el
-                    # pool LENTO (50-80 ms) y dominante; el agua de
-                    # contaminación, el rápido. Se ordena T2_w ≤ T2_bm antes
-                    # de leer el ancla.
-                    if float(ancla_bicomp['T2_w']) > float(ancla_bicomp['T2_bm']):
-                        ancla_bicomp = {**ancla_bicomp,
-                                        'S_w': ancla_bicomp['S_bm'],
-                                        'T2_w': ancla_bicomp['T2_bm'],
-                                        'S_bm': ancla_bicomp['S_w'],
-                                        'T2_bm': ancla_bicomp['T2_w']}
-                        print("   🔁 Espejo bi-comp del ancla canónico: los "
-                              "pools venían intercambiados (T2_w > T2_bm) — "
-                              "reordenados (el agua es el pool rápido).")
+                    signal=self.configuracion.get("fase_ancla")
+                    swap=ancla_bicomp["T2_w"]>ancla_bicomp["T2_bm"]
+                    assignment=None
+                    if signal and len(signal["te"])==len(TE) and np.allclose(signal["te"],np.sort(TE),rtol=0,atol=.001):
+                        assignment=evaluate("marrow_label",**signal,hz=delta_f,
+                            aw=ancla_bicomp["S_w"],af=ancla_bicomp["S_bm"],
+                            tw=ancla_bicomp["T2_w"],tf=ancla_bicomp["T2_bm"])
+                    if assignment and assignment["identified"]:
+                        swap=assignment["swap"]
+                        self.configuracion["aviso_asignacion"]="grasa asignada por fase y espectro medular"
+                    elif assignment:
+                        self.configuracion["aviso_asignacion"]="fase ambigua, bi-comp excluido del ancla"
+                        ancla_bicomp=None
+                    else:
+                        self.configuracion["aviso_asignacion"]="sin fase verificable, T2* mayor por convención de magnitud (grasa indeterminada)"
+                    if ancla_bicomp and swap:
+                        ancla_bicomp={**ancla_bicomp,"S_w":ancla_bicomp["S_bm"],
+                            "T2_w":ancla_bicomp["T2_bm"],"S_bm":ancla_bicomp["S_w"],
+                            "T2_bm":ancla_bicomp["T2_w"]}
+                        ancla_bicomp["params"]=[ancla_bicomp[k] for k in ("S_w","T2_w","S_bm","T2_bm")]
+                        self.configuracion["resultado_bicomp_medula"]=ancla_bicomp
+                if ancla_bicomp is not None:
                     t2_medido = float(ancla_bicomp['T2_bm'])
                     modelo_prior = 'bi-comp'
                     _s_w = float(ancla_bicomp.get('S_w') or 0.0)
@@ -1174,6 +1173,8 @@ def analizar_modelos(self, tipo_tejido: str = None) -> None:
                     # la serie tiene el mismo problema que se detecta con
                     # comprobar_decaimiento. En cualquier caso hay que decirlo.
                     _rango_min, _rango_max = t2_bm_rango_fisiologico_us
+                    if bandas_libres and modelo_prior=="bi-comp" and assignment and assignment["identified"]:
+                        _rango_min,_rango_max=t2_libre_suelo_us,t2_libre_techo_us
                     t2_long_ref = float(np.clip(t2_medido, _rango_min, _rango_max))
                     fuera_de_rango = not (_rango_min <= t2_medido <= _rango_max)
 
@@ -1370,7 +1371,6 @@ def analizar_modelos(self, tipo_tejido: str = None) -> None:
 
     self.conjunto = None
     if es_cortical and self.configuracion.get("priors_usados", {}).get("ajuste_conjunto"):
-        from t2_julia import evaluate
         from priors import techo_pw_efectivo
         marrow = datos.get("Promedio Medula")
         if (marrow is None or len(np.unique(TE)) < 8 or not sigma_val or sigma_val <= 0

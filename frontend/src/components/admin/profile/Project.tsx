@@ -1,3 +1,4 @@
+import { useUiText } from 'components/Language';
 import { MdModeEditOutline } from 'react-icons/md';
 import image1 from '/public/img/profile/image1.png';
 import image2 from '/public/img/profile/image2.png';
@@ -6,15 +7,15 @@ import Card from 'components/card';
 import Image from 'next/image';
 
 const Project = () => {
+  const uiText = useUiText();
   return (
     <Card extra={'w-full p-4 h-full'}>
       <div className="mb-8 w-full">
         <p className="text-xl font-bold text-navy-700 dark:text-white">
-          All projects
+          {uiText("All projects")}
         </p>
         <p className="mt-2 text-base text-gray-600">
-          Here you can find more details about your projects. Keep you user
-          engaged by providing meaningful information.
+          {uiText("Here you can find more details about your projects. Keep you user engaged by providing meaningful information.")}
         </p>
       </div>
       {/* Project 1 */}

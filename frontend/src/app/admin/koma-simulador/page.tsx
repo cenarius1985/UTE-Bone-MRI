@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * Simulador KomaMRI — página del panel admin.
  *
@@ -36,6 +37,7 @@ import type {
 const STEPS = ['Scanner', 'Fantoma', 'Secuencia', 'Simular', 'Resultados'] as const;
 
 export default function KomaSimuladorPage() {
+  const uiText = useUiText();
   const [step, setStep] = useState(0);
 
   // Estado del wizard
@@ -90,7 +92,7 @@ export default function KomaSimuladorPage() {
       setJobsRefreshKey((k) => k + 1);
     } catch (e: any) {
       setRunning(false);
-      Swal.fire('Error', e.message ?? 'No se pudo lanzar la simulación', 'error');
+      Swal.fire('Error', uiText(e.message) ?? uiText("No se pudo lanzar la simulación"), 'error');
       return;
     }
 
@@ -108,11 +110,11 @@ export default function KomaSimuladorPage() {
           setJobsRefreshKey((k) => k + 1);
           setStep(4);
           if (job.status === 'failed') {
-            Swal.fire('La simulación falló', job.error ?? 'Error desconocido', 'error');
+            Swal.fire(uiText("La simulación falló"), uiText(job.error) ?? uiText("Error desconocido"), 'error');
           } else {
             Swal.fire({
               icon: 'success',
-              title: 'Simulación completada',
+              title: uiText("Simulación completada"),
               text: `${job.elapsed_s}s · ${job.gpu_used ? 'GPU' : 'CPU'}`,
               timer: 2500,
               showConfirmButton: false,
@@ -123,7 +125,7 @@ export default function KomaSimuladorPage() {
         setTimeout(poll, 800);
       } catch (e: any) {
         setRunning(false);
-        Swal.fire('Error', e.message ?? 'Error siguiendo la simulación', 'error');
+        Swal.fire('Error', uiText(e.message) ?? uiText("Error siguiendo la simulación"), 'error');
       }
     };
     poll();
@@ -163,23 +165,23 @@ export default function KomaSimuladorPage() {
       <Card extra="xl:col-span-2 p-5">
         <header className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-xl font-bold text-navy-700 dark:text-white">
-            <MdScience className="h-6 w-6" /> Simulador KomaMRI
+            <MdScience className="h-6 w-6" /> {uiText("Simulador KomaMRI")}
           </h2>
           <div className="flex items-center gap-3">
             <a
               href="https://juliahealth.org/KomaMRI.jl/stable/"
               target="_blank"
               rel="noopener noreferrer"
-              title="Documentación de KomaMRI"
+              title={uiText("Documentación de KomaMRI")}
               className="flex items-center rounded-lg p-1 transition-opacity hover:opacity-70"
             >
-              <img src="/svg/koma-logo.svg" alt="KomaMRI docs" className="h-6 w-auto" />
+              <img src="/svg/koma-logo.svg" alt={uiText("KomaMRI docs")} className="h-6 w-auto" />
             </a>
             <a
               href="https://github.com/JuliaHealth/KomaMRI.jl"
               target="_blank"
               rel="noopener noreferrer"
-              title="Repositorio KomaMRI.jl en GitHub"
+              title={uiText("Repositorio KomaMRI.jl en GitHub")}
               className="text-navy-700 transition-colors hover:text-brand-500 dark:text-white"
             >
               <FaGithub className="h-6 w-6" />
@@ -215,14 +217,14 @@ export default function KomaSimuladorPage() {
             disabled={step === 0}
             className="inline-flex items-center gap-1 rounded-xl px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-40 dark:text-gray-300 dark:hover:bg-navy-700"
           >
-            <MdArrowBack /> Atrás
+            <MdArrowBack /> {uiText("Atrás")}
           </button>
           {step < STEPS.length - 1 && (
             <button
               onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}
               className="inline-flex items-center gap-1 rounded-xl bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600"
             >
-              Siguiente <MdArrowForward />
+              {uiText("Siguiente")} <MdArrowForward />
             </button>
           )}
         </footer>

@@ -1,3 +1,5 @@
+import { useUiText } from 'components/Language';
+import { useLabels } from 'components/Language';
 import React from 'react';
 import Swal from 'sweetalert2';
 import CardMenu from 'components/card/CardMenu';
@@ -22,6 +24,8 @@ export default function UsersTable(props: {
   onRoleChange: (id: string, newRole: UserRole) => void,
   onToggleStatus: (id: string, isActive: boolean) => void
 }) {
+  const uiText = useUiText();
+  const tr = useLabels();
   const { tableData, onDelete, onRoleChange, onToggleStatus } = props;
   const [sorting, setSorting] = React.useState<SortingState>([]);
   
@@ -29,7 +33,7 @@ export default function UsersTable(props: {
     columnHelper.accessor('email', {
       id: 'email',
       header: () => (
-        <p className="text-sm font-bold text-gray-600 dark:text-white">EMAIL</p>
+        <p className="text-sm font-bold text-gray-600 dark:text-white">{tr('CORREO')}</p>
       ),
       cell: (info) => (
         <p className="text-sm font-bold text-navy-700 dark:text-white">
@@ -40,7 +44,7 @@ export default function UsersTable(props: {
     columnHelper.accessor('role', {
       id: 'role',
       header: () => (
-        <p className="text-sm font-bold text-gray-600 dark:text-white">ROLE</p>
+        <p className="text-sm font-bold text-gray-600 dark:text-white">{tr('ROL')}</p>
       ),
       cell: (info) => (
         <select 
@@ -58,7 +62,7 @@ export default function UsersTable(props: {
       id: 'status',
       header: () => (
         <p className="text-sm font-bold text-gray-600 dark:text-white">
-          STATUS
+          {tr('ESTADO')}
         </p>
       ),
       cell: (info) => (
@@ -69,7 +73,7 @@ export default function UsersTable(props: {
             <MdCancel className="me-1 text-red-500 dark:text-red-300 h-5 w-5" />
           )}
           <p className="text-sm font-bold text-navy-700 dark:text-white">
-            {info.getValue() ? 'Active' : 'Inactive'}
+            {info.getValue() ? uiText("Active") : uiText("Inactive")}
           </p>
         </div>
       ),
@@ -77,7 +81,7 @@ export default function UsersTable(props: {
     columnHelper.accessor('assignedBy', {
       id: 'assignedBy',
       header: () => (
-        <p className="text-sm font-bold text-gray-600 dark:text-white">ASSIGNED BY</p>
+        <p className="text-sm font-bold text-gray-600 dark:text-white">{tr('ASIGNADO POR')}</p>
       ),
       cell: (info) => (
         <p className="text-sm font-bold text-navy-700 dark:text-white">
@@ -88,7 +92,7 @@ export default function UsersTable(props: {
     columnHelper.display({
       id: 'actions',
       header: () => (
-        <p className="text-sm font-bold text-gray-600 dark:text-white">ACTIONS</p>
+        <p className="text-sm font-bold text-gray-600 dark:text-white">{tr('ACCIONES')}</p>
       ),
       cell: (info) => (
         <div className="flex items-center gap-2">
@@ -96,11 +100,11 @@ export default function UsersTable(props: {
             onClick={async () => {
               const result = await Swal.fire({
                 icon: 'warning',
-                title: 'Eliminar usuario',
-                text: '¿Estás seguro de eliminar este usuario?',
+                title: uiText("Eliminar usuario"),
+                text: uiText("¿Estás seguro de eliminar este usuario?"),
                 showCancelButton: true,
-                confirmButtonText: 'Sí, eliminar',
-                cancelButtonText: 'Cancelar',
+                confirmButtonText: uiText("Sí, eliminar"),
+                cancelButtonText: uiText("Cancelar"),
                 confirmButtonColor: '#EF4444',
                 cancelButtonColor: '#6B7280',
               });
@@ -131,7 +135,7 @@ export default function UsersTable(props: {
     <Card extra={'w-full h-full px-6 pb-6 sm:overflow-x-auto'}>
       <div className="relative flex items-center justify-between pt-4">
         <div className="text-xl font-bold text-navy-700 dark:text-white">
-          Gestión de Usuarios Permitidos
+          {uiText("Gestión de Usuarios Permitidos")}
         </div>
         <CardMenu />
       </div>

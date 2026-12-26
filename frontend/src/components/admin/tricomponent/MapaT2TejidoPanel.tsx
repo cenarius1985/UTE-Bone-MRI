@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * MapaT2TejidoPanel
  * =================
@@ -50,6 +51,7 @@ const ALGO_LABEL: Record<string, string> = { cs: 'CS', rss: 'RSS', sense: 'SENSE
 type SegMethod = 'manual' | 'metaheuristic';
 
 export default function MapaT2TejidoPanel({ config, onSubmit, pedirMedula = false }: Props) {
+  const uiText = useUiText();
   // El último paso pide médula sólo si el prior sale de una ROI.
   const roiOrder: ROINombre[] = pedirMedula ? ['MEDULA', 'RUIDO'] : ['RUIDO'];
 
@@ -270,7 +272,7 @@ export default function MapaT2TejidoPanel({ config, onSubmit, pedirMedula = fals
         {(['segment', 'analyzing', 'select', 'roi'] as SubStep[]).map((s, i) => (
           <span key={s} className="flex items-center">
             <span className={subStep === s ? 'font-semibold text-brand-600' : ''}>
-              {i + 1}. {SUBSTEP_LABEL[s]}
+              {i + 1}. {uiText(SUBSTEP_LABEL[s])}
             </span>
             {i < 3 && <span className="mx-1 text-gray-300">›</span>}
           </span>
@@ -279,7 +281,7 @@ export default function MapaT2TejidoPanel({ config, onSubmit, pedirMedula = fals
 
       {error && (
         <p className="rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 p-2 text-sm text-red-600">
-          {error}
+          {uiText(error)}
         </p>
       )}
 
@@ -303,7 +305,7 @@ export default function MapaT2TejidoPanel({ config, onSubmit, pedirMedula = fals
                   segMethod === opt.m ? 'bg-brand-500 text-white' : 'text-gray-500',
                 ].join(' ')}
               >
-                {opt.label}
+                {uiText(opt.label)}
               </button>
             ))}
           </div>
@@ -311,9 +313,7 @@ export default function MapaT2TejidoPanel({ config, onSubmit, pedirMedula = fals
           {segMethod === 'manual' ? (
             <div>
               <p className="mb-2 text-xs text-gray-400">
-                Dibuja el contorno <b>externo</b> e <b>interno</b> del hueso cortical sobre la
-                imagen {config.usarAlineadas ? 'alineada' : 'cruda'}. El T2 se calculará por
-                píxel dentro del anillo.
+                {uiText("Dibuja el contorno")} <b>{uiText("externo")}</b> e <b>{uiText("interno")}</b> {uiText("del hueso cortical sobre la imagen")} {config.usarAlineadas ? uiText("alineada") : uiText("cruda")}{uiText(". El T2 se calculará por píxel dentro del anillo.")}
               </p>
               {config.usarAlineadas && config.algorithms.length===1 ?
               <SharedSegmentation date={config.date} folder={config.folder} algorithm={config.algorithm}
@@ -356,7 +356,7 @@ export default function MapaT2TejidoPanel({ config, onSubmit, pedirMedula = fals
         <div className="flex flex-col gap-3 py-6 text-sm text-gray-500">
           <div className="flex items-center gap-3">
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand-400 border-t-transparent" />
-            Ajustando T2 por píxel sobre el anillo cortical…
+            {uiText("Ajustando T2 por píxel sobre el anillo cortical…")}
           </div>
           {multiRecon && (
             <div className="flex flex-wrap gap-2 text-xs">
@@ -366,7 +366,7 @@ export default function MapaT2TejidoPanel({ config, onSubmit, pedirMedula = fals
                     ? 'border-green-300 bg-green-50 text-green-700'
                     : 'border-gray-200 bg-gray-50 text-gray-500 animate-pulse')
                 }>
-                  {jobDone[a] ? '✓' : '⟳'} {ALGO_LABEL[a] ?? a.toUpperCase()}
+                  {jobDone[a] ? '✓' : '⟳'} {uiText(ALGO_LABEL[a]) ?? a.toUpperCase()}
                 </span>
               ))}
             </div>
@@ -379,7 +379,7 @@ export default function MapaT2TejidoPanel({ config, onSubmit, pedirMedula = fals
           <div className="flex items-center gap-2 text-sm">
             <MdBolt className="text-brand-500" />
             <span className="font-semibold text-gray-700 dark:text-gray-200">
-              Selecciona el % de píxeles que decaen más rápido
+              {uiText("Selecciona el % de píxeles que decaen más rápido")}
             </span>
           </div>
           <div className="flex items-center gap-3">
@@ -397,28 +397,27 @@ export default function MapaT2TejidoPanel({ config, onSubmit, pedirMedula = fals
           </div>
           {selection && (
             <div className="flex flex-wrap gap-4 text-xs text-gray-500">
-              <span>Seleccionados: <b>{selection.n_selected}</b> / {selection.n_total}</span>
+              <span>{uiText("Seleccionados:")} <b>{selection.n_selected}</b> / {selection.n_total}</span>
               {selection.threshold_t2_us != null && (
-                <span>Umbral T2 ≤ <b>{selection.threshold_t2_us.toFixed(0)}</b> µs</span>
+                <span>{uiText("Umbral T2 ≤")} <b>{selection.threshold_t2_us.toFixed(0)}</b> µs</span>
               )}
-              {selecting && <span className="text-brand-500">actualizando…</span>}
+              {selecting && <span className="text-brand-500">{uiText("actualizando…")}</span>}
             </div>
           )}
           {multiRecon && (
             <div className="rounded-lg border border-brand-100 dark:border-brand-900/40 bg-brand-50/50 dark:bg-brand-900/10 p-2 text-xs">
               <p className="text-brand-700 dark:text-brand-300 font-semibold">
-                Lote Mapa T2 · selección propia por recon, mismo percentil
+                {uiText("Lote Mapa T2 · selección propia por recon, mismo percentil")}
               </p>
               <p className="text-gray-500 dark:text-gray-400 mt-0.5">
-                El P% se aplica al mapa de CADA recon ({config.algorithms.map(a => ALGO_LABEL[a] ?? a.toUpperCase()).join(' + ')})
-                — los píxeles de cada una salen de su propio mapa, nunca transferidos.
+                {uiText("El P% se aplica al mapa de CADA recon (")}{config.algorithms.map(a => ALGO_LABEL[a] ?? a.toUpperCase()).join(' + ')}{uiText(") — los píxeles de cada una salen de su propio mapa, nunca transferidos.")}
               </p>
               <div className="mt-1 flex flex-wrap gap-3">
                 {config.algorithms.map(a => {
                   const sel = selPorAlgo[a];
                   return (
                     <span key={a} className="text-gray-600 dark:text-gray-300">
-                      {ALGO_LABEL[a] ?? a.toUpperCase()}: {sel
+                      {uiText(ALGO_LABEL[a]) ?? a.toUpperCase()}: {sel
                         ? <b>{sel.n_selected}</b>
                         : <span className="animate-pulse">…</span>}
                       {sel?.threshold_t2_us != null && (
@@ -437,7 +436,7 @@ export default function MapaT2TejidoPanel({ config, onSubmit, pedirMedula = fals
             <div className="overflow-auto">
               <img
                 src={selection.overlay_url}
-                alt="Píxeles seleccionados sobre la anatomía"
+                alt={uiText("Píxeles seleccionados sobre la anatomía")}
                 className="rounded border border-gray-200 dark:border-navy-600"
                 style={{
                   imageRendering: 'pixelated',
@@ -453,14 +452,14 @@ export default function MapaT2TejidoPanel({ config, onSubmit, pedirMedula = fals
               onClick={() => { setSelPorAlgo({}); setSubStep('segment'); }}
               className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-gray-500 dark:border-navy-600"
             >
-              ← Re-segmentar
+              {uiText("← Re-segmentar")}
             </button>
             <button
               disabled={!selection || selection.n_selected === 0}
               onClick={() => setSubStep('roi')}
               className="flex items-center gap-1.5 rounded-lg bg-brand-500 px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-40"
             >
-              <MdCheckCircle /> Confirmar selección
+              <MdCheckCircle /> {uiText("Confirmar selección")}
             </button>
           </div>
         </div>
@@ -469,11 +468,9 @@ export default function MapaT2TejidoPanel({ config, onSubmit, pedirMedula = fals
       {subStep === 'roi' && (
         <div>
           <p className="mb-2 text-xs text-gray-400">
-            El TEJIDO ya está definido por los <b>{selection?.n_selected}</b> píxeles
-            seleccionados. Ahora dibuja {pedirMedula
-              ? <>las ROIs de <b>Médula</b> y <b>Ruido</b>.</>
-              : <>la ROI de <b>Ruido</b>. El T2* de médula está fijado a su valor teórico,
-                  así que no hace falta dibujarla.</>}
+            {uiText("El TEJIDO ya está definido por los")} <b>{selection?.n_selected}</b> {uiText("píxeles seleccionados. Ahora dibuja")} {pedirMedula
+              ? <>{uiText("las ROIs de")} <b>{uiText("Médula")}</b> {uiText("y")} <b>{uiText("Ruido")}</b>.</>
+              : <>{uiText("la ROI de")} <b>{uiText("Ruido")}</b>{uiText(". El T2* de médula está fijado a su valor teórico, así que no hace falta dibujarla.")}</>}
           </p>
           <TriComponentROICanvas study={config}
             // Igual que en el flujo manual: cambiar el prior cambia cuántas
@@ -491,7 +488,7 @@ export default function MapaT2TejidoPanel({ config, onSubmit, pedirMedula = fals
             onClick={() => setSubStep('select')}
             className="mt-2 rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-gray-500 dark:border-navy-600"
           >
-            ← Volver a la selección
+            {uiText("← Volver a la selección")}
           </button>
         </div>
       )}

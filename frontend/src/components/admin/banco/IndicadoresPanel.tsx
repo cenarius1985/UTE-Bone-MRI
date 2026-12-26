@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * El veredicto del banco, y los indicadores que lo sostienen.
  *
@@ -82,19 +83,21 @@ const num = (v: number | null | undefined, dec = 3) =>
 function Dato({ etiqueta, valor, alerta = false, nota }: {
   etiqueta: string; valor: string; alerta?: boolean; nota?: string;
 }) {
+  const uiText = useUiText();
   return (
     <div className="rounded-lg bg-gray-50 px-2.5 py-1.5 dark:bg-navy-800">
-      <p className="text-[10px] uppercase tracking-wide text-gray-400">{etiqueta}</p>
+      <p className="text-[10px] uppercase tracking-wide text-gray-400">{uiText(etiqueta)}</p>
       <p className={`font-mono text-sm font-semibold ${
         alerta ? 'text-red-600 dark:text-red-400' : 'text-gray-800 dark:text-white'}`}>
         {valor}
       </p>
-      {nota && <p className="mt-0.5 text-[10px] leading-tight text-gray-400">{nota}</p>}
+      {nota && <p className="mt-0.5 text-[10px] leading-tight text-gray-400">{uiText(nota)}</p>}
     </div>
   );
 }
 
 export default function IndicadoresPanel({ evaluacion, indicadores }: Props) {
+  const uiText = useUiText();
   if (!evaluacion && !indicadores) return null;
 
   const est = ESTILO[evaluacion?.resultado ?? 'sin_criterio'];
@@ -107,8 +110,8 @@ export default function IndicadoresPanel({ evaluacion, indicadores }: Props) {
           <div className={`flex items-start gap-2.5 ${est.texto}`}>
             {est.icono}
             <div className="min-w-0">
-              <p className="text-sm font-bold">{evaluacion.titulo}</p>
-              <p className="mt-1 text-xs leading-snug opacity-90">{evaluacion.motivo}</p>
+              <p className="text-sm font-bold">{uiText(evaluacion.titulo)}</p>
+              <p className="mt-1 text-xs leading-snug opacity-90">{uiText(evaluacion.motivo)}</p>
             </div>
           </div>
 
@@ -120,7 +123,7 @@ export default function IndicadoresPanel({ evaluacion, indicadores }: Props) {
           {evaluacion.marcas.length > 0 && (
             <div className="mt-2.5 border-t border-current/15 pt-2">
               <p className={`text-[10px] font-bold uppercase tracking-wide ${est.texto} opacity-70`}>
-                Lo que el modelo dijo por su cuenta
+                {uiText("Lo que el modelo dijo por su cuenta")}
               </p>
               <ul className={`mt-1 list-inside list-disc text-[11px] leading-snug ${est.texto} opacity-90`}>
                 {evaluacion.marcas.map((m) => <li key={m}>{m}</li>)}
@@ -140,7 +143,7 @@ export default function IndicadoresPanel({ evaluacion, indicadores }: Props) {
       {indicadores && (
         <>
           <h3 className="mb-2 mt-4 text-sm font-semibold uppercase tracking-wide text-gray-700 dark:text-gray-200">
-            Indicadores del ajuste
+            {uiText("Indicadores del ajuste")}
           </h3>
 
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -192,10 +195,7 @@ export default function IndicadoresPanel({ evaluacion, indicadores }: Props) {
             <p className="mt-2 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5
                           text-[11px] leading-snug text-amber-800
                           dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300">
-              <b>R² alto con parámetros en tope.</b> La curva encaja, pero los
-              parámetros pegados al límite <b>no son medidas</b>: son los bordes
-              del espacio de búsqueda. Un R² bueno no rescata a un ajuste que
-              chocó con ellos.
+              <b>{uiText("R² alto con parámetros en tope.")}</b> {uiText("La curva encaja, pero los parámetros pegados al límite")} <b>{uiText("no son medidas")}</b>{uiText(": son los bordes del espacio de búsqueda. Un R² bueno no rescata a un ajuste que chocó con ellos.")}
             </p>
           )}
         </>

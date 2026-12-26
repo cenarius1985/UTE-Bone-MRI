@@ -1,5 +1,6 @@
 'use client';
 
+import { currentRegion, useUiText } from 'components/Language';
 /**
  * AlignSpaceBanner
  * ================
@@ -31,13 +32,14 @@ interface Props {
 function fmtFecha(iso?: string | null): string | null {
   if (!iso) return null;
   try {
-    return new Date(iso).toLocaleString('es-CL');
+    return new Date(iso).toLocaleString(currentRegion());
   } catch {
     return iso;
   }
 }
 
 export default function AlignSpaceBanner({ usarAlineadas, info, className }: Props) {
+  const uiText = useUiText();
   // El backend manda: si hay info, su `espacio` es la verdad. Si no, la intención.
   const alineada = info ? info.espacio === 'alineadas' : !!usarAlineadas;
 
@@ -52,9 +54,7 @@ export default function AlignSpaceBanner({ usarAlineadas, info, className }: Pro
       >
         <MdInfoOutline className="mt-0.5 h-4 w-4 shrink-0" />
         <span>
-          <b>Imagen SIN alinear (cruda).</b> Se procesa tal cual, sin manipular la
-          imagen — adecuado cuando el paciente no se movió (menos sesgo en el
-          ajuste de relajación).
+          <b>{uiText("Imagen SIN alinear (cruda).")}</b> {uiText("Se procesa tal cual, sin manipular la imagen — adecuado cuando el paciente no se movió (menos sesgo en el ajuste de relajación).")}
         </span>
       </div>
     );
@@ -74,15 +74,14 @@ export default function AlignSpaceBanner({ usarAlineadas, info, className }: Pro
     >
       <MdWarningAmber className="mt-0.5 h-4 w-4 shrink-0" />
       <span>
-        <b>Imagen ALINEADA</b>
-        {' · '}método {info?.metodo ?? 'ECC'}
+        <b>{uiText("Imagen ALINEADA")}</b>
+        {' · '}{uiText("método")} {info?.metodo ?? 'ECC'}
         {desp != null && <> · desp. prom. {desp.toFixed(2)} px</>}
-        {n != null && <> · {n} imágenes</>}
+        {n != null && <> · {n} {uiText("imágenes")}</>}
         {fecha && <> · {fecha}</>}
         <br />
         <span className="opacity-80">
-          Nota: la alineación manipula la imagen y puede afectar el ajuste de
-          relajación. Alinea sólo si es estrictamente necesario.
+          {uiText("Nota: la alineación manipula la imagen y puede afectar el ajuste de relajación. Alinea sólo si es estrictamente necesario.")}
         </span>
       </span>
     </div>

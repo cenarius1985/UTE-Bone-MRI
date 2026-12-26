@@ -18,6 +18,10 @@ with tempfile.TemporaryDirectory() as temp:
     assert not list(root.rglob("*.backup"))
     assert not (root / "frontend/.firebase").exists()
     assert (root / "frontend/src/app/admin/settings/projects/page.tsx").is_file()
+    for lang, source, target in [("en", "Fiable", "Reliable"), ("es", "Pore Water (PW)", "Agua de poro (PW)")]:
+        catalog = json.loads((root / f"frontend/src/i18n/{lang}.json").read_text(encoding="utf8"))
+        assert catalog[source] == target
+    assert (root / "docs/PRD-i18n.md").is_file()
     assert b"openProjectStorage" in (root / "backend/cloud/main.js").read_bytes()
     script = (root / "windows/server.sh").read_text()
     assert "docker.exe" not in script and "ollama pull" not in script

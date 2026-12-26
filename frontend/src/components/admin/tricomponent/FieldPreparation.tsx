@@ -1,3 +1,4 @@
+import { useUiText } from 'components/Language';
 import {useEffect,useState} from 'react';
 import {TricomponentService as api,type FieldJob} from 'services/tricomponent.service';
 
@@ -14,6 +15,7 @@ const message=(j:FieldJob)=>{
 };
 
 export function FieldPreparation({series,tesla}:{series:Series;tesla:number}){
+  const uiText = useUiText();
   const {date,folder}=series;
   const algorithms=series.algorithms.join(',');
   const [retry,setRetry]=useState(0);
@@ -40,10 +42,10 @@ export function FieldPreparation({series,tesla}:{series:Series;tesla:number}){
   },[algorithms,date,folder,tesla,retry]);
   const failed=Object.values(states).some(j=>j.status==='FAILED');
   return <div role="status" className="my-2 rounded-xl border p-3 text-sm">
-    <strong>B₀ de hmrGC · {tesla} T</strong>
+    <strong>{uiText("B₀ de hmrGC ·")} {tesla} T</strong>
     {series.algorithms.map(a=><p key={a} className={states[a]?.status==='FAILED'?'text-red-600':''}>
-      {a.toUpperCase()} · {states[a]?message(states[a]):'Verificando insumos…'}
+      {a.toUpperCase()} · {states[a]?message(states[a]):uiText("Verificando insumos…")}
     </p>)}
-    <button type="button" className="mt-1 underline" onClick={()=>setRetry(n=>n+1)}>{failed?'Reintentar':'Volver a verificar'}</button>
+    <button type="button" className="mt-1 underline" onClick={()=>setRetry(n=>n+1)}>{failed?uiText("Reintentar"):uiText("Volver a verificar")}</button>
   </div>;
 }

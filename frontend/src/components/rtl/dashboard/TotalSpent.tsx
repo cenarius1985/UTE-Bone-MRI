@@ -1,3 +1,4 @@
+import { useUiText } from 'components/Language';
 import {
   MdArrowDropUp,
   MdOutlineCalendarToday,
@@ -11,12 +12,13 @@ import {
 import LineChart from 'components/charts/LineChart';
 
 const TotalSpent = () => {
+  const uiText = useUiText();
   return (
     <Card extra="!p-[20px] text-center">
       <div className="flex justify-between">
         <button className="linear mt-1 flex items-center justify-center gap-2 rounded-lg bg-lightPrimary p-2 text-gray-600 transition duration-200 hover:cursor-pointer hover:bg-gray-100 active:bg-gray-200 dark:bg-navy-700 dark:hover:opacity-90 dark:active:opacity-80">
           <MdOutlineCalendarToday />
-          <span className="text-sm font-medium text-gray-600">This month</span>
+          <span className="text-sm font-medium text-gray-600">{uiText("This month")}</span>
         </button>
         <button className="!linear z-[1] flex items-center justify-center rounded-lg bg-lightPrimary p-2 text-brand-500 !transition !duration-200 hover:bg-gray-100 active:bg-gray-200 dark:bg-navy-700 dark:text-white dark:hover:bg-white/20 dark:active:bg-white/10">
           <MdBarChart className="h-6 w-6" />

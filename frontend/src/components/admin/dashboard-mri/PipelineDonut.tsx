@@ -1,4 +1,5 @@
 'use client';
+import { useUiText } from 'components/Language';
 import dynamic from 'next/dynamic';
 import Card from 'components/card';
 
@@ -16,6 +17,7 @@ const STATE_COLORS: Record<string, string> = {
 };
 
 const PipelineDonut = ({ porEstado }: PipelineDonutProps) => {
+  const uiText = useUiText();
   const entries = porEstado ? Object.entries(porEstado) : [];
   const labels = entries.map(([k]) => k);
   const series = entries.map(([, v]) => v);
@@ -27,14 +29,14 @@ const PipelineDonut = ({ porEstado }: PipelineDonutProps) => {
       <Card extra="w-full p-4 flex flex-col items-center">
         <div className="mb-4 w-full text-left">
           <h4 className="text-xl font-bold text-navy-700 dark:text-white">
-            Pipeline de Estudios
+            {uiText("Pipeline de Estudios")}
           </h4>
           <p className="mt-1 text-sm text-gray-500">
-            Estado actual de los estudios MRI-UTE
+            {uiText("Estado actual de los estudios MRI-UTE")}
           </p>
         </div>
         <div className="flex h-[250px] w-full items-center justify-center">
-          <p className="text-sm text-gray-400">Sin datos</p>
+          <p className="text-sm text-gray-400">{uiText("Sin datos")}</p>
         </div>
       </Card>
     );
@@ -70,10 +72,10 @@ const PipelineDonut = ({ porEstado }: PipelineDonutProps) => {
     <Card extra="w-full p-4 flex flex-col items-center">
       <div className="mb-4 w-full text-left">
         <h4 className="text-xl font-bold text-navy-700 dark:text-white">
-          Pipeline de Estudios
+          {uiText("Pipeline de Estudios")}
         </h4>
         <p className="mt-1 text-sm text-gray-500">
-          Estado actual de los estudios MRI-UTE
+          {uiText("Estado actual de los estudios MRI-UTE")}
         </p>
       </div>
       <div className="h-[250px] w-full">

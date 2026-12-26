@@ -1,13 +1,15 @@
+import { useUiText } from 'components/Language';
 import Card from 'components/card';
 import CardMenu from 'components/card/CardMenu';
 import Switch from 'components/switch';
 
 function Notification() {
+  const uiText = useUiText();
   return (
     <Card extra={'w-full h-full p-3'}>
       <div className="relative mb-3 flex items-center justify-between pt-1">
         <h4 className="text-xl font-bold text-navy-700 dark:text-white">
-          Notifications
+          {uiText("Notifications")}
         </h4>
         <CardMenu />
       </div>
@@ -39,7 +41,7 @@ function Notification() {
             htmlFor="checkbox3"
             className="text-base font-medium text-navy-700 dark:text-white"
           >
-            Rating reminders notifications
+            {uiText("Rating reminders notifications")}
           </label>
         </div>
 
@@ -69,7 +71,7 @@ function Notification() {
             htmlFor="checkbox6"
             className="text-base font-medium text-navy-700 dark:text-white"
           >
-            New launches and projects
+            {uiText("New launches and projects")}
           </label>
         </div>
         <div className="mt-4 flex items-center gap-3">

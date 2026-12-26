@@ -1,5 +1,6 @@
 'use client';
 
+import { currentRegion, useUiText } from 'components/Language';
 /**
  * ReportLayout — Etapa 2
  * ======================
@@ -83,11 +84,12 @@ export default function ReportLayout({
   pdfUrl,
   pdfVerUrl,
 }: ReportLayoutProps) {
+  const uiText = useUiText();
   const router = useRouter();
 
   // La fecha de emisión se calcula tras montar para evitar mismatch de hidratación.
   const [emitted, setEmitted] = useState('');
-  useEffect(() => { setEmitted(new Date().toLocaleString('es-CL')); }, []);
+  useEffect(() => { setEmitted(new Date().toLocaleString(currentRegion())); }, []);
 
   // Imprimir = papel claro, siempre. Los `dark:*` de Tailwind no se pueden
   // apagar con CSS genérico (cada uno compila a su propia regla), así que se
@@ -131,14 +133,14 @@ export default function ReportLayout({
           onClick={handleVolver}
           className="flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-navy-600 dark:text-gray-300 dark:hover:bg-navy-800"
         >
-          <MdArrowBack className="h-4 w-4" /> Volver
+          <MdArrowBack className="h-4 w-4" /> {uiText("Volver")}
         </button>
         <div className="flex items-center gap-2">
           <button
             onClick={() => window.print()}
             className="flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-navy-600 dark:text-gray-300 dark:hover:bg-navy-800"
           >
-            <MdLocalPrintshop className="h-4 w-4" /> Imprimir
+            <MdLocalPrintshop className="h-4 w-4" /> {uiText("Imprimir")}
           </button>
           {/* El PDF no se arma en el navegador: lo genera el servidor (tamaño
               oficio, como el informe de mapas-t2) a partir del análisis guardado,
@@ -149,32 +151,32 @@ export default function ReportLayout({
               <a
                 href={pdfUrl}
                 download
-                title="Informe en PDF (tamaño oficio): identificación, imágenes, ajuste T2*, señal por eco, comparación de modelos y notas. Se descarga como <id_análisis>_<id_sujeto>.pdf"
+                title={uiText("Informe en PDF (tamaño oficio): identificación, imágenes, ajuste T2*, señal por eco, comparación de modelos y notas. Se descarga como <id_análisis>_<id_sujeto>.pdf")}
                 className="flex items-center gap-1.5 rounded-lg bg-brand-500 px-4 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-brand-600"
               >
                 <MdPictureAsPdf className="h-4 w-4" />
-                Descargar PDF
+                {uiText("Descargar PDF")}
               </a>
               {pdfVerUrl && (
                 <a
                   href={pdfVerUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  title="Abrir el informe en una pestaña nueva"
+                  title={uiText("Abrir el informe en una pestaña nueva")}
                   className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-gray-600 hover:underline dark:text-gray-300"
                 >
-                  <MdOpenInNew className="h-3.5 w-3.5" /> ver
+                  <MdOpenInNew className="h-3.5 w-3.5" /> {uiText("ver")}
                 </a>
               )}
             </>
           ) : (
             <button
               disabled
-              title="El informe en PDF necesita el identificador del análisis"
+              title={uiText("El informe en PDF necesita el identificador del análisis")}
               className="flex items-center gap-1.5 rounded-lg bg-brand-500 px-4 py-1.5 text-xs font-semibold text-white shadow-sm disabled:opacity-60"
             >
               <MdPictureAsPdf className="h-4 w-4" />
-              Descargar PDF
+              {uiText("Descargar PDF")}
             </button>
           )}
         </div>
@@ -188,21 +190,21 @@ export default function ReportLayout({
         {/* Encabezado */}
         <header className="report-avoid-break mb-6 flex items-start justify-between border-b border-gray-300 pb-4">
           <div>
-            <h1 className="text-xl font-bold text-gray-900">{title}</h1>
+            <h1 className="text-xl font-bold text-gray-900">{uiText(title)}</h1>
             <p className="mt-0.5 text-xs text-gray-500">
-              Modelo Rician Tricomponente · Pipeline ROI → T2*
+              {uiText("Modelo Rician Tricomponente · Pipeline ROI → T2*")}
             </p>
           </div>
           <div className="text-right text-xs leading-relaxed text-gray-600">
             <p>
-              Código análisis:{' '}
+              {uiText("Código análisis:")}{' '}
               <span className="font-mono text-gray-800">{analysisId ?? '—'}</span>
             </p>
             <p>
-              Id sujeto:{' '}
+              {uiText("Id sujeto:")}{' '}
               <span className="font-mono text-gray-800">{subjectId ?? '—'}</span>
             </p>
-            <p>Emitido: {emitted || '—'}</p>
+            <p>{uiText("Emitido:")} {emitted || '—'}</p>
           </div>
         </header>
 
@@ -211,15 +213,13 @@ export default function ReportLayout({
 
         {/* Encuadre: el mismo texto con que cierra el informe PDF del servidor. */}
         <p className="report-avoid-break mt-6 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-[11px] leading-relaxed text-gray-500">
-          Los datos corresponden a un sujeto de prueba de investigación. Es una
-          aproximación de resultados de investigación — no reemplaza el criterio
-          del investigador.
+          {uiText("Los datos corresponden a un sujeto de prueba de investigación. Es una aproximación de resultados de investigación — no reemplaza el criterio del investigador.")}
         </p>
 
         {/* Pie */}
         <footer className="report-avoid-break mt-8 flex items-center justify-between border-t border-gray-300 pt-3 text-[10px] text-gray-400">
-          <span>Reporte T2*{subjectId ? ` · ${subjectId}` : ''}</span>
-          <span>{emitted ? `Generado el ${emitted}` : ''}</span>
+          <span>{uiText("Reporte T2*")}{subjectId ? ` · ${subjectId}` : ''}</span>
+          <span>{emitted ? uiText("Generado el {{0}}", emitted) : ''}</span>
         </footer>
       </div>
     </div>

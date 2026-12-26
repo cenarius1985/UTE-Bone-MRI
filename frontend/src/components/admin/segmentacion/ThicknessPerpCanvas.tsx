@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * ThicknessPerpCanvas
  * ====================
@@ -67,6 +68,7 @@ export default function ThicknessPerpCanvas({
   imageUrl, imageWidth, imageHeight, herramienta, onHerramienta, roi, seed, resultado,
   limitA, limitB, thrMask, verMascara, onRoi, onSeed, onSemillaSuelta, onLimits, displayWidth = 460,
 }: Props) {
+  const uiText = useUiText();
   const [rectTemp, setRectTemp] = useState<Roi | null>(null);
   // Punto que se mantiene al centro de la vista al cambiar de herramienta o de zoom
   const [ancla, setAncla] = useState<{ x: number; y: number } | null>(null);
@@ -262,12 +264,12 @@ export default function ThicknessPerpCanvas({
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Herramienta:</span>
+        <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-gray-500">{uiText("Herramienta:")}</span>
         {HERRAMIENTAS.map(([h, label, hint]) => (
           <button
             key={h}
             type="button"
-            title={hint}
+            title={uiText(hint)}
             onClick={() => onHerramienta(h)}
             className={[
               'rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
@@ -276,7 +278,7 @@ export default function ThicknessPerpCanvas({
                 : 'border border-gray-200 dark:border-navy-600 text-gray-600 dark:text-gray-300 hover:border-brand-400',
             ].join(' ')}
           >
-            {label}
+            {uiText(label)}
           </button>
         ))}
       </div>
@@ -285,7 +287,7 @@ export default function ThicknessPerpCanvas({
         fitWidth={displayWidth} draw={draw} onPixel={onPixel}
         centerOn={ancla} cursor="crosshair"
       />
-      <p className="mt-1 text-xs text-gray-500">{caption}</p>
+      <p className="mt-1 text-xs text-gray-500">{uiText(caption)}</p>
     </div>
   );
 }

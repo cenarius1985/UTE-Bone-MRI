@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * Selector de escenario del banco de pruebas.
  *
@@ -51,6 +52,7 @@ export default function EscenarioPanel({
   escenarios, seleccionado, onSeleccionar, params, onParams,
   semilla, onSemilla, onAleatorio, cargando = false,
 }: Props) {
+  const uiText = useUiText();
   const actual = useMemo(
     () => escenarios.find((e) => e.clave === seleccionado) ?? null,
     [escenarios, seleccionado],
@@ -65,7 +67,7 @@ export default function EscenarioPanel({
     <div className="rounded-2xl border border-gray-200 p-4 dark:border-navy-600">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <span className="text-xs font-bold uppercase tracking-wide text-brand-600 dark:text-brand-400">
-          Escenario
+          {uiText("Escenario")}
         </span>
         <div className="ml-auto flex gap-1.5">
           <button
@@ -74,16 +76,16 @@ export default function EscenarioPanel({
             className="flex items-center gap-1.5 rounded-lg bg-brand-500 px-3 py-1.5 text-xs
                        font-semibold text-white disabled:opacity-40"
           >
-            <MdCasino className="h-4 w-4" /> Aleatorio
+            <MdCasino className="h-4 w-4" /> {uiText("Aleatorio")}
           </button>
           <button
             onClick={() => onAleatorio('patologico')}
             disabled={cargando}
             className="rounded-lg border border-amber-300 px-2.5 py-1.5 text-xs font-semibold
                        text-amber-700 disabled:opacity-40 dark:border-amber-500/40 dark:text-amber-300"
-            title="Sortea sólo entre los casos que el modelo debe marcar"
+            title={uiText("Sortea sólo entre los casos que el modelo debe marcar")}
           >
-            Sólo patológicos
+            {uiText("Sólo patológicos")}
           </button>
         </div>
       </div>
@@ -91,8 +93,8 @@ export default function EscenarioPanel({
       {(['sano', 'patologico'] as FamiliaEscenario[]).map((fam) => (
         <div key={fam} className="mb-3">
           <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-            {fam === 'sano' ? 'Sanos · el modelo debe acertar'
-                            : 'Patológicos · el modelo debe marcarlo'}
+            {fam === 'sano' ? uiText("Sanos · el modelo debe acertar")
+                            : uiText("Patológicos · el modelo debe marcarlo")}
           </p>
           <div className="flex flex-wrap gap-1.5">
             {porFamilia[fam].map((e) => {
@@ -101,7 +103,7 @@ export default function EscenarioPanel({
                 <button
                   key={e.clave}
                   onClick={() => onSeleccionar(e.clave)}
-                  title={e.descripcion}
+                  title={uiText(e.descripcion)}
                   className={[
                     'rounded-lg border px-2.5 py-1 text-xs transition-colors',
                     activo
@@ -109,7 +111,7 @@ export default function EscenarioPanel({
                       : 'border-gray-200 text-gray-600 hover:border-brand-300 dark:border-navy-600 dark:text-gray-300',
                   ].join(' ')}
                 >
-                  {e.titulo}
+                  {uiText(e.titulo)}
                 </button>
               );
             })}
@@ -121,15 +123,15 @@ export default function EscenarioPanel({
         <div className="mt-3 rounded-xl bg-gray-50 p-3 dark:bg-navy-800">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-semibold text-gray-700 dark:text-gray-200">
-              {actual.titulo}
+              {uiText(actual.titulo)}
             </span>
             <span className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${ESTILO_FAMILIA[actual.familia].clase}`}>
               {ESTILO_FAMILIA[actual.familia].etiqueta}
             </span>
           </div>
-          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{actual.descripcion}</p>
+          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{uiText(actual.descripcion)}</p>
           <p className="mt-1.5 text-xs text-gray-600 dark:text-gray-300">
-            <b>Qué debe pasar:</b> {actual.espera}
+            <b>{uiText("Qué debe pasar:")}</b> {actual.espera}
           </p>
 
           {/*
@@ -140,8 +142,8 @@ export default function EscenarioPanel({
             <p className="mt-1.5 rounded-md bg-blue-50 px-2 py-1 text-[11px] text-blue-700
                           dark:bg-blue-500/10 dark:text-blue-300">
               {actual.se_juzga_en === 'aicc'
-                ? 'Se juzga por el AICc, no por si el tricomponente sale limpio: no hay tres pools que separar, así que las amplitudes sobrantes caen a cero y eso es correcto.'
-                : 'Se juzga en la VALIDACIÓN, no en el ajuste: el modelo no puede detectar un TE fuera de sitio, y por eso hace falta validar antes.'}
+                ? uiText("Se juzga por el AICc, no por si el tricomponente sale limpio: no hay tres pools que separar, así que las amplitudes sobrantes caen a cero y eso es correcto.")
+                : uiText("Se juzga en la VALIDACIÓN, no en el ajuste: el modelo no puede detectar un TE fuera de sitio, y por eso hace falta validar antes.")}
             </p>
           )}
 
@@ -187,11 +189,11 @@ export default function EscenarioPanel({
 
       {/* La semilla: sin ella un hallazgo no se puede reproducir. */}
       <div className="mt-3 flex items-center gap-2">
-        <label className="text-xs text-gray-500 dark:text-gray-400">Semilla</label>
+        <label className="text-xs text-gray-500 dark:text-gray-400">{uiText("Semilla")}</label>
         <input
           type="number"
           value={semilla ?? ''}
-          placeholder="(al azar)"
+          placeholder={uiText("(al azar)")}
           onChange={(ev) => {
             const v = parseInt(ev.target.value, 10);
             onSemilla(isNaN(v) ? null : v);
@@ -204,13 +206,13 @@ export default function EscenarioPanel({
             onClick={() => navigator.clipboard?.writeText(String(semilla))}
             className="flex items-center gap-1 rounded-lg border border-gray-200 px-2 py-1
                        text-[11px] text-gray-500 dark:border-navy-600"
-            title="Copiar la semilla para poder reproducir este caso"
+            title={uiText("Copiar la semilla para poder reproducir este caso")}
           >
-            <MdContentCopy className="h-3.5 w-3.5" /> copiar
+            <MdContentCopy className="h-3.5 w-3.5" /> {uiText("copiar")}
           </button>
         )}
         <span className="text-[11px] text-gray-400">
-          misma semilla → mismos datos, bit a bit
+          {uiText("misma semilla → mismos datos, bit a bit")}
         </span>
       </div>
     </div>

@@ -70,7 +70,7 @@ def test_valid_algorithms_and_image_types():
     from app.core.config import VALID_ALGORITHMS, VALID_IMAGE_TYPES
 
     assert VALID_ALGORITHMS == {"cs","rss","sense","m1","m2","m3","m4","control",
-                                "w4d","uniform","weighted","fisher"}
+                                "w4d","uniform","weighted","fisher","fft","mrireco"}
     # Magnitude obligatorio; los demás soportados por simetría con tricomponent
     assert "magnitude" in VALID_IMAGE_TYPES
 

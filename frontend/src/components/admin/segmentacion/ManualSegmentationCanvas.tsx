@@ -1,5 +1,6 @@
 'use client';
 
+import { useUiText } from 'components/Language';
 /**
  * ManualSegmentationCanvas
  * ========================
@@ -45,6 +46,7 @@ export default function ManualSegmentationCanvas({
   scope,
   imageUrl, imageWidth, imageHeight, onSubmit, busy = false,
 }: Props) {
+  const uiText = useUiText();
   const [substep, setSubstep] = useState<SubStep>('external');
   const [external, setExternal] = useState<Vertex[]>([]);
   const [internal, setInternal] = useState<Vertex[]>([]);
@@ -142,7 +144,7 @@ export default function ManualSegmentationCanvas({
     <div className="space-y-3">
       {library.controls}
       <div className="rounded-md border border-brand-100 bg-brand-50 px-3 py-2 text-sm text-brand-700 dark:border-brand-700 dark:bg-brand-900/30 dark:text-brand-300">
-        {hint}
+        {uiText(hint)}
       </div>
 
       <ImageCanvas
@@ -154,34 +156,34 @@ export default function ManualSegmentationCanvas({
 
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="text-gray-500">
-          Externo: <b style={{ color: EXT_COLOR }}>{external.length}</b> · Interno:{' '}
-          <b style={{ color: '#b59500' }}>{internal.length}</b> vértices
+          {uiText("Externo:")} <b style={{ color: EXT_COLOR }}>{external.length}</b> {uiText("· Interno:")}{' '}
+          <b style={{ color: '#b59500' }}>{internal.length}</b> {uiText("vértices")}
         </span>
         <button type="button" onClick={undo} disabled={substep === 'ready'}
           className="inline-flex items-center gap-1 rounded border border-gray-300 px-2 py-1 hover:bg-gray-50 disabled:opacity-40 dark:border-navy-600">
-          <MdUndo /> Deshacer
+          <MdUndo /> {uiText("Deshacer")}
         </button>
         <button type="button" onClick={reset}
           className="inline-flex items-center gap-1 rounded border border-gray-300 px-2 py-1 hover:bg-gray-50 dark:border-navy-600">
-          <MdRefresh /> Reiniciar
+          <MdRefresh /> {uiText("Reiniciar")}
         </button>
 
         {substep === 'external' && (
           <button type="button" onClick={() => setSubstep('internal')} disabled={external.length < 3}
             className="ml-auto rounded bg-brand-500 px-3 py-1.5 font-semibold text-white hover:bg-brand-600 disabled:opacity-40">
-            Cerrar externo → interno
+            {uiText("Cerrar externo → interno")}
           </button>
         )}
         {substep === 'internal' && (
           <button type="button" onClick={() => setSubstep('ready')} disabled={internal.length < 3}
             className="ml-auto rounded bg-brand-500 px-3 py-1.5 font-semibold text-white hover:bg-brand-600 disabled:opacity-40">
-            Cerrar interno → revisar
+            {uiText("Cerrar interno → revisar")}
           </button>
         )}
         {substep === 'ready' && (
           <button type="button" onClick={confirm} disabled={busy}
             className="ml-auto inline-flex items-center gap-1 rounded bg-green-600 px-3 py-1.5 font-semibold text-white hover:bg-green-700 disabled:opacity-40">
-            <MdCheck /> {busy ? 'Creando máscara…' : 'Crear máscara'}
+            <MdCheck /> {busy ? uiText("Creando máscara…") : uiText("Crear máscara")}
           </button>
         )}
       </div>

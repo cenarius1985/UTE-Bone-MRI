@@ -43,3 +43,7 @@ In **Administration → Project storage**, select **Change folder**. The picker 
 The launcher stops writes, archives MongoDB, stops the active WSL distribution and copies the results, configuration and virtual disk. Reserve enough free space for a complete copy, including the expanded disk file. It checks SHA-256 hashes, registers the copy separately and checks Compose, mounts, database and HTTP access before committing the folder selection. Keep both drives connected until this process completes. The old data and stopped distribution remain available. Do not start both copies simultaneously.
 
 If a copy fails, the previous selection remains active. Restart the launcher and check the original data. Never activate a destination marked `.migration-incomplete`. After a move, the active distribution name is in `.mri-us/distribution` in the selected data folder. Substitute that name for MRI-US in WSL commands. Never move the virtual disk manually. Migration of a real WSL2 installation still requires validation on a clean test machine.
+
+## Browser language
+
+On the first launch, the installer opens the dashboard with the selected language. A saved browser preference takes precedence. Use EN / ES on the sign-in page or in the header to change it at any time. Both catalogs are in the executable. No translation server or model download is required.

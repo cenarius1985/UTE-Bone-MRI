@@ -1,5 +1,6 @@
 'use client';
 
+import { currentRegion, useUiText } from 'components/Language';
 import type { JSX } from 'react';
 import { useState, useEffect, useCallback } from 'react';
 import Card from 'components/card';
@@ -44,6 +45,7 @@ const POLL_MS = 5000;
 // ── Helpers de UI ─────────────────────────────────────────────────────────────
 
 function StatusBadge({ status }: { status: string }) {
+  const uiText = useUiText();
   const cfg: Record<string, { color: string; icon: JSX.Element; label: string }> = {
     ok:      { color: 'bg-green-100 text-green-700',  icon: <MdCheckCircle />, label: 'API Activa' },
     error:   { color: 'bg-red-100 text-red-700',      icon: <MdError />,       label: 'API Sin Respuesta' },
@@ -52,7 +54,7 @@ function StatusBadge({ status }: { status: string }) {
   const c = cfg[status] ?? cfg.loading;
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ${c.color}`}>
-      {c.icon} {c.label}
+      {c.icon} {uiText(c.label)}
     </span>
   );
 }
@@ -69,6 +71,7 @@ function ProgressBar({ value }: { value: number }) {
 }
 
 function JobStatusCard({ job }: { job: JobDetail }) {
+  const uiText = useUiText();
   const statusCfg: Record<string, { color: string; label: string }> = {
     queued:  { color: 'text-yellow-600', label: 'En cola' },
     running: { color: 'text-blue-600',   label: 'Procesando…' },
@@ -79,18 +82,18 @@ function JobStatusCard({ job }: { job: JobDetail }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <span className={`font-bold text-lg ${s.color}`}>{s.label}</span>
+        <span className={`font-bold text-lg ${s.color}`}>{uiText(s.label)}</span>
         <span className="text-sm text-gray-500">{job.progress}%</span>
       </div>
       <ProgressBar value={job.progress} />
       {job.status === 'running' && (
         <p className="text-sm text-gray-500 animate-pulse">
-          Ejecutando la reconstrucción…
+          {uiText("Ejecutando la reconstrucción…")}
         </p>
       )}
       {job.status === 'done' && (
         <p className="text-sm text-green-600 font-medium">
-          Algoritmos completados: {job.algorithms_completed.join(', ').toUpperCase()}
+          {uiText("Algoritmos completados:")} {job.algorithms_completed.join(', ').toUpperCase()}
         </p>
       )}
       {job.status === 'error' && (
@@ -100,7 +103,7 @@ function JobStatusCard({ job }: { job: JobDetail }) {
       )}
       <div className="text-xs text-gray-400 mt-1 space-y-0.5">
         <div>Job ID: <span className="font-mono">{job.job_id}</span></div>
-        {job.finished_at && <div>Finalizado: {new Date(job.finished_at).toLocaleString('es-CL')}</div>}
+        {job.finished_at && <div>{uiText("Finalizado:")} {new Date(job.finished_at).toLocaleString(currentRegion())}</div>}
       </div>
     </div>
   );
@@ -115,6 +118,7 @@ function ImageViewer({
   detail: ReconstructionDetail;
   date: string;
 }) {
+  const uiText = useUiText();
   // Algoritmos DISPONIBLES en esta reconstrucción: del árbol de archivos,
   // no de la lista fija — un job cartesiano produce "fft" y un radial
   // cs/sense/rss; el selector se adapta solo a lo que existe.
@@ -136,20 +140,19 @@ function ImageViewer({
       {detail.reconstruction?.echoes?.length && (
         <details className="rounded-lg bg-gray-50 p-3 text-xs dark:bg-navy-700 dark:text-gray-200">
           <summary className="cursor-pointer font-medium">
-            {detail.reconstruction.engine} · {detail.reconstruction.echoes[0].device} · {detail.reconstruction.echoes.length} ecos
+            {detail.reconstruction.engine} · {detail.reconstruction.echoes[0].device} · {detail.reconstruction.echoes.length} {uiText("ecos")}
           </summary>
-          <p className="my-2">Factor de magnitud NPY y DICOM ×{detail.reconstruction.magnitude_gain[algo]?.toPrecision(6)}</p>
+          <p className="my-2">{uiText("Factor de magnitud NPY y DICOM ×")}{detail.reconstruction.magnitude_gain[algo]?.toPrecision(6)}</p>
           {jointInfo?.rank && (
             <p className="my-2">
-              Rango {jointInfo.rank} · {jointInfo.solve_seconds?.toFixed(2)} s de resolución conjunta.
-              Las iteraciones son el total de la serie y el tiempo por eco es un promedio.
+              {uiText("Rango")} {jointInfo.rank} · {jointInfo.solve_seconds?.toFixed(2)} {uiText("s de resolución conjunta. Las iteraciones son el total de la serie y el tiempo por eco es un promedio.")}
               {jointInfo.reduced_rank && jointInfo.projection_error != null && (
-                <strong> La proyección temporal cambia la señal de entrada en un {(100 * jointInfo.projection_error).toFixed(2)} % en norma relativa. Verifica el decaimiento frente a M2.</strong>
+                <strong> {uiText("La proyección temporal cambia la señal de entrada en un")} {(100 * jointInfo.projection_error).toFixed(2)} {uiText("% en norma relativa. Verifica el decaimiento frente a M2.")}</strong>
               )}
             </p>
           )}
           <table className="w-full text-left">
-            <thead><tr><th>TE (ms)</th><th>Iteraciones</th><th>Tiempo (s)</th><th>Ganancia PNG</th></tr></thead>
+            <thead><tr><th>TE (ms)</th><th>{uiText("Iteraciones")}</th><th>{uiText("Tiempo (s)")}</th><th>Ganancia PNG</th></tr></thead>
             <tbody>{detail.reconstruction.echoes.map(e => (
               <tr key={e.filename}><td>{e.te_ms ?? '—'}</td><td>{e.info[algo]?.iterations}</td>
                 <td>{e.info[algo]?.seconds.toFixed(3)}</td><td>×{e.png_gain[algo]?.toFixed(2)}</td></tr>
@@ -183,16 +186,16 @@ function ImageViewer({
                 src={ReconstruccionRadialService.getImageUrl(
                   date, detail.reconstruction_id, algo, 'magnitude', currentFile
                 )}
-                alt={`${algo} magnitud ${currentFile}`}
+                alt={uiText("{{0}} magnitud {{1}}", algo, currentFile)}
                 className="w-full rounded-xl border border-gray-200 dark:border-navy-600 bg-black"
               />
               <p className="text-xs text-center text-gray-400">
-                {ALGO_LABELS[algo]} — Magnitud — {currentFile}
+                {uiText(ALGO_LABELS[algo])} {uiText("— Magnitud —")} {currentFile}
               </p>
             </div>
           ) : (
             <div className="flex items-center justify-center h-48 bg-gray-50 dark:bg-navy-700 rounded-xl text-gray-400 text-sm">
-              Sin imágenes disponibles para {algo.toUpperCase()}
+              {uiText("Sin imágenes disponibles para")} {algo.toUpperCase()}
             </div>
           )}
         </div>
@@ -237,7 +240,7 @@ function ImageViewer({
               download
               className="flex items-center gap-1.5 text-xs text-brand-500 hover:underline"
             >
-              <MdDownload /> Métricas Excel
+              <MdDownload /> {uiText("Métricas Excel")}
             </a>
             <a
               href={ReconstruccionRadialService.getMetadataUrl(date, detail.reconstruction_id)}
@@ -257,6 +260,7 @@ function ImageViewer({
 // ── Página principal ──────────────────────────────────────────────────────────
 
 export default function ReconstruccionRadialPage() {
+  const uiText = useUiText();
   const [apiStatus, setApiStatus] = useState<'loading' | 'ok' | 'error'>('loading');
   const [docsOpen, setDocsOpen] = useState(false);
 
@@ -484,7 +488,7 @@ export default function ReconstruccionRadialPage() {
             </div>
             <div>
               <h2 className="text-xl font-bold text-navy-700 dark:text-white">
-                Reconstrucción Radial MRI
+                {uiText("Reconstrucción Radial MRI")}
               </h2>
               <p className="text-sm text-gray-500 mt-0.5">
                 CS · SENSE · RSS — CUDA.jl + NFFT.jl
@@ -505,14 +509,14 @@ export default function ReconstruccionRadialPage() {
           <div className="flex items-center gap-2.5">
             <MdMenuBook className="h-5 w-5 text-brand-500 flex-shrink-0" />
             <span className="text-base font-bold text-navy-700 dark:text-white">
-              Documentación de uso
+              {uiText("Documentación de uso")}
             </span>
             <span className="text-xs text-gray-400 font-normal hidden sm:inline">
-              — Guía paso a paso, patrones de archivos y estructura de resultados
+              {uiText("— Guía paso a paso, patrones de archivos y estructura de resultados")}
             </span>
           </div>
           <div className="flex items-center gap-1.5 flex-shrink-0 text-brand-500">
-            <span className="text-xs font-medium">{docsOpen ? 'Ocultar' : 'Ver guía'}</span>
+            <span className="text-xs font-medium">{docsOpen ? uiText("Ocultar") : uiText("Ver guía")}</span>
             {docsOpen
               ? <MdExpandLess className="h-5 w-5" />
               : <MdExpandMore className="h-5 w-5" />
@@ -527,12 +531,10 @@ export default function ReconstruccionRadialPage() {
             {/* ── Pipeline overview ─────────────────────────────────────── */}
             <section>
               <h4 className="text-sm font-bold text-navy-700 dark:text-white mb-2">
-                Pipeline de reconstrucción (8 etapas)
+                {uiText("Pipeline de reconstrucción (8 etapas)")}
               </h4>
               <p className="text-sm text-gray-500 mb-3 leading-relaxed">
-                El módulo toma <span className="font-mono">.dat</span> crudos de Siemens (un archivo por
-                tiempo de eco) más trayectorias radiales 2D, y produce magnitudes/fases por algoritmo en
-                PNG 16-bit + DICOM + arrays NumPy + métricas Excel. Implementado sobre
+                {uiText("El módulo toma")} <span className="font-mono">.dat</span> {uiText("crudos de Siemens (un archivo por tiempo de eco) más trayectorias radiales 2D, y produce magnitudes/fases por algoritmo en PNG 16-bit + DICOM + arrays NumPy + métricas Excel. Implementado sobre")}
                 {' '}
                 <a href="https://cuda.juliagpu.org/stable/" target="_blank" rel="noreferrer" className="text-brand-500 hover:underline font-medium">CUDA.jl</a>
                 {' '}+{' '}
@@ -552,8 +554,8 @@ export default function ReconstruccionRadialPage() {
                   <li key={n} className="flex gap-2 items-start bg-gray-50 dark:bg-navy-700 rounded-lg px-3 py-2">
                     <span className="flex-shrink-0 inline-flex h-5 w-5 items-center justify-center rounded-full bg-brand-500 text-white text-xs font-bold">{n}</span>
                     <span className="text-sm">
-                      <span className="font-semibold text-navy-700 dark:text-white">{titulo}.</span>{' '}
-                      <span className="text-gray-500">{desc}</span>
+                      <span className="font-semibold text-navy-700 dark:text-white">{uiText(titulo)}.</span>{' '}
+                      <span className="text-gray-500">{uiText(desc)}</span>
                     </span>
                   </li>
                 ))}
@@ -563,7 +565,7 @@ export default function ReconstruccionRadialPage() {
             {/* ── Pasos de uso ──────────────────────────────────────────── */}
             <section>
               <h4 className="text-sm font-bold text-navy-700 dark:text-white mb-2">
-                Guía paso a paso
+                {uiText("Guía paso a paso")}
               </h4>
               <ol className="flex flex-col gap-4">
                 {[
@@ -603,10 +605,10 @@ export default function ReconstruccionRadialPage() {
                       {paso}
                     </div>
                     <div className="flex flex-col gap-1.5 pt-0.5 min-w-0 flex-1">
-                      <p className="font-semibold text-navy-700 dark:text-white text-sm">{titulo}</p>
-                      <p className="text-sm text-gray-500 leading-relaxed whitespace-pre-line">{desc}</p>
+                      <p className="font-semibold text-navy-700 dark:text-white text-sm">{uiText(titulo)}</p>
+                      <p className="text-sm text-gray-500 leading-relaxed whitespace-pre-line">{uiText(desc)}</p>
                       <pre className="bg-gray-50 dark:bg-navy-700 rounded-lg px-3 py-2 text-xs font-mono text-gray-600 dark:text-gray-300 whitespace-pre-wrap leading-relaxed overflow-x-auto">
-                        {code}
+                        {uiText(code)}
                       </pre>
                     </div>
                   </li>
@@ -617,7 +619,7 @@ export default function ReconstruccionRadialPage() {
             {/* ── Modelo y fórmulas ─────────────────────────────────────── */}
             <section>
               <h4 className="text-sm font-bold text-navy-700 dark:text-white mb-2">
-                Modelo de adquisición y fórmulas
+                {uiText("Modelo de adquisición y fórmulas")}
               </h4>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
@@ -625,17 +627,10 @@ export default function ReconstruccionRadialPage() {
                 {/* Forward operator */}
                 <div className="bg-gray-50 dark:bg-navy-700 rounded-lg p-3">
                   <p className="text-sm font-semibold text-navy-700 dark:text-white mb-1">
-                    Operador forward (MRI multibobina)
+                    {uiText("Operador forward (MRI multibobina)")}
                   </p>
                   <pre className="text-xs font-mono text-gray-600 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
-{`y_c(k) = ∫ S_c(r) · m(r) · e^(−j·2π·k·r) dr  +  η_c(k)
-
-A : ℂ^N → ℂ^M ,   A · m = (F_NU · S_c · m)_c=1..Nc
-
-• m(r)   imagen compleja a reconstruir (N = 256² píxeles)
-• S_c    sensibilidad de la bobina c
-• F_NU   NUFFT no-cartesiana en muestras radiales k
-• η_c    ruido gaussiano complejo i.i.d.`}
+{uiText("y_c(k) = ∫ S_c(r) · m(r) · e^(−j·2π·k·r) dr  +  η_c(k)\n\nA : ℂ^N → ℂ^M ,   A · m = (F_NU · S_c · m)_c=1..Nc\n\n• m(r)   imagen compleja a reconstruir (N = 256² píxeles)\n• S_c    sensibilidad de la bobina c\n• F_NU   NUFFT no-cartesiana en muestras radiales k\n• η_c    ruido gaussiano complejo i.i.d.")}
                   </pre>
                 </div>
 
@@ -645,41 +640,27 @@ A : ℂ^N → ℂ^M ,   A · m = (F_NU · S_c · m)_c=1..Nc
                     NUFFT — NFFT.jl
                   </p>
                   <pre className="text-xs font-mono text-gray-600 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
-{`(F_NU · m)(k_j) = Σ_r m(r) · e^(−j·2π·k_j·r)
-
-Implementación: gridding kernel Kaiser-Bessel
-                +  IFFT cartesiana sobre grilla 2×oversampleada
-                +  de-apodización
-Precisión ComplexF32, m = 2`}
+{uiText("(F_NU · m)(k_j) = Σ_r m(r) · e^(−j·2π·k_j·r)\n\nImplementación: gridding kernel Kaiser-Bessel\n                +  IFFT cartesiana sobre grilla 2×oversampleada\n                +  de-apodización\nPrecisión ComplexF32, m = 2")}
                   </pre>
                 </div>
 
                 {/* Density compensation */}
                 <div className="bg-gray-50 dark:bg-navy-700 rounded-lg p-3">
                   <p className="text-sm font-semibold text-navy-700 dark:text-white mb-1">
-                    Compensación de densidad (Pipe-Menon)
+                    {uiText("Compensación de densidad (Pipe-Menon)")}
                   </p>
                   <pre className="text-xs font-mono text-gray-600 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
-{`Iteración punto fijo:
-  W_{n+1}(k) = W_n(k) / ( (PSF * W_n)(k) )
-
-donde PSF = F_NU · F_NU^H · 1
-
-NFFTTools.sdc(plan, iters=iteraciones)`}
+{uiText("Iteración punto fijo:\n  W_{n+1}(k) = W_n(k) / ( (PSF * W_n)(k) )\n\ndonde PSF = F_NU · F_NU^H · 1\n\nNFFTTools.sdc(plan, iters=iteraciones)")}
                   </pre>
                 </div>
 
                 {/* Coil sens */}
                 <div className="bg-gray-50 dark:bg-navy-700 rounded-lg p-3">
                   <p className="text-sm font-semibold text-navy-700 dark:text-white mb-1">
-                    Sensibilidades de bobina (Walsh 2000)
+                    {uiText("Sensibilidades de bobina (Walsh 2000)")}
                   </p>
                   <pre className="text-xs font-mono text-gray-600 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
-{`R(r) = E[ I_c(r) · I_c*(r) ]    matriz Nc×Nc
-S(r) = eigenvector dominante de R(r)
-
-Pre-filtrado: Hann(5·k) sobre k-space →
-  F_NU^H → imagen low-res →  estimate_sensitivities(method="walsh")`}
+{uiText("R(r) = E[ I_c(r) · I_c*(r) ]    matriz Nc×Nc\nS(r) = eigenvector dominante de R(r)\n\nPre-filtrado: Hann(5·k) sobre k-space →\n  F_NU^H → imagen low-res →  estimate_sensitivities(method=\"walsh\")")}
                   </pre>
                 </div>
 
@@ -689,11 +670,7 @@ Pre-filtrado: Hann(5·k) sobre k-space →
                     RSS — Root Sum of Squares
                   </p>
                   <pre className="text-xs font-mono text-gray-600 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
-{`I_rss(r) = sqrt( Σ_c | F_NU^H · y_c |² )
-
-Sin regularización, sin estimar S_c.
-Sesga la magnitud por ruido
-(estimador biased — Noll 1986).`}
+{uiText("I_rss(r) = sqrt( Σ_c | F_NU^H · y_c |² )\n\nSin regularización, sin estimar S_c.\nSesga la magnitud por ruido\n(estimador biased — Noll 1986).")}
                   </pre>
                 </div>
 
@@ -703,13 +680,7 @@ Sesga la magnitud por ruido
                     SENSE — Tikhonov + CG
                   </p>
                   <pre className="text-xs font-mono text-gray-600 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
-{`m̂ = argmin_m  ½ · ‖A·m − y‖₂²  +  λ/2 · ‖m‖₂²
-
-Valores predeterminados:
-  • λ_tikhonov = 0.2
-  • optimizer  = Conjugate Gradient
-  • max_iter   = 20
-  • filter_corners = True`}
+{uiText("m̂ = argmin_m  ½ · ‖A·m − y‖₂²  +  λ/2 · ‖m‖₂²\n\nValores predeterminados:\n  • λ_tikhonov = 0.2\n  • optimizer  = Conjugate Gradient\n  • max_iter   = 20\n  • filter_corners = True")}
                   </pre>
                 </div>
 
@@ -719,35 +690,17 @@ Valores predeterminados:
                     Compressed Sensing — Total Variation + ADMM
                   </p>
                   <pre className="text-xs font-mono text-gray-600 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
-{`m̂ = argmin_m  ½ · ‖A·m − y‖₂²  +  α · TV(m)
-
-TV anisotrópica:  TV(m) = Σ_r ( |∇_x m(r)| + |∇_y m(r)| )
-
-Parámetros usados (editables en el panel de arriba):
-  • α (scale)         = 1e-4    (ConvexFunctionTotalVariation)
-  • optimizer         = ADMM    (la TV no es diferenciable en 0; L-BFGS no resolvía el problema)
-  • max_iterations    = 50
-  • filter_corners    = True    (descarta esquinas fuera del FOV circular)
-  • dtype             = complex64`}
+{uiText("m̂ = argmin_m  ½ · ‖A·m − y‖₂²  +  α · TV(m)\n\nTV anisotrópica:  TV(m) = Σ_r ( |∇_x m(r)| + |∇_y m(r)| )\n\nParámetros usados (editables en el panel de arriba):\n  • α (scale)         = 1e-4    (ConvexFunctionTotalVariation)\n  • optimizer         = ADMM    (la TV no es diferenciable en 0; L-BFGS no resolvía el problema)\n  • max_iterations    = 50\n  • filter_corners    = True    (descarta esquinas fuera del FOV circular)\n  • dtype             = complex64")}
                   </pre>
                 </div>
 
                 {/* Métricas */}
                 <div className="bg-gray-50 dark:bg-navy-700 rounded-lg p-3 lg:col-span-2">
                   <p className="text-sm font-semibold text-navy-700 dark:text-white mb-1">
-                    Métricas de calidad por imagen
+                    {uiText("Métricas de calidad por imagen")}
                   </p>
                   <pre className="text-xs font-mono text-gray-600 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
-{`TV          = Σ_r ‖∇m(r)‖  / N            (suavidad — menor = más suave)
-Entropy     = −Σ_b p_b · log₂(p_b)         (información — mayor = más estructura)
-SNR         = μ_objeto / σ_fondo           (relación señal/ruido)
-Sharpness   = Σ_r ‖∇m(r)‖² / N             (gradiente cuadrado medio)
-Artifact-IX = energía espectral fuera de banda fisiológica
-Uniformity  = 1 − σ_local / μ_local         (filtro uniforme 7×7)
-
-Score multi-perfil (research):
-  S = 0.25·entropy  + 0.20·SNR  + 0.15·sharpness·100
-    + 0.25·uniformity  + 0.10·(1−TV)  + 0.05·(1−artifact_ix)`}
+{uiText("TV          = Σ_r ‖∇m(r)‖  / N            (suavidad — menor = más suave)\nEntropy     = −Σ_b p_b · log₂(p_b)         (información — mayor = más estructura)\nSNR         = μ_objeto / σ_fondo           (relación señal/ruido)\nSharpness   = Σ_r ‖∇m(r)‖² / N             (gradiente cuadrado medio)\nArtifact-IX = energía espectral fuera de banda fisiológica\nUniformity  = 1 − σ_local / μ_local         (filtro uniforme 7×7)\n\nScore multi-perfil (research):\n  S = 0.25·entropy  + 0.20·SNR  + 0.15·sharpness·100\n    + 0.25·uniformity  + 0.10·(1−TV)  + 0.05·(1−artifact_ix)")}
                   </pre>
                 </div>
 
@@ -757,15 +710,15 @@ Score multi-perfil (research):
             {/* ── Parámetros por defecto (tabla) ──────────────────────── */}
             <section>
               <h4 className="text-sm font-bold text-navy-700 dark:text-white mb-2">
-                Parámetros por defecto del pipeline
+                {uiText("Parámetros por defecto del pipeline")}
               </h4>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs border-collapse">
                   <thead>
                     <tr className="bg-gray-50 dark:bg-navy-700 text-navy-700 dark:text-white text-left">
-                      <th className="px-3 py-1.5 border border-gray-200 dark:border-navy-600">Parámetro</th>
-                      <th className="px-3 py-1.5 border border-gray-200 dark:border-navy-600">Valor</th>
-                      <th className="px-3 py-1.5 border border-gray-200 dark:border-navy-600">Dónde</th>
+                      <th className="px-3 py-1.5 border border-gray-200 dark:border-navy-600">{uiText("Parámetro")}</th>
+                      <th className="px-3 py-1.5 border border-gray-200 dark:border-navy-600">{uiText("Valor")}</th>
+                      <th className="px-3 py-1.5 border border-gray-200 dark:border-navy-600">{uiText("Dónde")}</th>
                     </tr>
                   </thead>
                   <tbody className="text-gray-600 dark:text-gray-300 font-mono">
@@ -788,9 +741,9 @@ Score multi-perfil (research):
                       ['campo DICOM',            '0.55 T (antes 3.0 — bug corregido)', 'guardar.py'],
                     ].map(([k, v, d]) => (
                       <tr key={k} className="border border-gray-200 dark:border-navy-600">
-                        <td className="px-3 py-1 border border-gray-200 dark:border-navy-600 text-navy-700 dark:text-white">{k}</td>
-                        <td className="px-3 py-1 border border-gray-200 dark:border-navy-600 text-brand-500">{v}</td>
-                        <td className="px-3 py-1 border border-gray-200 dark:border-navy-600">{d}</td>
+                        <td className="px-3 py-1 border border-gray-200 dark:border-navy-600 text-navy-700 dark:text-white">{uiText(k)}</td>
+                        <td className="px-3 py-1 border border-gray-200 dark:border-navy-600 text-brand-500">{uiText(v)}</td>
+                        <td className="px-3 py-1 border border-gray-200 dark:border-navy-600">{uiText(d)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -801,26 +754,26 @@ Score multi-perfil (research):
             {/* ── Referencias ──────────────────────────────────────────── */}
             <section>
               <h4 className="text-sm font-bold text-navy-700 dark:text-white mb-2">
-                Referencias y bibliotecas
+                {uiText("Referencias y bibliotecas")}
               </h4>
               <ul className="text-sm text-gray-500 space-y-1.5 list-disc list-inside">
                 <li>
                   <a href="https://cuda.juliagpu.org/stable/" target="_blank" rel="noreferrer" className="text-brand-500 hover:underline font-medium">
-                    CUDA.jl — documentación oficial
+                    {uiText("CUDA.jl — documentación oficial")}
                   </a>
-                  {' '}— gestión de memoria, kernels y cuFFT.
+                  {' '}{uiText("— gestión de memoria, kernels y cuFFT.")}
                 </li>
                 <li>
                   <a href="https://github.com/JuliaGPU/CUDA.jl" target="_blank" rel="noreferrer" className="text-brand-500 hover:underline font-medium">
                     github.com/JuliaGPU/CUDA.jl
                   </a>
-                  {' '}— código fuente y versiones.
+                  {' '}{uiText("— código fuente y versiones.")}
                 </li>
                 <li>
                   <a href="https://github.com/JuliaMath/NFFT.jl" target="_blank" rel="noreferrer" className="text-brand-500 hover:underline font-medium">
                     github.com/JuliaMath/NFFT.jl
                   </a>
-                  {' '}— operador NUFFT sobre GPU con sobremuestreo 2×.
+                  {' '}{uiText("— operador NUFFT sobre GPU con sobremuestreo 2×.")}
                 </li>
                 <li>
                   <span className="text-navy-700 dark:text-white font-medium">Pruessmann et al.</span>
@@ -832,15 +785,15 @@ Score multi-perfil (research):
                 </li>
                 <li>
                   <span className="text-navy-700 dark:text-white font-medium">Walsh et al.</span>
-                  {' '}<em>Adaptive reconstruction of phased array MR imagery</em> — MRM 43(5), 2000.
+                  {' '}<em>{uiText("Adaptive reconstruction of phased array MR imagery")}</em> — MRM 43(5), 2000.
                 </li>
                 <li>
                   <span className="text-navy-700 dark:text-white font-medium">Lustig, Donoho, Pauly.</span>
-                  {' '}<em>Sparse MRI: Compressed Sensing for rapid MR imaging</em> — MRM 58(6), 2007.
+                  {' '}<em>{uiText("Sparse MRI: Compressed Sensing for rapid MR imaging")}</em> — MRM 58(6), 2007.
                 </li>
                 <li>
                   <span className="text-navy-700 dark:text-white font-medium">twixtools</span>
-                  {' '}— lectura de archivos crudos Siemens TWIX (.dat):
+                  {' '}{uiText("— lectura de archivos crudos Siemens TWIX (.dat):")}
                   {' '}<a href="https://github.com/pehses/twixtools" target="_blank" rel="noreferrer" className="text-brand-500 hover:underline">github.com/pehses/twixtools</a>.
                 </li>
               </ul>
@@ -856,14 +809,14 @@ Score multi-perfil (research):
         {/* Formulario de lanzamiento */}
         <Card extra="p-5">
           <h3 className="text-base font-bold text-navy-700 dark:text-white mb-1">
-            Lanzar reconstrucción
+            {uiText("Lanzar reconstrucción")}
           </h3>
 
           {/* Ruta de la carpeta en el host */}
           <div className="flex items-start gap-2 mb-4 px-3 py-2 rounded-xl bg-gray-50 dark:bg-navy-700 border border-gray-200 dark:border-navy-600">
             <MdFolder className="h-4 w-4 text-brand-500 flex-shrink-0 mt-0.5" />
             <div className="min-w-0 flex-1">
-              <p className="text-xs text-gray-400 leading-none mb-0.5">Carpeta de datos (host)</p>
+              <p className="text-xs text-gray-400 leading-none mb-0.5">{uiText("Carpeta de datos (host)")}</p>
               <p className="text-xs font-mono text-navy-700 dark:text-gray-200 break-all">
                 {hostDataDir || './reconstruccion_radial/data'}
               </p>
@@ -876,19 +829,19 @@ Score multi-perfil (research):
                     setCopied(true);
                     setTimeout(() => setCopied(false), 2000);
                   }}
-                  title="Copiar ruta al portapapeles"
+                  title={uiText("Copiar ruta al portapapeles")}
                   className={`text-xs px-2 py-0.5 rounded transition-colors ${
                     copied
                       ? 'bg-green-100 text-green-600'
                       : 'bg-brand-50 text-brand-500 hover:bg-brand-100'
                   }`}
                 >
-                  {copied ? '✓ Copiado' : 'Copiar'}
+                  {copied ? uiText("✓ Copiado") : uiText("Copiar")}
                 </button>
               )}
               <button
                 onClick={loadFolders}
-                title="Refrescar carpetas"
+                title={uiText("Refrescar carpetas")}
                 className="text-brand-500 hover:opacity-70"
               >
                 <MdRefresh className={`h-4 w-4 ${loadingFolders ? 'animate-spin' : ''}`} />
@@ -901,7 +854,7 @@ Score multi-perfil (research):
             {/* Selector de tipo de reconstrucción */}
             <div>
               <label className="block text-sm font-medium text-navy-700 dark:text-white mb-1">
-                Tipo de reconstrucción
+                {uiText("Tipo de reconstrucción")}
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
@@ -914,11 +867,10 @@ Score multi-perfil (research):
                   }`}
                 >
                   <p className="text-sm font-medium text-navy-700 dark:text-white">
-                    Radial · UTE multi-eco
+                    {uiText("Radial · UTE multi-eco")}
                   </p>
                   <p className="text-xs text-gray-400 mt-0.5">
-                    Carpeta con un .dat por eco + trayectorias. CS/SENSE/RSS con
-                    CUDA.jl.
+                    {uiText("Carpeta con un .dat por eco + trayectorias. CS/SENSE/RSS con CUDA.jl.")}
                   </p>
                 </button>
                 <button
@@ -931,11 +883,10 @@ Score multi-perfil (research):
                   }`}
                 >
                   <p className="text-sm font-medium text-navy-700 dark:text-white">
-                    Cartesiana · 2D multi-stack / 3D
+                    {uiText("Cartesiana · 2D multi-stack / 3D")}
                   </p>
                   <p className="text-xs text-gray-400 mt-0.5">
-                    UN .dat (localizer, MPRAGE…). CUDA.jl: fft (IFFT+RMS)
-                    y sense (Walsh + filtro adaptado); opcional mrireco (Julia).
+                    {uiText("UN .dat (localizer, MPRAGE…). CUDA.jl: fft (IFFT+RMS) y sense (Walsh + filtro adaptado); opcional mrireco (Julia).")}
                   </p>
                 </button>
               </div>
@@ -944,20 +895,19 @@ Score multi-perfil (research):
             {/* Selector de carpeta */}
             <div>
               <label className="block text-sm font-medium text-navy-700 dark:text-white mb-1">
-                Paso 1 — Seleccionar carpeta de datos
+                {uiText("Paso 1 — Seleccionar carpeta de datos")}
               </label>
               {folders.length === 0 && !loadingFolders ? (
                 <div className="flex items-center gap-2 text-sm text-amber-600 bg-amber-50 dark:bg-amber-900/20 rounded-xl px-3 py-2.5">
                   <MdWarning className="h-4 w-4 flex-shrink-0" />
                   <span>
-                    No hay carpetas en <span className="font-mono">./reconstruccion_radial/data/</span>.
-                    Copia la carpeta del paciente ahí primero.
+                    {uiText("No hay carpetas en")} <span className="font-mono">./reconstruccion_radial/data/</span>{uiText(". Copia la carpeta del paciente ahí primero.")}
                   </span>
                 </div>
               ) : (
                 <div className="flex flex-col gap-1.5 max-h-48 overflow-y-auto pr-1">
                   {loadingFolders && (
-                    <p className="text-xs text-gray-400 animate-pulse px-1">Cargando carpetas…</p>
+                    <p className="text-xs text-gray-400 animate-pulse px-1">{uiText("Cargando carpetas…")}</p>
                   )}
                   {folders.map((f) => (
                     <button
@@ -981,12 +931,12 @@ Score multi-perfil (research):
                         <p className="text-xs text-gray-400 mt-0.5">
                           {f.dat_files} .dat
                           {f.has_npz && <span className="ml-2 text-green-600">● ktraj.npz</span>}
-                          {!f.has_npz && f.has_mat && <span className="ml-2 text-amber-500">● ktraj.mat (se convertirá)</span>}
-                          {!f.has_npz && !f.has_mat && <span className="ml-2 text-red-500">✗ sin trayectorias</span>}
+                          {!f.has_npz && f.has_mat && <span className="ml-2 text-amber-500">{uiText("● ktraj.mat (se convertirá)")}</span>}
+                          {!f.has_npz && !f.has_mat && <span className="ml-2 text-red-500">{uiText("✗ sin trayectorias")}</span>}
                         </p>
                       </div>
                       {!f.ready && (
-                        <MdWarning className="h-4 w-4 text-amber-400 flex-shrink-0" title="Carpeta incompleta" />
+                        <MdWarning className="h-4 w-4 text-amber-400 flex-shrink-0" title={uiText("Carpeta incompleta")} />
                       )}
                     </button>
                   ))}
@@ -998,17 +948,17 @@ Score multi-perfil (research):
             {tipoRecon === 'cartesiana' && (
               <div>
                 <label className="block text-sm font-medium text-navy-700 dark:text-white mb-1">
-                  Paso 1b — Archivo .dat a reconstruir
+                  {uiText("Paso 1b — Archivo .dat a reconstruir")}
                 </label>
                 {!inputPath ? (
                   <p className="text-xs text-gray-400 px-1">
-                    Selecciona primero la carpeta de datos.
+                    {uiText("Selecciona primero la carpeta de datos.")}
                   </p>
                 ) : loadingDats ? (
-                  <p className="text-xs text-gray-400 animate-pulse px-1">Cargando archivos…</p>
+                  <p className="text-xs text-gray-400 animate-pulse px-1">{uiText("Cargando archivos…")}</p>
                 ) : datFiles.length === 0 ? (
                   <p className="text-xs text-amber-600 bg-amber-50 dark:bg-amber-900/20 rounded-lg px-3 py-2">
-                    La carpeta <span className="font-mono">{inputPath}</span> no tiene archivos .dat.
+                    {uiText("La carpeta")} <span className="font-mono">{inputPath}</span> {uiText("no tiene archivos .dat.")}
                   </p>
                 ) : (
                   <div className="flex flex-col gap-1.5 max-h-48 overflow-y-auto pr-1">
@@ -1039,7 +989,7 @@ Score multi-perfil (research):
             {/* Nombre del job */}
             <div>
               <label className="block text-sm font-medium text-navy-700 dark:text-white mb-1">
-                Paso 2 — Nombre del job
+                {uiText("Paso 2 — Nombre del job")}
               </label>
               <input
                 type="text"
@@ -1059,7 +1009,7 @@ Score multi-perfil (research):
             )}
 
             <fieldset>
-              <legend className="mb-2 text-sm font-medium dark:text-white">Algoritmos</legend>
+              <legend className="mb-2 text-sm font-medium dark:text-white">{uiText("Algoritmos")}</legend>
               <div className="flex flex-wrap gap-4">
                 {(tipoRecon === 'radial' ? ['cs', 'sense', 'rss', ...JOINT] : ['fft', 'sense', 'mrireco']).map(key => {
                   const selected = methods[tipoRecon];
@@ -1069,17 +1019,14 @@ Score multi-perfil (research):
                       <input type="checkbox" checked={checked} disabled={checked && selected.length === 1}
                         onChange={() => setMethods({ ...methods, [tipoRecon]: checked
                           ? selected.filter(m => m !== key) : [...selected, key] })} />
-                      {ALGO_LABELS[key as Algorithm]}
+                      {uiText(ALGO_LABELS[key as Algorithm])}
                     </label>
                   );
                 })}
               </div>
               {tipoRecon === 'radial' && (
                 <p className="mt-2 text-xs text-gray-500 dark:text-gray-300">
-                  Los métodos conjuntos son experimentales. M3, M4 y W4D necesitan cuatro ecos como mínimo.
-                  El rango reducido puede modificar la curva de decaimiento. El motor NUFFT se configura en Parámetros.
-                  Cada algoritmo usa la misma escala para todos sus ecos en NPY y DICOM.
-                  El percentil y la amplificación por eco solo cambian los PNG.
+                  {uiText("Los métodos conjuntos son experimentales. M3, M4 y W4D necesitan cuatro ecos como mínimo. El rango reducido puede modificar la curva de decaimiento. El motor NUFFT se configura en Parámetros. Cada algoritmo usa la misma escala para todos sus ecos en NPY y DICOM. El percentil y la amplificación por eco solo cambian los PNG.")}
                 </p>
               )}
             </fieldset>
@@ -1109,7 +1056,7 @@ Score multi-perfil (research):
               className="flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <MdPlayArrow className="h-5 w-5" />
-              {launching ? 'Lanzando…' : 'Paso 3 — Lanzar reconstrucción'}
+              {launching ? uiText("Lanzando…") : uiText("Paso 3 — Lanzar reconstrucción")}
             </button>
           </div>
         </Card>
@@ -1118,14 +1065,14 @@ Score multi-perfil (research):
         <Card extra="p-5">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-base font-bold text-navy-700 dark:text-white">
-              Estado del job
+              {uiText("Estado del job")}
             </h3>
             {jobId && (
               <button
                 onClick={fetchJob}
                 className="flex items-center gap-1 text-xs text-brand-500 hover:underline"
               >
-                <MdRefresh className="h-4 w-4" /> Actualizar
+                <MdRefresh className="h-4 w-4" /> {uiText("Actualizar")}
               </button>
             )}
           </div>
@@ -1133,13 +1080,13 @@ Score multi-perfil (research):
           {!jobId && (
             <div className="flex flex-col items-center justify-center h-32 text-gray-400 text-sm">
               <MdWaves className="h-10 w-10 mb-2 opacity-30" />
-              Lanza una reconstrucción para ver el progreso aquí.
+              {uiText("Lanza una reconstrucción para ver el progreso aquí.")}
             </div>
           )}
 
           {jobId && !job && (
             <div className="flex items-center gap-2 text-sm text-gray-500 animate-pulse">
-              <MdAccessTime /> Esperando respuesta…
+              <MdAccessTime /> {uiText("Esperando respuesta…")}
             </div>
           )}
 
@@ -1151,19 +1098,19 @@ Score multi-perfil (research):
       <Card extra="p-5">
         <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
           <h3 className="text-base font-bold text-navy-700 dark:text-white">
-            Explorador de resultados
+            {uiText("Explorador de resultados")}
           </h3>
           <button
             onClick={() => ReconstruccionRadialService.listDates().then(setDates).catch(() => {})}
             className="flex items-center gap-1 text-xs text-brand-500 hover:underline"
           >
-            <MdRefresh className="h-4 w-4" /> Refrescar fechas
+            <MdRefresh className="h-4 w-4" /> {uiText("Refrescar fechas")}
           </button>
         </div>
 
         {dates.length === 0 ? (
           <p className="text-sm text-gray-400 text-center py-6">
-            No hay resultados disponibles todavía.
+            {uiText("No hay resultados disponibles todavía.")}
           </p>
         ) : (
           <div className="flex flex-col gap-5">
@@ -1189,7 +1136,7 @@ Score multi-perfil (research):
             {selectedDate && reconstructions.length > 0 && (
               <div className="flex flex-col gap-2">
                 <p className="text-sm font-medium text-gray-500">
-                  Reconstrucciones del {selectedDate}
+                  {uiText("Reconstrucciones del")} {selectedDate}
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   {reconstructions.map((r) => {
@@ -1241,7 +1188,7 @@ Score multi-perfil (research):
                                   : 'bg-brand-50 text-brand-500 hover:bg-brand-100'
                               }`}
                             >
-                              {isCopied ? '✓ Copiado' : 'Copiar'}
+                              {isCopied ? uiText("✓ Copiado") : uiText("Copiar")}
                             </button>
                           </div>
                         )}
@@ -1255,14 +1202,14 @@ Score multi-perfil (research):
             {/* Visor de imágenes */}
             {loadingDetail && (
               <div className="text-sm text-gray-400 animate-pulse py-4 text-center">
-                Cargando archivos…
+                {uiText("Cargando archivos…")}
               </div>
             )}
 
             {detail && !loadingDetail && (
               <div>
                 <p className="text-sm font-medium text-gray-500 mb-3">
-                  Imágenes — {detail.job_name}
+                  {uiText("Imágenes —")} {detail.job_name}
                 </p>
                 <ImageViewer detail={detail} date={selectedDate} />
 
@@ -1272,7 +1219,7 @@ Score multi-perfil (research):
                 {detailMeta?.parametros_usados && (
                   <div className="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-3 dark:border-navy-600 dark:bg-navy-800">
                     <p className="text-xs font-semibold text-gray-600 dark:text-gray-300">
-                      Parámetros de esta reconstrucción
+                      {uiText("Parámetros de esta reconstrucción")}
                     </p>
                     <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
                       {paramCampos
@@ -1286,7 +1233,7 @@ Score multi-perfil (research):
                     </ul>
                     {detailMeta.created_at && (
                       <p className="mt-1.5 text-[11px] text-gray-400">
-                        Generada el {new Date(detailMeta.created_at).toLocaleString('es-CL')}
+                        {uiText("Generada el")} {new Date(detailMeta.created_at).toLocaleString(currentRegion())}
                       </p>
                     )}
                   </div>

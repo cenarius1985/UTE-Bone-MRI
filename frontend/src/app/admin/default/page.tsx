@@ -1,4 +1,6 @@
 'use client';
+import { currentRegion, useUiText } from 'components/Language';
+import { useLabels } from 'components/Language';
 import { useState, useEffect, useCallback } from 'react';
 import {
   MdPeople,
@@ -24,6 +26,8 @@ import SujetosTable from 'components/admin/dashboard-mri/SujetosTable';
 const AUTO_REFRESH_MS = 5 * 60 * 1000; // 5 minutes
 
 const Dashboard = () => {
+  const uiText = useUiText();
+  const tr = useLabels();
   const [stats, setStats] = useState<MRIDashboardStats>(EMPTY_DASHBOARD);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +40,7 @@ const Dashboard = () => {
       DashboardMRIService.invalidateCache();
       const data = await DashboardMRIService.fetchStats();
       setStats(data);
-      setLastUpdated(new Date().toLocaleTimeString('es-ES'));
+      setLastUpdated(new Date().toLocaleTimeString(currentRegion()));
     } catch (err) {
       console.error('[Dashboard] Error fetching stats:', err);
       setError('Error al cargar los datos del dashboard. Intente de nuevo.');
@@ -65,20 +69,20 @@ const Dashboard = () => {
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="text-2xl font-bold text-navy-700 dark:text-white">
-              Dashboard MRI-UTE
+              {tr('Panel MRI-UTE')}
             </h1>
             <p className="text-sm text-gray-500">
-              Estadisticas del estudio de resonancia magnetica
+              {uiText("Estadisticas del estudio de resonancia magnetica")}
             </p>
           </div>
         </div>
         <div className="rounded-[20px] bg-red-50 p-6 text-center dark:bg-red-900/20">
-          <p className="mb-3 text-sm text-red-600 dark:text-red-400">{error}</p>
+          <p className="mb-3 text-sm text-red-600 dark:text-red-400">{uiText(error)}</p>
           <button
             onClick={fetchData}
             className="rounded-lg bg-red-500 px-4 py-2 text-sm font-medium text-white hover:bg-red-600"
           >
-            Reintentar
+            {uiText("Reintentar")}
           </button>
         </div>
       </div>
@@ -91,16 +95,16 @@ const Dashboard = () => {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-navy-700 dark:text-white">
-            Dashboard MRI-UTE
+            {tr('Panel MRI-UTE')}
           </h1>
           <p className="text-sm text-gray-500">
-            Estadisticas del estudio de resonancia magnetica
+            {uiText("Estadisticas del estudio de resonancia magnetica")}
           </p>
         </div>
         <div className="flex items-center gap-3">
           {lastUpdated && (
             <span className="text-xs text-gray-400">
-              Actualizado: {lastUpdated}
+              {uiText("Actualizado:")} {lastUpdated}
             </span>
           )}
           <button
@@ -109,7 +113,7 @@ const Dashboard = () => {
             className="flex items-center gap-1.5 rounded-lg bg-brand-500 px-3 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
           >
             <MdRefresh className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-            Actualizar
+            {uiText("Actualizar")}
           </button>
         </div>
       </div>
@@ -126,17 +130,17 @@ const Dashboard = () => {
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
             icon={<MdPeople className="h-6 w-6" />}
-            title="Sujetos registrados"
+            title={uiText("Sujetos registrados")}
             value={stats.pacientes.total_pacientes}
           />
           <StatCard
             icon={<MdFolder className="h-6 w-6" />}
-            title="Estudios cargados"
+            title={uiText("Estudios cargados")}
             value={stats.estudios.total_estudios}
           />
           <StatCard
             icon={<MdBarChart className="h-6 w-6" />}
-            title="Análisis T2*"
+            title={uiText("Análisis T2*")}
             value={stats.t2star.total_analisis}
           />
           {/*
@@ -148,7 +152,7 @@ const Dashboard = () => {
           */}
           <StatCard
             icon={<MdGpsFixed className="h-6 w-6" />}
-            title="Ajustes fiables"
+            title={uiText("Ajustes fiables")}
             value={
               stats.t2star.fiables_pct != null
                 ? `${stats.t2star.fiables_pct}%`

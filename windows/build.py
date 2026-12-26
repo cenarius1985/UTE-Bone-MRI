@@ -14,7 +14,7 @@ def package(path):
     files = subprocess.check_output([
         "git", "ls-files", "-z", "--", "backend", "frontend", "core",
         "docker-compose.yml", "docker-compose.gpu.yml", "scripts/coordinador.py",
-        "README.md", "README.es.md", "LICENSE", "THIRD_PARTY.md", "SECURITY.md", "windows/README.es.md"
+        "README.md", "README.es.md", "LICENSE", "THIRD_PARTY.md", "SECURITY.md", "windows/README.es.md", "docs/PRD-i18n.md", "docs/qa/i18n-review.md"
     ], cwd=ROOT).decode().split("\0")
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
         for name in sorted(filter(None, files)):
@@ -26,7 +26,8 @@ def package(path):
             archive.write(src, name)
         for script in ("windows/server.sh", "windows/README.md"):
             archive.writestr(script, (ROOT / script).read_bytes().replace(b"\r\n", b"\n"))
-        for name in ("frontend/package.json", "frontend/tsconfig.json", "backend/package.json",
+        for name in ("frontend/src/i18n/en.json", "frontend/src/i18n/es.json",
+                     "frontend/package.json", "frontend/tsconfig.json", "backend/package.json",
                      "core/api_llm/Dockerfile", "docker-compose.gpu.yml"):
             archive.getinfo(name)
 

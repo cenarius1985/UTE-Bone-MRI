@@ -1,4 +1,5 @@
 'use client';
+import { useUiText } from 'components/Language';
 import dynamic from 'next/dynamic';
 import Card from 'components/card';
 
@@ -13,6 +14,7 @@ const AdquisicionesChart = ({
   adquisicionesPorMes,
   estudiosPorMes,
 }: AdquisicionesChartProps) => {
+  const uiText = useUiText();
   const adq = adquisicionesPorMes || [];
   const est = estudiosPorMes || [];
 
@@ -43,14 +45,14 @@ const AdquisicionesChart = ({
       <Card extra="w-full p-4">
         <div className="mb-4 w-full text-left">
           <h4 className="text-xl font-bold text-navy-700 dark:text-white">
-            Adquisiciones por Mes
+            {uiText("Adquisiciones por Mes")}
           </h4>
           <p className="mt-1 text-sm text-gray-500">
-            Pacientes y estudios registrados mensualmente
+            {uiText("Pacientes y estudios registrados mensualmente")}
           </p>
         </div>
         <div className="flex h-[250px] items-center justify-center">
-          <p className="text-sm text-gray-400">Sin datos</p>
+          <p className="text-sm text-gray-400">{uiText("Sin datos")}</p>
         </div>
       </Card>
     );
@@ -91,10 +93,10 @@ const AdquisicionesChart = ({
     <Card extra="w-full p-4">
       <div className="mb-4 w-full text-left">
         <h4 className="text-xl font-bold text-navy-700 dark:text-white">
-          Adquisiciones por Mes
+          {uiText("Adquisiciones por Mes")}
         </h4>
         <p className="mt-1 text-sm text-gray-500">
-          Pacientes y estudios registrados mensualmente
+          {uiText("Pacientes y estudios registrados mensualmente")}
         </p>
       </div>
       <div className="h-[300px] w-full">
