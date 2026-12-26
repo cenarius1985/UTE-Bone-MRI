@@ -23,6 +23,8 @@ partial class Launcher {
         if (data.StartsWith(app,StringComparison.OrdinalIgnoreCase) || app.StartsWith(data,StringComparison.OrdinalIgnoreCase)
             || storage.Length < 3 || storage.StartsWith(@"\\") || new DriveInfo(Path.GetPathRoot(storage)).DriveFormat != "NTFS")
             throw new Exception(T("Use separate local NTFS folders for the program and data.","Usa carpetas NTFS locales separadas para el programa y los datos."));
+        if (File.Exists(Path.Combine(storage,".migration-incomplete")))
+            throw new IOException(T("This migration is incomplete. Select the original folder.","Migración incompleta. Elige la carpeta original."));
         if (Directory.Exists(State) && !File.Exists(Path.Combine(State,".env.local")))
             throw new Exception(T("Restore the data folder credentials before continuing.","Recupera las credenciales de la carpeta de datos antes de continuar."));
     }

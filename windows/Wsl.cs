@@ -1,3 +1,4 @@
+using System.Threading;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -9,7 +10,7 @@ using System.Windows.Forms;
 partial class Launcher {
     static bool spanish;
     static string T(string en, string es) {return spanish ? es : en;}
-    const string Distro = "MRI-US";
+
     const string Image = "https://releases.ubuntu.com/24.04.5/ubuntu-24.04.5-wsl-amd64.wsl";
     const string Digest = "BB415D824822C4B878125729AF451A5D18FB13D1CF5CBED9A7393AD64AC6039E";
 
@@ -18,6 +19,7 @@ partial class Launcher {
             UseShellExecute=false, WorkingDirectory=root
         };
         using(var p=Process.Start(start)) {
+            if(args.Contains("server.sh build ") || args.Contains("server.sh start ")) WaitForSettings(p);
             p.WaitForExit();
             if(p.ExitCode!=0) throw new Exception(T("WSL2 failed. Check wsl --version, your connection and the log above.","Error de WSL2. Comprueba wsl --version, la red y el registro anterior."));
         }
@@ -58,6 +60,10 @@ partial class Launcher {
             }
             Console.WriteLine(T("MRI-US   |   Docker Engine on WSL2","MRI-US   |   Docker Engine en WSL2"));
             root=Path.GetDirectoryName(exe);
+            if(args.Length>=1 && args[0]=="--settings" && File.Exists(Path.Combine(root,Marker))) {
+                spanish=args.Length>1 && args[1]=="es";
+                return Settings();
+            }
             if((args.Length==2 || args.Length==3) && args[0]=="--verify") {
                 root=Path.GetFullPath(args[1]);
                 if(Directory.Exists(root)) throw new Exception(T("Choose a new temporary folder.","Usa una carpeta temporal nueva."));
@@ -97,6 +103,10 @@ partial class Launcher {
             LoadStorage();
             if(!File.ReadAllText(Path.Combine(root,".env.local")).Equals(File.ReadAllText(Path.Combine(State,".env.local"))))
                 throw new Exception(T("The two .env.local files differ. Check the data folder.","Los archivos .env.local difieren. Revisa la carpeta de datos."));
+            using(var guard=new Mutex(false,@"Local\UTE-Bone-MRI-Migration")) {
+                if(!guard.WaitOne(0)) throw new Exception(T("Migration in progress.","Migración en curso."));
+                guard.ReleaseMutex();
+            }
             EnsureEngine();
             Console.WriteLine(T("Initial credentials are in DEFAULT_ADMIN_USER and DEFAULT_ADMIN_PASS in .env.local.","Credenciales iniciales en DEFAULT_ADMIN_USER y DEFAULT_ADMIN_PASS de .env.local."));
             Console.WriteLine(T("Keep this window open while using the server.","Mantén esta ventana abierta mientras utilizas el servidor."));
@@ -104,6 +114,8 @@ partial class Launcher {
             return 0;
         } catch(Exception e) {
             Console.Error.WriteLine(e.Message);
+            if(args.Length>0 && args[0]=="--settings")
+                MessageBox.Show(e.Message+"\n"+T("Check the selected folder and restart the launcher.","Comprueba la carpeta activa y vuelve a abrir el lanzador."),"UTE Bone MRI");
             if(args.Length==0) {Console.WriteLine(T("Press Enter to close.","Pulsa Entrar para cerrar."));Console.ReadLine();}
             return 1;
         }

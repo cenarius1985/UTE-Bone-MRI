@@ -3,6 +3,13 @@ import {useSyncExternalStore} from 'react';
 
 const labels: Record<string,string> = {
   "Solo investigación · Sin uso diagnóstico": "Research only · Not for diagnosis",
+  "Carpeta de proyectos": "Project storage",
+  "Cambiar carpeta": "Change folder",
+  "Termina todos los análisis antes de continuar. Elige una carpeta NTFS vacía en el equipo Windows del servidor.": "Finish all jobs before continuing. Choose an empty NTFS folder on the Windows server.",
+  "El servidor se detendrá durante la copia. El origen se conservará y se verificarán los archivos antes del cambio.": "The server will pause while data is copied. The source is retained and files are verified before switching.",
+  "Confirma el cambio en Windows. Sigue el progreso en la consola y vuelve a abrir el panel cuando termine.": "Confirm the move in Windows. Follow progress in the console and reopen the dashboard when finished.",
+  "Abre el lanzador instalado en Windows con --settings. En instalaciones manuales configura los volúmenes de Compose.": "Run the installed Windows launcher with --settings. For manual installations configure the Compose volumes.",
+  "No se pudo abrir el selector. Comprueba tu acceso de administrador.": "Could not open the picker. Check your administrator permissions.",
   "Main Dashboard": "Dashboard",
   "Registro y Carga MRI": "MRI registration and upload",
   "Reconstrucción MRI": "MRI reconstruction",

@@ -8,14 +8,16 @@ export DEBIAN_FRONTEND=noninteractive
 action=${1:-start}
 say() { if [[ $language == es ]]; then echo "$2"; else echo "$1"; fi; }
 language=${2:-en}
-case "$action" in start|build|stop|backup) ;; *) exit 2 ;; esac
-[[ ${WSL_DISTRO_NAME:-} == MRI-US && $EUID == 0 && -f .mri-us-docker ]] || {
+case "$action" in start|build|stop|backup|probe) ;; *) exit 2 ;; esac
+[[ ${WSL_DISTRO_NAME:-} =~ ^MRI-US(-[a-f0-9]{32})?$ && $EUID == 0 && -f .mri-us-docker ]] || {
     say "Run this from the private MRI-US distribution and installation folder." "Se requiere la distribución privada MRI-US y la carpeta de instalación." >&2
     exit 1
 }
 
 # Preserve container paths and remap the host volume on every launch.
-storage=$(wslpath -u "$(cat .mri-storage)")
+selection=.mri-storage
+if [[ $action == probe ]]; then selection=.mri-storage.pending; fi
+storage=$(wslpath -u "$(cat "$selection")")
 [[ -n $storage && -d "$storage/resultados" && -f "$storage/.mri-us/.env.local" ]] || exit 3
 export MRI_RESULTS_ROOT="$storage/resultados"
 export MRI_HOST_RESULTS_ROOT="$(wslpath -m "$MRI_RESULTS_ROOT")"
@@ -79,6 +81,17 @@ fi
 if [[ $action == build ]]; then
     "${compose[@]}" build
     rm -f .build-pending
+fi
+if [[ $action == probe ]]; then
+    "${compose[@]}" up -d --wait --wait-timeout 900
+    for service in reconstruction-api tricomponent-api mapas-t2-api segmentacion-api nginx; do
+        id=$("${compose[@]}" ps -q "$service")
+        docker inspect --format '{{range .Mounts}}{{println .Source}}{{end}}' "$id" |
+            grep -Fx "$MRI_RESULTS_ROOT/reconstruccion_radial/resultados" >/dev/null
+    done
+    "${compose[@]}" exec -T mongodb-diia sh -ec 'mongosh --quiet -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --eval "db.adminCommand({ping:1})"'
+    curl -fsS --retry 8 --retry-delay 3 --max-time 15 http://localhost:5770/ >/dev/null
+    exit 0
 fi
 "${compose[@]}" up -d
 # Re-resolve services after a partial upgrade.

@@ -28,6 +28,8 @@ services:
       - .env.local
     environment:
       NODE_ENV: production
+    volumes:
+      - ./.mri-control:/mri-control
     depends_on:
       mongodb-diia:
         condition: service_healthy

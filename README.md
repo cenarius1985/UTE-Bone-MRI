@@ -83,7 +83,15 @@ Keep credentials, participant records, raw scans, reports, database backups and 
 Choose two separate locations such as `C:\Apps\UTE` and `D:\Research\UTE`. The second folder owns **resultados**, the credentials and the WSL2 disk under **.mri-us**. Put raw files under `resultados/reconstruccion_radial/data/<study>`. Container paths stay stable. The launcher translates the selected path on each startup.
 
 1. Finish all jobs. From the installed application directory run `.\MRI-US-Docker.exe --prepare-uninstall`. It stops the application and exports a timestamped MongoDB archive to the data folder. Stop if the command fails. Verify the archive and keep an independent backup.
-2. Run `wsl --terminate MRI-US` after shutdown. Remove only the application folder. Keep the entire data folder and its private configuration. Never run `wsl --unregister MRI-US` or `docker compose down -v` as part of ordinary removal.
+2. Terminate the active distribution after shutdown using `wsl --terminate NAME`. Remove only the application folder. Keep the entire data folder and its private configuration. Never run `wsl --unregister MRI-US` or `docker compose down -v` as part of ordinary removal.
 3. To reinstall, choose a new application folder and the same data folder on the same machine and Windows account. Do not move a registered WSL disk. A missing drive must be reconnected. Restoration on a new machine requires a separate migration of the WSL distribution or a MongoDB restore.
 
 For manual Compose installations, set MRI_RESULTS_ROOT to an absolute path to the resultados folder and MRI_HOST_RESULTS_ROOT to its user-facing equivalent. Manual installations retain MongoDB in a separate Docker volume. Back it up independently.
+
+### Move existing projects
+
+In **Administration → Project storage**, select **Change folder**. The picker opens on the Windows host. Alternatively run `.\MRI-US-Docker.exe --settings en` from the installation directory. Finish all jobs, close files, make an independent backup and select an empty local NTFS folder outside both the installation and the source.
+
+The launcher stops writes, archives MongoDB, stops the active WSL distribution and copies the results, configuration and virtual disk. Reserve enough free space for a complete copy, including the expanded disk file. It checks SHA-256 hashes, registers the copy separately and checks Compose, mounts, database and HTTP access before committing the folder selection. Keep both drives connected until this process completes. The old data and stopped distribution remain available. Do not start both copies simultaneously.
+
+If a copy fails, the previous selection remains active. Restart the launcher and check the original data. Never activate a destination marked `.migration-incomplete`. After a move, the active distribution name is in `.mri-us/distribution` in the selected data folder. Substitute that name for MRI-US in WSL commands. Never move the virtual disk manually. Migration of a real WSL2 installation still requires validation on a clean test machine.

@@ -219,6 +219,10 @@ const Navbar = (props: {
                   <span className="ml-auto h-2 w-2 rounded-full bg-red-500" title={tr('No configurado')} />
                 )}
               </a>
+              <a href="/admin/settings/projects"
+                 className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-gray-800 hover:bg-gray-50 dark:text-white dark:hover:bg-navy-600">
+                <MdCloudQueue className="h-4 w-4 text-brand-500" /> {tr('Carpeta de proyectos')}
+              </a>
               <a
                 href="/admin/settings/llm"
                 className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-gray-800 hover:bg-gray-50 dark:text-white dark:hover:bg-navy-600"

@@ -17,6 +17,8 @@ with tempfile.TemporaryDirectory() as temp:
     assert (root / ".env.local").is_file()
     assert not list(root.rglob("*.backup"))
     assert not (root / "frontend/.firebase").exists()
+    assert (root / "frontend/src/app/admin/settings/projects/page.tsx").is_file()
+    assert b"openProjectStorage" in (root / "backend/cloud/main.js").read_bytes()
     script = (root / "windows/server.sh").read_text()
     assert "docker.exe" not in script and "ollama pull" not in script
     assert "ollama pull" not in (root / "scripts/coordinador.py").read_text(encoding="utf8")

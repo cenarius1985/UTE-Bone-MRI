@@ -48,3 +48,7 @@ docs/qa/migracion*/
 .firebase/
 *.cache
 *.h5
+.mri-*
+SistemaWSL/
+*.vhdx
+*.archive.gz

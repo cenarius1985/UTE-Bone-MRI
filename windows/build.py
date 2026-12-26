@@ -41,7 +41,7 @@ if __name__ == "__main__":
                         "/codepage:65001", "/r:System.IO.Compression.dll",
                         "/r:System.IO.Compression.FileSystem.dll", "/r:System.Windows.Forms.dll",
                         "/resource:" + str(payload) + ",app.zip", "/out:" + str(OUT),
-                        str(ROOT / "windows/Launcher.cs"), str(ROOT / "windows/Wsl.cs")], check=True)
+                        str(ROOT / "windows/Launcher.cs"), str(ROOT / "windows/Wsl.cs"), str(ROOT / "windows/Storage.cs")], check=True)
     digest = hashlib.sha256(OUT.read_bytes()).hexdigest()
     OUT.with_suffix(".exe.sha256").write_text(digest + "  " + OUT.name + "\n", encoding="ascii")
     print(OUT, digest)

@@ -20,7 +20,7 @@ Versión preliminar para Windows 11 x64 con WSL2 actualizado, virtualización ha
 
 - Para iniciar, ejecuta la copia de `MRI-US-Docker.exe` de la carpeta instalada y mantén abierta la consola. Para detener los contenedores usa `.\MRI-US-Docker.exe --stop` desde esa carpeta. Los datos persisten.
 - Tras un fallo de construcción vuelve a abrir el lanzador instalado. Para actualizar, ejecuta la descarga nueva desde otra carpeta y selecciona la instalación existente. Conserva copias de `.env.local`, `resultados` y la base de datos antes de actualizar.
-- La distribución contiene los volúmenes Docker, incluido MongoDB. No borres `SistemaWSL` ni desregistres la distribución para solucionar problemas. El instalador admite una distribución MRI-US por usuario. Una instalación de otro motor se administra por separado.
+- La distribución contiene los volúmenes Docker, incluido MongoDB. No borres `SistemaWSL` ni desregistres la distribución para solucionar problemas. Se admite una instalación activa por usuario. Una instalación de otro motor se administra por separado.
 - El panel es para uso en un equipo de confianza. Revisa el firewall y los permisos de acceso antes de compartir servicios en la red.
 
 ## IA externa opcional
@@ -47,7 +47,15 @@ El modo `--verify` extrae el paquete en una carpeta nueva sin registrar distribu
 Elige dos ubicaciones independientes. Por ejemplo, `C:\Apps\UTE` para el programa y `D:\Investigacion\UTE` para los datos. La segunda contiene **resultados** y **.mri-us**, que guarda credenciales y el disco de WSL2 con MongoDB. Coloca las adquisiciones en `resultados/reconstruccion_radial/data/<estudio>`. El lanzador adapta las rutas del host al iniciar y conserva las rutas internas de los contenedores.
 
 1. Termina los procesos. Desde el directorio instalado ejecuta `.\MRI-US-Docker.exe --prepare-uninstall`. Se detienen los servicios y se exporta MongoDB a un archivo fechado dentro de `.mri-us`. Si falla, detente. Verifica el archivo y guarda una copia independiente.
-2. Tras el apagado ejecuta `wsl --terminate MRI-US`. Elimina únicamente la carpeta del programa. Conserva íntegra la carpeta de datos. Evita `wsl --unregister MRI-US` y `docker compose down -v`, que pueden destruir datos.
+2. Tras el apagado ejecuta `wsl --terminate NOMBRE` con la distribución activa. Elimina únicamente la carpeta del programa. Conserva íntegra la carpeta de datos. Evita `wsl --unregister MRI-US` y `docker compose down -v`, que pueden destruir datos.
 3. Para reinstalar en el mismo equipo y usuario selecciona una carpeta de programa nueva y la misma carpeta de datos. No muevas el disco registrado. Para cambiar de equipo hace falta migrar la distribución o restaurar la base.
 
 Si utilizas Compose manualmente, define MRI_RESULTS_ROOT con la ruta absoluta de resultados y MRI_HOST_RESULTS_ROOT con la ruta que debe mostrar la aplicación. Respalda también el volumen independiente de MongoDB.
+
+### Cambiar la carpeta de proyectos
+
+En **Administración → Carpeta de proyectos**, pulsa **Cambiar carpeta**. El selector se abre en el equipo Windows que aloja el servidor. También puedes ejecutar `.\MRI-US-Docker.exe --settings es` desde la carpeta instalada. Finaliza los trabajos, cierra los archivos, crea una copia independiente y elige una carpeta NTFS local vacía fuera del programa y del origen.
+
+El lanzador detiene las escrituras, respalda MongoDB, detiene WSL y copia los resultados, la configuración y el disco virtual. Reserva espacio para una copia completa, incluido el tamaño expandido del disco. Verifica SHA-256, registra el disco copiado y comprueba los servicios, los montajes, MongoDB y el acceso web antes de sustituir la selección. Mantén conectados ambos discos. La carpeta original y la distribución anterior se conservan. No arranques ambas copias simultáneamente.
+
+Si la copia falla, vuelve a abrir el lanzador y comprueba el origen. No utilices destinos marcados con `.migration-incomplete`. Tras el cambio, consulta `.mri-us/distribution` para conocer el nombre activo y reemplaza MRI-US por ese nombre en los comandos de WSL. No muevas el disco virtual manualmente. La migración integral de una instalación WSL2 real sigue pendiente de validación en un equipo de prueba.

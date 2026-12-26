@@ -1239,3 +1239,17 @@ Parse.Cloud.define('getDashboardT2Stats', async () => {
 });
 
 console.log('✅ Funciones de Dashboard MRI-UTE registradas');;
+// The browser cannot supply a path, shell command or migration parameters.
+Parse.Cloud.define('openProjectStorage', async ({ user }) => {
+  if (!user || !(Number(user.get('accessLevel')) >= 4)) {
+    throw new Parse.Error(119, 'Administrator required');
+  }
+  const fs = require('node:fs/promises');
+  const dir = '/mri-control';
+  const stamp = await fs.stat(dir + '/launcher').catch(() => null);
+  if (!stamp || Math.abs(Date.now() - stamp.mtimeMs) > 30000) return { available: false };
+  await fs.writeFile(dir + '/select', 'request', { flag: 'wx' }).catch(e => {
+    if (e.code !== 'EEXIST') throw e;
+  });
+  return { available: true };
+});
