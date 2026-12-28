@@ -118,6 +118,7 @@ def procesar_dat_cartesiano(
         meta_serie = metadata_serie(
             scan, kspace_data.shape, zerofill=int(params["zerofill"]))
 
+        meta_serie["rawdata_source"] = scan["signal_reader"]
         with open(os.path.join(output_dir, "twix_headers.json"), "w",
                   encoding="utf-8") as f:
             json.dump(headers, f, ensure_ascii=False, indent=1, default=str)

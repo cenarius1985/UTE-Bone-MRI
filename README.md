@@ -74,6 +74,20 @@ For manual radial input, put each study in a separate subfolder of `resultados/r
 
 Reusing a region preserves its geometry. Signal values come from the selected reconstruction. Repeated fits of the same pixels measure sensitivity to initialization and must not be counted as independent participants. A converged fit can still have a poorly identified pore-water T2*.
 
+### Siemens VD/VE reconstruction
+
+For fresh VD/VE reads, MRITwixTools.jl 0.1.1 decodes the complex samples in acquisition order.
+Radial scans use the last measurement. Cartesian scans use the image measurement selected
+by the metadata reader. Python twixtools still reads the protocol and slice positions.
+The Julia worker verifies the selected scan offsets and physical coil order.
+Previously extracted arrays bypass the reader. For compatibility, set
+`DIIA_TWIX_READER=native` in the reconstruction service environment and recreate it.
+The existing non-joint radial fallback to Python is recorded in `rawdata_source`.
+
+Run `docker compose exec reconstruction-api python tests-code/test_twix_reader.py`
+to check synthetic signal values, orientation, repeated lines and coil IDs.
+The reader test works on CPU. GPU reconstruction still requires CUDA.
+
 ## Optional AI
 
 The [AI settings](http://localhost:5770/admin/settings/llm) accept an external Ollama or LM Studio endpoint. Save the URL, test it, then activate a model. The application works without inference. Review the destination and the information included in each prompt before sending it.

@@ -215,7 +215,8 @@ def run_reconstruction(
         try:
             try:
                 metadata["channel_ids"] = extract_twix(sources, extracted_dir, _progress, joint=joint)
-                metadata["rawdata_source"] = "Julia VD/VE"
+                metadata["rawdata_source"] = ("Julia VD/VE" if os.getenv("DIIA_TWIX_READER") == "native"
+                                              else "MRITwixTools.jl")
                 n_extracted = n_dat
             except RuntimeError as exc:
                 if joint:

@@ -2,3 +2,4 @@
 **/.venv
 radial-reconstruction/data
 **/.pytest_cache
+tests-code/rank_report.html
