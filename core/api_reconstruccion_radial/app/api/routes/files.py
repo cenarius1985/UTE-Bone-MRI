@@ -102,7 +102,7 @@ async def serve_file(
     filename: str,
 ) -> FileResponse:
     # Validaciones básicas de parámetros para fail-fast antes de tocar el FS
-    from app.core.config import AVAILABLE_ALGORITHMS
+    from app.core.config import RESULT_ALGORITHMS as AVAILABLE_ALGORITHMS
     if algorithm not in AVAILABLE_ALGORITHMS:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

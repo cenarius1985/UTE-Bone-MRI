@@ -78,6 +78,10 @@ def procesar_libre(
     try:
         _p(10, f"Cargando k-space: {os.path.basename(ruta_kspace)}")
         info_twix = None
+        epi = None
+        motor = config.get("motor") or {}
+        algoritmo = motor.get("algoritmo", "fft")
+        is_epi = algoritmo in ("epi_full", "epi_pocs")
         if ruta_kspace.lower().endswith(".dat"):
             # O9: .dat Siemens → lector iterativo del módulo cartesiano.
             # Dims AUTOMÁTICAS (el twix las declara) salvo override del user.
@@ -88,6 +92,15 @@ def procesar_libre(
                 config = {**config, "dims": dict(DIMS_AUTOMATICAS)}
         else:
             arr, _meta = cargar_array(ruta_kspace)
+            epi = _meta.get("epi")
+            if epi:
+                if not is_epi:
+                    raise ValueError("epi_algorithm_required")
+                config = {**config, "dims": {"frame":0,"slice":1,"ky":2,"kx":3},
+                          "orden":"C", "dtype_interpretacion":"complex"}
+        if is_epi and (info_twix is not None or ruta_trayectoria or
+                       config.get("trayectoria", {}).get("tipo","cartesiana") != "cartesiana"):
+            raise ValueError("epi_raw_cartesian_required")
         canon = canonizar(arr, config.get("dims") or {},
                           config.get("orden", "C"),
                           config.get("dtype_interpretacion", "complex"))
@@ -98,8 +111,6 @@ def procesar_libre(
             config.get("trayectoria") or {"tipo": "cartesiana"},
             ruta_trayectoria)
 
-        motor = config.get("motor") or {}
-        algoritmo = motor.get("algoritmo", "fft")
         im_size = int(motor.get("im_size", 256))
         base = os.path.splitext(os.path.basename(ruta_kspace))[0]
         meta_serie = {
@@ -120,7 +131,30 @@ def procesar_libre(
 
         archivos: Dict[str, Dict[str, int]] = {}
 
-        if traj is None:
+        if is_epi:
+            from .reconstruccion import operator
+            m = matriz_cartesiana(canon)
+            ky, c, kx, ns, nf = m.shape
+            nx = int(epi["Nx"] if epi else motor.get("epi_nx",128))
+            ny = int(epi["Ny"] if epi else motor.get("epi_ny",392))
+            steps = int(motor.get("max_iter",24))
+            if not np.iscomplexobj(arr) or not 1 <= steps <= 300 or nx*ny*ns*nf > 32_000_000:
+                raise ValueError("epi_dimensions")
+            _p(40, f"EPI Julia · {ky}/{ny} ky · {kx} ADC")
+            mag = operator(algoritmo, m.reshape(ky,c,kx,ns*nf), steps=steps, nx=nx, ny=ny)
+            effective = {"algoritmo": algoritmo, "engine": "Julia/FFTW",
+                         "epi_nx": nx, "epi_ny": ny, "acquired_lines": ky,
+                         "adc_samples": kx, "max_iter": steps if algoritmo == "epi_pocs" else 0}
+            meta_serie.update(engine="Julia/FFTW", n_reconstructed_slices=ns*nf,
+                              epi=epi, parametros_usados=effective,
+                              frames=[{"slice":s,"frame":f} for s in range(ns) for f in range(nf)])
+            if epi:
+                fov = float(epi["fov_mm"])
+                meta_serie.update(protocol_name="EPI Blipped", fov=[fov,fov],
+                                  pixel_spacing=[fov/ny,fov/nx],slice_thickness=epi["SliceThickness_mm"],
+                                  te_ms=epi["TeEffective_ms"],tr_ms=epi["TrEffective_ms"])
+            archivos[algoritmo] = _guardar(mag, output_dir, algoritmo, base, meta_serie, config)
+        elif traj is None:
             # ── Camino CARTESIANO (fft | sense) ────────────────────────────
             _p(30, "Camino cartesiano: matriz [ky, C, kx, slice, frame]...")
             m = matriz_cartesiana(canon)   # [ky, C, kx, S, F]

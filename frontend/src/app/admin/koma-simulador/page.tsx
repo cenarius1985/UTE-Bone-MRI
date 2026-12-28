@@ -44,6 +44,8 @@ export default function KomaSimuladorPage() {
   const [scanner, setScanner] = useState<ScannerSpec>({});
   const [phantom, setPhantom] = useState<PhantomSpec>({ type: 'brain2D' });
   const [sequence, setSequence] = useState<SequenceSpec>({ source: 'default' });
+  const [epiReady, setEpiReady] = useState(false);
+  const invalidEpi = sequence.source === 'epi_blipped' && !epiReady;
   const [simParams, setSimParams] = useState<SimParams>({
     gpu: true,
     auto_reconstruct: true,
@@ -138,7 +140,7 @@ export default function KomaSimuladorPage() {
       case 1:
         return <PhantomPicker value={phantom} onChange={setPhantom} />;
       case 2:
-        return <SequencePicker value={sequence} onChange={setSequence} />;
+        return <SequencePicker value={sequence} onChange={setSequence} epiReady={epiReady} onReady={setEpiReady} />;
       case 3:
         return (
           <div>
@@ -196,6 +198,7 @@ export default function KomaSimuladorPage() {
             <button
               key={s}
               onClick={() => setStep(i)}
+              disabled={i === 3 && invalidEpi}
               className={`rounded-full px-3 py-1 text-sm font-medium transition-colors ${
                 i === step
                   ? 'bg-brand-500 text-white'
@@ -222,6 +225,7 @@ export default function KomaSimuladorPage() {
           {step < STEPS.length - 1 && (
             <button
               onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}
+              disabled={step === 2 && invalidEpi}
               className="inline-flex items-center gap-1 rounded-xl bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600"
             >
               {uiText("Siguiente")} <MdArrowForward />

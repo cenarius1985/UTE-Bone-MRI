@@ -47,7 +47,9 @@ El cálculo científico usa Julia y, en las rutas compatibles, CUDA.jl. FastAPI 
 
 ## Inicio rápido
 
-**Windows x64** · [Instalador y servidor Docker](windows/README.es.md). [Descargar el ejecutable](https://github.com/cenarius1985/UTE-Bone-MRI/releases). El ejecutable utiliza Docker Engine en WSL2, selecciona el perfil NVIDIA cuando está disponible y genera credenciales propias en una instalación nueva.
+[Windows x64 · Beta 4](https://github.com/cenarius1985/UTE-Bone-MRI/releases/download/windows-v0.1.0-beta.4/MRI-US-Docker.exe) · [SHA-256](https://github.com/cenarius1985/UTE-Bone-MRI/releases/download/windows-v0.1.0-beta.4/MRI-US-Docker.exe.sha256)
+
+**Windows x64** · [Instalador y servidor Docker](windows/README.es.md). [Descargar el ejecutable](https://github.com/cenarius1985/UTE-Bone-MRI/releases/tag/windows-v0.1.0-beta.4). El ejecutable utiliza Docker Engine en WSL2, selecciona el perfil NVIDIA cuando está disponible y genera credenciales propias en una instalación nueva.
 
 **IA opcional** · En [Modelo de IA](http://localhost:5770/admin/settings/llm) selecciona Ollama o LM Studio. Guarda la URL, prueba la conexión y activa un modelo de tu servidor. El proyecto incluye la pasarela HTTP y no instala modelos de lenguaje. Comprueba el destino antes de enviar datos de investigación.
 
@@ -117,6 +119,21 @@ Los catálogos se incluyen en la aplicación. La terminología científica sigue
 | 04 | [Análisis T2*](http://localhost:5770/admin/analisis-t2) | ROI manuales, sectores 0–7 o barrido por franjas. Revisa médula y ruido antes de enviar el lote. |
 | 05 | [Banco de pruebas](http://localhost:5770/admin/banco-modelo-t2) · [Reportes](http://localhost:5770/admin/reporte-t2) | Contrasta simulaciones y datos reales. Revisa convergencia, perfiles e incertidumbre. |
 
+### Lectura Siemens VD/VE
+
+[MRITwixTools.jl](core/api_reconstruccion_radial/TWIX.md) lee las señales radiales y cartesianas en orden de adquisición. Python sigue leyendo los metadatos.
+
+### EPI Blipped
+
+Después de exportar, selecciona **Ver historial**. Busca en todas las páginas por archivo, ID, fecha (AAAA-MM-DD) o protocolo (por ejemplo, `EPI 6/8`). Elige 10, 25 o 50 registros por página y despliega una fila para descargar sus archivos.
+
+1. Abre **EPI Blipped** en Secuencias o en el simulador KomaMRI. Elige la prueba de 32 × 32 o el protocolo de 128 × 392 y ajusta cortes, repeticiones, geometría y tiempos. La exportación usa los parámetros visibles. El servicio de secuencias guarda `.seq`, `_ktraj.npz` (rad/m, segundos) y `metadata.json` en la carpeta habitual del trabajo por fecha. Uso exclusivo para investigación, sin validación en escáner.
+2. Usa `pfEighths` igual a 8 para Fourier completo o 5, 6 o 7 para parcial. El tren omite las primeras líneas positivas de ky. TE o TR en cero eligen el mínimo. Los valores superiores agregan esperas redondeadas hacia arriba a la rejilla de 10 µs. TI 0 desactiva STIR. El TI positivo se mide entre los centros de inversión y excitación. Valida la supresión de grasa según el T1 y el campo. El indicador avisa desde el 95 % del límite de slew seleccionado (máximo 30 T/m/s).
+3. Simula y descarga `epi_signal.h5`. En **Otras reconstrucciones**, súbelo y pulsa Analizar para seleccionar Fourier completo o POCS con restricción de fase. La lectura uniforme en meseta permite reconstruir sin trayectoria externa. Los ejes del HDF5 son repetición, corte, ky adquirido y ADC. Para matrices complejas declara los ejes y Nx/Ny finales, con ky descendente y kx alterno empezando en positivo. Este flujo no decodifica Twix EPI del escáner ni corrige fantasmas de Nyquist.
+4. Los resultados siguen el historial habitual con PNG, NumPy, DICOM y metadatos de serie. Para reproducir la prueba sintética, ejecuta `test_epi_phantom.jl` de las pruebas de KomaMRI con un directorio de salida como argumento. Ejecuta después `tests-code/compare_epi.py` en el servicio de reconstrucción con ese directorio y `PYTHONPATH=radial-reconstruction:.`.
+
+Envía `{}` a `POST /api/koma/seq/epi-blipped` para el protocolo completo o `{"params":{"nRepetitions":1}}` para un TR. El ADC solo adquiere en la meseta de Gx. Con los valores predeterminados son 504 muestras en 1,26 ms y 1,90 ms entre ecos. El paso de fase entre líneas es −1/FOV. Ejecuta `julia --project=core/api_koma core/api_koma/tests-code/test_episeq.jl` con las dependencias de KomaMRI instaladas.
+
 ### Repetir un análisis con las mismas ROI
 
 1. Selecciona el sujeto, la carpeta de reconstrucción, el algoritmo y el espacio alineado. Comprueba las etiquetas sobre la imagen de referencia.
@@ -138,21 +155,15 @@ El motor comparte parámetros entre el análisis cortical y el banco regional. P
 
 </details>
 
-### Reconstrucción Siemens VD/VE
-
-Al leer archivos VD/VE nuevos, MRITwixTools.jl 0.1.1 decodifica las muestras complejas en orden de adquisición.
-Las radiales usan la última medición. En cartesianas se usa la medición de imagen elegida
-por el lector de metadatos. Python twixtools sigue leyendo el protocolo y la posición de los cortes.
-Julia verifica las posiciones de los perfiles seleccionados y el orden físico de las bobinas.
-Los datos ya extraídos omiten el lector. Para usar el lector anterior, configura
-`DIIA_TWIX_READER=native` en el entorno del servicio de reconstrucción y vuelve a crearlo.
-En radiales sin reconstrucción conjunta, el uso del lector alternativo de Python queda registrado en `rawdata_source`.
-
-Ejecuta `docker compose exec reconstruction-api python tests-code/test_twix_reader.py`
-para verificar la señal sintética, la orientación, las líneas repetidas y los identificadores de bobina.
-La prueba del lector funciona en CPU. La reconstrucción en GPU requiere CUDA.
-
 <a id="operacion"></a>
+
+### Selección de ROI por franjas en T2*
+
+En Franjas, elige una sola ROI por barrido. Cada ROI conserva su ángulo, sus dos límites y el número de franjas mientras el panel esté abierto. Solo se envía la ROI activa. Cada zona conectada se ajusta por separado.
+
+### Profundidad cortical normalizada
+
+En Capas corticales, selecciona una reconstrucción alineada y una segmentación cerrada de Mapas T2. Elige de 1 a 20 capas y marca las que quieras analizar. C1 empieza en el periostio. La última termina en el endostio. Cada capa reúne toda la circunferencia a una profundidad relativa similar. Se estima con la distancia al exterior dividida por la suma de las distancias al exterior y a la médula, en píxeles. Una capa fina puede contener pocos píxeles o quedar vacía. Aumentar el número de capas no aumenta la resolución.
 
 ## Operación y recuperación
 
@@ -218,3 +229,13 @@ En **Administración → Carpeta de proyectos**, pulsa **Cambiar carpeta**. El s
 El lanzador detiene las escrituras, respalda MongoDB, detiene WSL y copia los resultados, la configuración y el disco virtual. Reserva espacio para una copia completa, incluido el tamaño expandido del disco. Verifica SHA-256, registra el disco copiado y comprueba los servicios, los montajes, MongoDB y el acceso web antes de sustituir la selección. Mantén conectados ambos discos. La carpeta original y la distribución anterior se conservan. No arranques ambas copias simultáneamente.
 
 Si la copia falla, vuelve a abrir el lanzador y comprueba el origen. No utilices destinos marcados con `.migration-incomplete`. Tras el cambio, consulta `.mri-us/distribution` para conocer el nombre activo y reemplaza MRI-US por ese nombre en los comandos de WSL. No muevas el disco virtual manualmente. La migración integral de una instalación WSL2 real sigue pendiente de validación en un equipo de prueba.
+
+## Marcar una perpendicular sobre una máscara confirmada
+
+En Segmentación, abre el mismo corte DICOM, selecciona la máscara confirmada y pulsa **Usar máscara y medir Ct.Th**. Si hay una medición guardada se recupera para revisarla. Selecciona **Marcar perpendicular** y arrastra desde fuera de la cortical hacia la médula. No hace falta dibujar otro rectángulo. El primer cruce del contorno externo fija la zona de búsqueda (hasta tres píxeles). Se calcula la normal al borde en coordenadas físicas y se muestran en celeste los cruces de intensidad de la imagen original. La longitud del gesto no determina el grosor.
+
+Ajusta los límites amarillos y el umbral. **Figura 2 · 10 menores** conserva la ubicación y aplica una normal global con muestreo subpíxel a las diez distancias válidas más pequeñas disponibles entre 1 y 7 mm. **Proponer tramo** es opcional y cambia la ubicación. Verifica el sitio, el espaciado DICOM, los perfiles y el número de distancias antes de **Guardar medición**. Si un trazo falla, la vista anterior no representa el nuevo gesto. La figura se descarga en PNG o PDF sin guardar otra medición.
+
+### Buscar imágenes en Segmentación
+
+En **Fuente de imagen**, busca una reconstrucción UTE por sujeto, fecha, carpeta o algoritmo. En DICOM, filtra primero por código o sitio anatómico y después por nombre, ID o grupo de archivo del sujeto elegido. Puedes combinar términos separados por espacios. Cada búsqueda abarca todas las páginas de la lista y vuelve a la primera. Cambiar de página o filtrar conserva la selección. Elige 6, 12, 24 o 48 elementos por página.

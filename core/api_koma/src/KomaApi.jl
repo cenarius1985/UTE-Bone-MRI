@@ -96,6 +96,13 @@ function setup_routes()
         json(Handlers.generate_ute_sequence(jsonpayload()))
     end
 
+    route("/seq/epi-blipped", method = POST) do
+        json(Handlers.generate_epi_sequence(jsonpayload()))
+    end
+    route("/seq/epi-blipped/check", method = POST) do
+        json(Handlers.check_epi_sequence(jsonpayload()))
+    end
+
     route("/jobs") do
         json(Handlers.list_jobs())
     end

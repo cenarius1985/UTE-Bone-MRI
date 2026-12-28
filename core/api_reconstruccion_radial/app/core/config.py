@@ -42,6 +42,7 @@ APP_DESCRIPTION: str = (
 # "fft" es el baseline del tipo cartesiana (IFFT+RMS; su avanzado es "sense").
 JOINT_ALGORITHMS = ["control","m1","m2","m3","m4","w4d","uniform","weighted","fisher"]
 AVAILABLE_ALGORITHMS: List[str] = ["cs", "sense", "rss", "fft", "mrireco", *JOINT_ALGORITHMS]
+RESULT_ALGORITHMS = [*AVAILABLE_ALGORITHMS, "epi_full", "epi_pocs"]
 DEFAULT_ALGORITHMS: List[str] = ["cs", "sense", "rss"]
 
 # ── Tipos de reconstrucción ────────────────────────────────────────────────────

@@ -1,6 +1,6 @@
 'use client';
 
-import { useUiText } from 'components/Language';
+import { useUiText, useLocale } from 'components/Language';
 /**
  * PerpendicularMeasurePanel
  * =========================
@@ -23,6 +23,7 @@ import { useUiText } from 'components/Language';
  * navegador entre sesiones.
  */
 
+import CorticalFigure from './CorticalFigure';
 import { GeometryContext, useGeometry } from 'components/admin/segmentacion/useGeometry';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -104,7 +105,9 @@ export default function PerpendicularMeasurePanel({
   fovMm, nx, onFovMm, onNx, analysisId, sujetoId, onMedidaGuardada, children,
 }: Props) {
   const uiText = useUiText();
-  const [herramienta, setHerramienta] = useState<HerramientaPerp>('rect');
+  const lang = useLocale();
+  const t = (es:string,en:string) => lang==='es' ? es : en;
+  const [herramienta, setHerramienta] = useState<HerramientaPerp>('line');
   const [roi, setRoi] = useState<Roi | null>(null);
   const [seed, setSeed] = useState<Center | null>(null);
   const [limitA, setLimitA] = useState<number | null>(null);
@@ -149,11 +152,12 @@ export default function PerpendicularMeasurePanel({
     setRoi(null); setSeed(null); setLimitA(null); setLimitB(null);
     setThrAid(null); setPreview(null); setClavePreview(null); setError(null);
     setGuardada(null); setSucia(false); setCalculando(false); setPerfilElegido(null);
-    setHerramienta('rect');
+    setHerramienta('line');
     let vivo = true;
     SegmentacionService.getLastPerpendicular(maskId)
       .then((g) => {
-        if (!vivo) return;
+        if (!vivo || touched.current) return;
+        setHerramienta('limits');
         setGuardada(g);
         setRoi(g.roi);
         setSeed(g.seed);
@@ -168,8 +172,9 @@ export default function PerpendicularMeasurePanel({
           setSpacingColumna(espaciadoTexto(g.pixel_spacing_mm[1]));
         }
       })
-      .catch(() => { /* 404: no hay ninguna medición guardada para esta máscara */ });
-    return () => { vivo = false; };
+      .catch(() => { /* No prior measurement. */ })
+      .finally(()=>{ if (vivo) setRestored(true); });
+    return () => { vivo = false; ++guideEpoch.current; };
   }, [maskId]);
 
   // El tamaño de píxel se memoiza con primitivos: si no, «espaciado» sería un
@@ -183,6 +188,49 @@ export default function PerpendicularMeasurePanel({
   );
   const espaciado = spacingModo === 'manual' ? espaciadoManual : headerEspaciado;
   const paramsOk = paramsValidos(params);
+
+  // Never replace a saved measurement or a user's in-flight edits with a late suggestion.
+  const [restored,setRestored] = useState(false);
+  const [guiding,setGuiding] = useState(false);
+  const [guideMessage,setGuideMessage] = useState<'ready'|'error'|null>(null);
+  const touched = useRef(false);
+  const guideEpoch = useRef(0);
+  const cancelGuide = () => {
+    touched.current=true;
+    ++guideEpoch.current;
+    setGuiding(false);
+    setGuideMessage(null);
+  };
+  const propose = async (paper: boolean,line?: [Center,Center]) => {
+    if (!espaciado || !paramsOk || !restored) return;
+    const token=++guideEpoch.current;
+    const chosen: PerpendicularParams = paper ? {...params, statistic:'n_smallest', n_smallest:10,
+      normals:'global', sampling:'subpixel', min_mm:1, max_mm:7, length_px:35} : params;
+    // Applying the paper settings to a manually adjusted segment preserves its location.
+    if (paper) {
+      if (!seed) setHerramienta('line');
+      setParams(chosen); setSucia(true); setGuideMessage(null);
+      return;
+    }
+    setGuiding(true);
+    setGuideMessage(null);
+    try {
+      const g=await SegmentacionService.guidePerpendicular({
+        mask_id:maskId, line, params:chosen, pixel_spacing_mm: spacingModo==='manual' ? espaciado : null,
+      },lang);
+      if(token!==guideEpoch.current) return;
+      setParams(chosen);
+      setPreview(null); setClavePreview(null); setThrAid(null); setError(null);
+      setRoi(g.roi); setSeed(g.seed); setLimitA(g.limit_a); setLimitB(g.limit_b);
+      setPerfilElegido(g.detail_index); setHerramienta('limits'); setVerMascara(false);
+      setSucia(true); setGuideMessage('ready');
+    } catch {
+      if (token===guideEpoch.current) setGuideMessage('error');
+    } finally {
+      if (token===guideEpoch.current) setGuiding(false);
+    }
+  };
+  const lineHelp=t('Arrastra desde fuera de la cortical hacia la médula. La línea celeste muestra el perfil ajustado al borde.','Drag from outside the cortex towards the marrow. The cyan line shows the profile aligned to the edge.');
 
   const entradas = useMemo<Entradas | null>(() => {
     if (!roi || !seed || !espaciado) return null;
@@ -246,7 +294,7 @@ export default function PerpendicularMeasurePanel({
   }, [maskId, claveActual, perfilElegido, sucia, guardada, analysisId, sujetoId]);
 
   // ── Entradas del lienzo: cada cambio marca que lo guardado ya no corresponde ──
-  const onRoi = (r: Roi | null) => {
+  const onRoi = (r: Roi | null) => { cancelGuide();
     if (!r) return;                       // demasiado pequeño: no cambia nada
     setSucia(true);
     setRoi(r); setSeed(null); setLimitA(null); setLimitB(null);
@@ -260,22 +308,29 @@ export default function PerpendicularMeasurePanel({
       const [[x0,y0],[x1,y1]] = v.points;
       onRoi({x0,y0,x1,y1});
     } else {
-      setRoi(null); setSeed(null); setLimitA(null); setLimitB(null);
+      cancelGuide(); setRoi(null); setSeed(null); setLimitA(null); setLimitB(null);
       setSucia(true); setHerramienta('rect');
     }
   }, false); // La medición anterior de esta máscara tiene prioridad sobre la biblioteca.
-  const onSeed = (s: Center) => {
+  const onSeed = (s: Center) => { cancelGuide();
     setSucia(true);
     setSeed(s); setLimitA(null); setLimitB(null); setPerfilElegido(null);
   };
-  const onLimits = (a: number | null, b: number | null) => {
+  const onLimits = (a: number | null, b: number | null) => { cancelGuide();
+    if (perfilElegido!==null && a!==null && b!==null) {
+      const current=preview ?? guardada;
+      if (current) {
+        const index=current.limit_a+perfilElegido;
+        setPerfilElegido(index>=Math.min(a,b) && index<=Math.max(a,b) ? index-Math.min(a,b) : null);
+      }
+    }
     setSucia(true); setLimitA(a); setLimitB(b);
   };
-  const onSpacingModo = (m: ModoSpacing) => { setSucia(true); setSpacingModo(m); };
-  const onSpacingFila = (v: string) => { setSucia(true); setSpacingFila(v); };
-  const onSpacingColumna = (v: string) => { setSucia(true); setSpacingColumna(v); };
-  const onParams = (p: PerpendicularParams) => { setSucia(true); setParams(p); };
-  const aplicarFov = () => {
+  const onSpacingModo = (m: ModoSpacing) => { cancelGuide(); setSucia(true); setSpacingModo(m); };
+  const onSpacingFila = (v: string) => { cancelGuide(); setSucia(true); setSpacingFila(v); };
+  const onSpacingColumna = (v: string) => { cancelGuide(); setSucia(true); setSpacingColumna(v); };
+  const onParams = (p: PerpendicularParams) => { cancelGuide(); setSucia(true); setParams(p); };
+  const aplicarFov = () => { cancelGuide();
     const e = fovEntreMatriz(fovMm, parseNumero(nx) ?? 0, parseNumero(nx) ?? 0);
     if (!e) return;
     setSucia(true);
@@ -285,19 +340,19 @@ export default function PerpendicularMeasurePanel({
 
   // ── Lo que se ve ──
   const esGuardada = !sucia && guardada !== null;
-  const vista = preview ?? (esGuardada ? guardada : null);
+  const vista = claveActual ? (preview ?? (esGuardada ? guardada : null)) : null;
   const recalculando = !!preview && claveActual !== null && clavePreview !== claveActual;
-  const puedeGuardar = !!preview && !!claveActual && clavePreview === claveActual && !calculando && !guardando;
+  const puedeGuardar = guideMessage!=='error' && !guiding && !!preview?.headline.n && !!preview && !!claveActual && clavePreview === claveActual && !calculando && !guardando;
 
   const guardar = async () => {
     if (!entradas || !puedeGuardar) return;
-    if (!(await library.save())) return;
     setGuardando(true); setError(null);
     try {
+      if (!(await library.save())) return;
       const g = await SegmentacionService.measurePerpendicular({
         ...entradas, mask_id: maskId, analysis_id: analysisId, sujeto_id: sujetoId,
       });
-      setGuardada(g); setPreview(null); setClavePreview(null); setSucia(false);
+      setGuardada(g); setGuideMessage(null); setPreview(null); setClavePreview(null); setSucia(false);
       onMedidaGuardada();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -307,7 +362,7 @@ export default function PerpendicularMeasurePanel({
   };
 
   /** Qué falta para poder calcular, en orden de uso. */
-  const falta = !roi
+  const falta = herramienta==='line' && !roi ? lineHelp : !roi
     ? '1. Dibuja el rectángulo de trabajo con la herramienta «Rectángulo»: debe abarcar el tramo de borde cortical a medir y parte del lado claro.'
     : !seed
       ? '2. Coloca el punto de partida: un punto claro pegado al borde cortical. El borde se rastrea en ambos sentidos y la vista previa se calcula sola.'
@@ -321,9 +376,28 @@ export default function PerpendicularMeasurePanel({
 
   return (
     <div className="space-y-4">
-      <p className="text-xs text-gray-500">
-        {uiText("Mide sobre la imagen original, sin usar la máscara: perfiles perpendiculares al borde cortical, con el grosor entre los dos cruces del umbral.")}
-      </p>
+      <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-950 dark:border-navy-600 dark:bg-navy-800 dark:text-white">
+        <div className="flex flex-wrap items-center gap-2">
+          <strong>{t('Máscara confirmada','Confirmed mask')}</strong>
+          <button type="button" className="rounded border border-blue-300 px-3 py-1 disabled:opacity-50"
+            disabled={!restored || guiding || guardando || !espaciado || !paramsOk} onClick={()=>void propose(false)}>
+            {t('Proponer tramo','Suggest segment')}
+          </button>
+          <button type="button" className="rounded bg-blue-700 px-3 py-1 text-white disabled:opacity-50"
+            disabled={!restored || guiding || guardando || !espaciado || !paramsOk} onClick={()=>void propose(true)}>
+            {t('Figura 2 · 10 menores','Figure 2 · 10 smallest')}
+          </button>
+        </div>
+        <p className="text-xs">{t(
+          'La máscara guía el inicio. El grosor se mide entre cruces del umbral en la imagen original. Figura 2 usa normal global, muestreo subpíxel y hasta diez distancias válidas de 1 a 7 mm.',
+          'The mask guides placement. Thickness is measured between threshold crossings in the original image. Figure 2 uses a global normal, subpixel sampling and up to ten valid distances from 1 to 7 mm.')}</p>
+        <p role="status" className="text-xs font-medium">
+          {!restored || guiding ? t('Buscando el tramo…','Finding the segment…')
+            : !espaciado ? t('Indica el tamaño de píxel para comenzar.','Enter pixel spacing to start.')
+            : guideMessage==='error' ? t('No se obtuvo un perfil nuevo. Revisa el umbral y vuelve a cruzar el borde desde fuera.','No new profile. Check the threshold and cross the edge again from outside.')
+            : guideMessage==='ready' ? t('Comprueba el sitio anatómico. Ajusta las líneas amarillas o cambia el punto de partida antes de guardar.','Check the anatomical site. Adjust the yellow lines or change the starting point before saving.') : null}
+        </p>
+      </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {/* Izquierda: lienzo + resultado (se queda a la vista mientras se ajustan
@@ -331,14 +405,18 @@ export default function PerpendicularMeasurePanel({
             baja o zoom alto), la columna corre por dentro y nada queda tapado.
             Top = debajo del encabezado fijo de admin (16 px + 90 px de alto). */}
         <div className="space-y-3 xl:sticky xl:top-28 xl:max-h-[calc(100vh-8rem)] xl:self-start xl:overflow-y-auto">
+          <fieldset disabled={guardando || !restored} className="min-w-0">
           {library.controls}
           <ThicknessPerpCanvas roiId={library.selected}
             imageUrl={imageUrl} imageWidth={imageWidth} imageHeight={imageHeight}
-            herramienta={herramienta} onHerramienta={setHerramienta}
+            herramienta={herramienta} onHerramienta={h=>{cancelGuide(); setHerramienta(h);}}
+            lineLabel={t('Marcar perpendicular','Draw perpendicular')} lineHelp={lineHelp}
+            selectedIndex={perfilElegido} onLine={(a,b)=>{if (!guardando) void propose(false,[a,b]);}}
             roi={roi} seed={seed} resultado={vista}
             limitA={limitA} limitB={limitB} thrMask={thrAid} verMascara={verMascara}
             onRoi={onRoi} onSeed={onSeed} onSemillaSuelta={() => setHerramienta('limits')} onLimits={onLimits}
           />
+          </fieldset>
           <label className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
             <input type="checkbox" checked={verMascara} onChange={(e) => setVerMascara(e.target.checked)} />
             {uiText("Ver en rojo los píxeles bajo el umbral")}
@@ -397,7 +475,7 @@ export default function PerpendicularMeasurePanel({
                   </div>
                 )}
               </>
-            ) : error ? (
+            ) : guiding || !restored ? null : error ? (
               <div className="flex items-start gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
                 <MdError className="mt-0.5" /> {uiText(error)}
               </div>
@@ -412,6 +490,7 @@ export default function PerpendicularMeasurePanel({
           {children}
           <div className="rounded-md border border-gray-200 p-3 dark:border-navy-600">
             <div className="mb-2 text-sm font-semibold text-navy-700 dark:text-white">{uiText("Parámetros del método")}</div>
+            <fieldset disabled={guardando}>
             <PerpendicularParamsPanel
               params={params} onParams={onParams}
               headerSpacing={headerSpacing}
@@ -421,6 +500,7 @@ export default function PerpendicularMeasurePanel({
               fovMm={fovMm} nx={nx} onFovMm={onFovMm} onNx={onNx} onAplicarFov={aplicarFov}
               thrAid={thrAid}
             />
+            </fieldset>
           </div>
         </div>
       </div>
@@ -428,14 +508,9 @@ export default function PerpendicularMeasurePanel({
       {/* Debajo, a todo el ancho: estadísticas, comparable con test.m y gráficos */}
       {vista && (
         <div className="space-y-3">
-          {/* la figura guardada se muestra apenas existe (no hay que abrirla) */}
-          {esGuardada && guardada?.figure_url && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={`${guardada.figure_url}?t=${guardada.thk_id}`}
-              alt={uiText("Figura del grosor cortical: imagen con los perfiles, gráfico de grosores y perfil de ejemplo")}
-              className="w-full rounded-md border border-gray-200 dark:border-navy-600"
-            />
+          {entradas && !recalculando && !calculando && !guiding && vista.headline.value_mm!=null && (
+            <CorticalFigure lang={lang} req={{...entradas,mask_id:maskId,detail_index:perfilElegido}}
+              result={vista} choose={setPerfilElegido} />
           )}
           <PerpendicularDetalle
             resultado={vista} perfilElegido={perfilElegido} onElegirPerfil={setPerfilElegido}

@@ -24,7 +24,7 @@ router = APIRouter()
 
 # Algoritmos y formatos que produce guardar.py (radial) + el módulo
 # cartesiano (fft: sólo magnitude en png/dcm, magnitude+complex en numpy).
-from app.core.config import AVAILABLE_ALGORITHMS as _ALGORITHMS
+from app.core.config import RESULT_ALGORITHMS as _ALGORITHMS
 _FORMATS = ("png", "numpy", "dcm")
 _TYPES = {
     "png":   ("magnitude", "phase", "real"),

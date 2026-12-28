@@ -39,7 +39,8 @@ class BandRequest(BaseModel):
     end: tuple[int, int]
     angle: float = Field(ge=-90, le=90)
     count: int = Field(ge=1, le=200)
-    rois: list[ROICircle | ROIPolygon] = Field(min_length=1, max_length=20)
+    rois: list[ROICircle | ROIPolygon] = Field(min_length=1, max_length=1)
+
 
     def preview(self):
         groups, warnings, seen = [], [], set()
@@ -62,8 +63,6 @@ class BandRequest(BaseModel):
                 cv2.fillPoly(mask,[np.asarray(roi.points,np.int32)],1)
             points, ids = partition(mask, self.start, self.end, self.angle, self.count)
             expected = set(map(tuple, points))
-            if expected & seen:
-                raise ValueError(f"La ROI {i+1} se solapa con otra dentro del tramo. Separa las ROI para evitar duplicados.")
             if not expected:
                 warnings.append(f"ROI {i+1} fuera del tramo.")
             seen.update(expected)

@@ -23,6 +23,8 @@ import type { Center } from 'types/segmentacion.types';
 
 interface Props {
   roiId?: number;
+  drawRegions?: (ctx: CanvasRenderingContext2D, scale: number) => void;
+  editRegion?: (x: number, y: number, kind: 'down' | 'move' | 'up') => void;
   imageUrl: string;
   imageWidth: number;
   imageHeight: number;
@@ -42,7 +44,7 @@ interface Props {
 const nMuestras = (distPx: number) => Math.min(200, Math.max(2, Math.floor(distPx / 3) + 1));
 
 export default function ThicknessBandCanvas({
-  roiId,
+  roiId, drawRegions, editRegion,
   imageUrl, imageWidth, imageHeight, start, end, onChange,
   bands, rotationDeg = 0, spacing = null, displayWidth = 460,
 }: Props) {
@@ -57,6 +59,7 @@ export default function ThicknessBandCanvas({
     : null;
 
   const draw = useCallback((ctx: CanvasRenderingContext2D, scale: number) => {
+    drawRegions?.(ctx, scale);
     if (!start && !end) return;
     const theta = (rotationDeg * Math.PI) / 180;
     const cos = Math.cos(theta), sin = Math.sin(theta);
@@ -69,7 +72,7 @@ export default function ThicknessBandCanvas({
     if (start && end) {
       const sx = start.x * scale, sy = start.y * scale;
       const ex = end.x * scale, ey = end.y * scale;
-      const half = len / 2;
+      const half = len;
       ctx.fillStyle = 'rgba(255,220,0,0.13)';
       ctx.beginPath();
       ctx.moveTo(sx + ux * half, sy + uy * half);
@@ -97,6 +100,14 @@ export default function ThicknessBandCanvas({
         const t = n === 1 ? 0 : i / (n - 1);
         const mx = sx + (ex - sx) * t, my = sy + (ey - sy) * t;
         ctx.beginPath();
+        if (bands && i>0 && i<n-1) {
+          ctx.strokeStyle = 'rgba(255,235,100,0.65)';
+          ctx.lineWidth = 1;
+          ctx.moveTo(mx-ux*len,my-uy*len);
+          ctx.lineTo(mx+ux*len,my+uy*len);
+          ctx.stroke();
+          ctx.beginPath();
+        }
         ctx.arc(mx, my, Math.max(1.5, scale * 0.55), 0, 2 * Math.PI);
         ctx.fill();
       }
@@ -128,9 +139,10 @@ export default function ThicknessBandCanvas({
       ctx.fill();
     }
     markRoi(ctx, scale, roiId, start ? [start.x,start.y] : undefined);
-  }, [roiId, start, end, rotationDeg, distPx, bands]);
+  }, [roiId, start, end, rotationDeg, distPx, bands, drawRegions]);
 
-  const onPixel = useCallback((x: number, y: number) => {
+  const onPixel = useCallback((x: number, y: number, kind: 'down' | 'move' | 'up') => {
+    if (kind === 'up' || (kind === 'move' && (!start || !end))) return;
     if (!start) { onChange({ x, y }, end); return; }         // 1er click: inicio
     if (!end)   { onChange(start, { x, y }); return; }       // 2º click: término
     // Ambas colocadas → arrastra la MÁS CERCANA
@@ -140,22 +152,27 @@ export default function ThicknessBandCanvas({
     else onChange(start, { x, y });
   }, [start, end, onChange]);
 
+  const rad = rotationDeg * Math.PI / 180;
+  const width = start && end
+    ? Math.abs((end.x-start.x)*Math.cos(rad)+(end.y-start.y)*Math.sin(rad)) : 0;
   const caption = !start
-    ? 'Click para colocar la línea de INICIO del tramo.'
+    ? uiText('Haz clic para colocar el inicio del tramo.')
     : !end
-      ? 'Click para colocar la línea de TÉRMINO.'
-      : `Tramo: ${Math.round(distPx)} px${distMm != null ? ` (${distMm.toFixed(1)} mm)` : ''} `
-        + `· ${bands ? bands+' franjas' : nMuestras(distPx)+' muestras'} · rotación ${rotationDeg}° · arrastrá la línea más cercana para ajustar`;
+      ? uiText('Haz clic para colocar el final del tramo.')
+      : uiText('Tramo')+' '+Math.round(distPx)+' px'+(distMm != null ? ' ('+distMm.toFixed(1)+' mm)' : '')
+        +' · '+(bands ? bands+' '+uiText('franjas')+' · '+(width/bands).toFixed(2)+' '+uiText('px por franja')
+          : nMuestras(distPx)+' '+uiText('muestras'))
+        +' · '+uiText('Rotación')+' '+rotationDeg+'° · '+uiText('Arrastra la línea más cercana para ajustarla.');
 
   return (
     <div>
       <ImageCanvas
         imageUrl={imageUrl} imageWidth={imageWidth} imageHeight={imageHeight}
-        fitWidth={displayWidth} draw={draw} onPixel={onPixel}
+        fitWidth={displayWidth} draw={draw} onPixel={editRegion ?? onPixel}
         redrawKey={`${start?.x}-${start?.y}-${end?.x}-${end?.y}-${rotationDeg}-${bands}`}
-        cursor="crosshair"
+        cursor={editRegion ? 'move' : 'crosshair'}
       />
-      <p className="mt-1 text-xs text-gray-500">{uiText(caption)}</p>
+      {!editRegion && <p className="mt-1 text-xs text-gray-500">{caption}</p>}
     </div>
   );
 }

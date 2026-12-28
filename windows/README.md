@@ -1,5 +1,7 @@
 [English](README.md) · [Español](README.es.md)
 
+[Windows x64 · Beta 4](https://github.com/cenarius1985/UTE-Bone-MRI/releases/download/windows-v0.1.0-beta.4/MRI-US-Docker.exe) · [SHA-256](https://github.com/cenarius1985/UTE-Bone-MRI/releases/download/windows-v0.1.0-beta.4/MRI-US-Docker.exe.sha256)
+
 # Windows x64 · Docker Engine on WSL2
 
 > **Research only. Do not use for diagnosis.** This unsigned prerelease has passed packaging and simulated startup checks. End-to-end installation on a clean Windows host remains unverified.
@@ -7,7 +9,7 @@
 ## Install
 
 1. Use Windows 11 x64 with virtualization and current WSL2. Run `wsl --version`. If necessary, run `wsl --install --no-distribution` as an administrator and restart when prompted.
-2. Download the [executable and checksum](https://github.com/cenarius1985/UTE-Bone-MRI/releases). Compare `Get-FileHash .\MRI-US-Docker.exe -Algorithm SHA256` with the published value.
+2. Download the [executable and checksum](https://github.com/cenarius1985/UTE-Bone-MRI/releases/tag/windows-v0.1.0-beta.4). Compare `Get-FileHash .\MRI-US-Docker.exe -Algorithm SHA256` with the published value.
 3. Choose English or Spanish and an empty NTFS directory under your own account, outside shared or synchronized folders. Keep port 5770 available. The installation needs Internet access and disk space for Ubuntu, container images, Julia caches and your research data.
 4. The launcher verifies the Ubuntu image, imports a private WSL2 distribution named MRI-US, installs Docker Engine and Compose, builds the services and opens [the dashboard](http://localhost:5770/). Docker Desktop and Kiri are not required. Install a WSL-compatible NVIDIA driver on Windows if you want GPU support.
 5. Keep the console open. The initial user and password are stored as DEFAULT_ADMIN_USER and DEFAULT_ADMIN_PASS in the installation's private .env.local file. Change the password after signing in.

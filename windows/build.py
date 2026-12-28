@@ -26,7 +26,10 @@ def package(path):
             archive.write(src, name)
         for script in ("windows/server.sh", "windows/README.md"):
             archive.writestr(script, (ROOT / script).read_bytes().replace(b"\r\n", b"\n"))
-        for name in ("frontend/src/i18n/en.json", "frontend/src/i18n/es.json",
+        for name in ("core/api_koma/src/episeq.jl", "core/api_reconstruccion_radial/julia/epi.jl",
+                     "core/api_reconstruccion_radial/julia/twix.jl",
+                     "frontend/src/components/admin/koma/EpiControls.tsx",
+                     "frontend/src/i18n/en.json", "frontend/src/i18n/es.json",
                      "frontend/package.json", "frontend/tsconfig.json", "backend/package.json",
                      "core/api_llm/Dockerfile", "docker-compose.gpu.yml"):
             archive.getinfo(name)

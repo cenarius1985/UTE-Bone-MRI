@@ -37,6 +37,17 @@ def cargar_array(ruta: str) -> Tuple[np.ndarray, Dict]:
     if ext in (".h5", ".hdf5"):
         import h5py
         with h5py.File(ruta, "r") as f:
+            if f.attrs.get("format") in ("epi_blipped_v1", b"epi_blipped_v1"):
+                keys = ("Nx","Ny","ADCSamples","AcquiredLines","NumSlices","NumRepetitions",
+                        "SliceThickness_mm","SliceGap_mm","TeEffective_ms","TrEffective_ms",
+                        "TI_ms","PhaseEncoding","PFEighths","fov_mm")
+                epi = {k: f.attrs[k].item() for k in keys}
+                shape = tuple(epi[k] for k in ("NumRepetitions","NumSlices","AcquiredLines","ADCSamples"))
+                if (f["epi_real"].shape != shape or f["epi_imag"].shape != shape
+                        or f["epi_real"].size > 12_000_000 or not epi["PhaseEncoding"]):
+                    raise ValueError("epi_signal_shape")
+                signal = f["epi_real"][...] + 1j*f["epi_imag"][...]
+                return signal, {"fuente": "h5", "epi": epi}
             nombre = sorted(f.keys())[0] if len(f.keys()) == 1 else max(
                 f.keys(), key=lambda k: np.prod(f[k].shape) if hasattr(f[k], "shape") else 0)
             arr = np.asarray(f[nombre][...])

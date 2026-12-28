@@ -357,7 +357,7 @@ def _detect_completed_algorithms(output_path: str) -> List[str]:
     generaron resultados (al menos un PNG en su carpeta de magnitud).
     """
     completed = []
-    from app.core.config import AVAILABLE_ALGORITHMS
+    from app.core.config import RESULT_ALGORITHMS as AVAILABLE_ALGORITHMS
     for algo in AVAILABLE_ALGORITHMS:
         png_mag_dir = os.path.join(output_path, algo, "png", "magnitude")
         if os.path.isdir(png_mag_dir) and any(

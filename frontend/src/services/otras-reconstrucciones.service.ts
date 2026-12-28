@@ -43,7 +43,9 @@ export interface Propuesta {
   };
   motor: {
     engine?: 'cuda' | 'mrireco';
-    algoritmo: 'fft' | 'sense' | 'cs' | 'rss';
+    algoritmo: 'fft' | 'sense' | 'cs' | 'rss' | 'epi_full' | 'epi_pocs';
+    epi_nx?: number;
+    epi_ny?: number;
     im_size: number;
     density: 'pipe' | 'none';
     max_iter: number;

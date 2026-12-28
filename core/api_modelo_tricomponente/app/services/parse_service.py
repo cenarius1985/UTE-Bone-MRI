@@ -141,7 +141,7 @@ def _roi_to_dict(roi) -> Optional[Dict[str, Any]]:
                 "origen": getattr(roi, "origen", None),
                 "mask_ref": getattr(roi, "mask_ref", None),
                 **({"pixels": roi.pixels, "tramo_ref": roi.tramo_ref}
-                   if roi.origen in ("franjas_t2", "reloj_t2") else {}),
+                   if roi.origen in ("franjas_t2", "reloj_t2", "capas_t2") else {}),
                 "cx": cx, "cy": cy, "r": r}
     return {"tipo": roi.tipo, "cx": roi.cx, "cy": roi.cy, "r": roi.r}
 

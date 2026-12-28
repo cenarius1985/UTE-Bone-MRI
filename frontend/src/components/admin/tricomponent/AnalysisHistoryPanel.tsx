@@ -289,9 +289,9 @@ function HistoryItem({
               <span className="text-xs text-teal-600 dark:text-teal-400">{uiText("alineado")}</span>
             )}
             {item.modo_tejido === 'pixeles' && (
-              ['reloj_t2','franjas_t2'].includes(item.seleccion_origen??'') ? (
+              ['capas_t2','reloj_t2','franjas_t2'].includes(item.seleccion_origen??'') ? (
                 <span className="rounded-full bg-teal-100 px-2 py-0.5 text-xs text-teal-800">
-                  {item.seleccion_origen==='reloj_t2'?uiText("Reloj T2"):uiText("Franja T2")} · {item.seleccion_n_pixeles} px
+                  {item.seleccion_origen==='capas_t2' ? uiText("Capas corticales") : item.seleccion_origen==='reloj_t2'?uiText("Reloj T2"):uiText("Franja T2")} · {item.seleccion_n_pixeles} px
                 </span>
               ) : item.seleccion_origen === 'lineas_segmentacion' ? (
                 <span
@@ -423,7 +423,7 @@ function HistoryItem({
                   <p className="font-semibold text-xs text-brand-600 dark:text-brand-400 uppercase mb-1">
                     {item.seleccion_origen === 'lineas_segmentacion'
                       ? uiText("📏 Líneas de segmentación · perfil de porosidad")
-                      : item.seleccion_origen === 'franjas_t2' ? uiText("Barrido continuo por franjas") : item.seleccion_origen === 'reloj_t2' ? uiText("Reloj cortical · Mapas T2") : uiText("⚡ Mapa T2 · decaimiento rápido")}
+                      : item.seleccion_origen==='capas_t2' ? uiText("Capas corticales") : item.seleccion_origen === 'franjas_t2' ? uiText("Barrido continuo por franjas") : item.seleccion_origen === 'reloj_t2' ? uiText("Reloj cortical · Mapas T2") : uiText("⚡ Mapa T2 · decaimiento rápido")}
                   </p>
                   {item.seleccion_percentil != null && (
                     <p className="text-xs">{uiText("Percentil:")} <span className="font-mono font-semibold">{item.seleccion_percentil}%</span> {uiText("más rápido")}</p>

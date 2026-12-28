@@ -1,6 +1,6 @@
 'use client';
 
-import { useUiText } from 'components/Language';
+import { useLocale, useUiText } from 'components/Language';
 /**
  * DicomSubjectSelector — Etapa 8 (3ª actualización: fuente DICOM).
  *
@@ -10,7 +10,8 @@ import { useUiText } from 'components/Language';
  * onPicked → el padre muestra el DicomSliceSelector (Etapa 9).
  */
 
-import { useEffect, useState } from 'react';
+import { SourceSearch, useSourceSearch } from 'components/admin/segmentacion/SourceSearch';
+import { useEffect, useRef, useState } from 'react';
 import { MdImage, MdPerson } from 'react-icons/md';
 
 import { SegmentacionService } from 'services/segmentacion.service';
@@ -24,9 +25,13 @@ interface Props {
 
 export default function DicomSubjectSelector({ onPicked, selectedFileId, onError }: Props) {
   const uiText = useUiText();
+  const lang = useLocale();
   const [subjects, setSubjects] = useState<DicomSubject[]>([]);
   const [codigo, setCodigo] = useState<string | null>(null);
   const [files, setFiles] = useState<DicomFile[]>([]);
+  const subjectSearch = useSourceSearch(subjects, s => [s.codigo_estudio, s.sitio_anatomico].join(' '));
+  const fileSearch = useSourceSearch(files, f => [f.nombre_original, f.file_id, f.grupo].join(' '));
+  const request = useRef(0);
   const [loadingFiles, setLoadingFiles] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -37,28 +42,34 @@ export default function DicomSubjectSelector({ onPicked, selectedFileId, onError
   }, [onError]);
 
   const pickSubject = (c: string) => {
+    const id = ++request.current;
+    fileSearch.search('');
+    setBusyId(null);
     setCodigo(c);
     setFiles([]);
     setLoadingFiles(true);
     SegmentacionService.listDicomFiles(c)
-      .then((r) => setFiles(r.files))
-      .catch((e) => onError?.(e instanceof Error ? e.message : String(e)))
-      .finally(() => setLoadingFiles(false));
+      .then((r) => { if (id === request.current) setFiles(r.files); })
+      .catch((e) => id === request.current && onError?.(e instanceof Error ? e.message : String(e)))
+      .finally(() => { if (id === request.current) setLoadingFiles(false); });
   };
 
   const pickFile = (f: DicomFile) => {
+    const id = ++request.current;
     setBusyId(f.file_id);
     SegmentacionService.getDicomFileInfo(f.file_id)
-      .then((info) => onPicked(f, info))
-      .catch((e) => onError?.(e instanceof Error ? e.message : String(e)))
-      .finally(() => setBusyId(null));
+      .then((info) => { if (id === request.current) onPicked(f, info); })
+      .catch((e) => id === request.current && onError?.(e instanceof Error ? e.message : String(e)))
+      .finally(() => { if (id === request.current) setBusyId(null); });
   };
 
   return (
     <div className="space-y-3">
       <div className="text-sm font-medium text-navy-700 dark:text-white">{uiText("Sujeto (paciente registrado)")}</div>
+      {subjects.length > 0 && <SourceSearch {...subjectSearch.controls} lang={lang} selected={codigo}
+        label={lang==='es' ? 'Buscar por código o sitio anatómico' : 'Search by code or anatomical site'} />}
       <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-        {subjects.map((s) => (
+        {subjectSearch.rows.map((s) => (
           <button
             key={s.codigo_estudio}
             onClick={() => pickSubject(s.codigo_estudio)}
@@ -84,8 +95,11 @@ export default function DicomSubjectSelector({ onPicked, selectedFileId, onError
         <div>
           <div className="mb-1 text-sm font-medium text-navy-700 dark:text-white">{uiText("Archivo DICOM")}</div>
           {loadingFiles && <p className="text-sm text-gray-500">{uiText("Cargando…")}</p>}
+          {files.length > 0 && <SourceSearch {...fileSearch.controls} lang={lang}
+            selected={files.find(f => f.file_id===selectedFileId)?.nombre_original}
+            label={lang==='es' ? 'Buscar archivo DICOM por nombre, ID o grupo' : 'Search DICOM files by name, ID or group'} />}
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {files.map((f) => (
+            {fileSearch.rows.map((f) => (
               <button
                 key={f.file_id}
                 onClick={() => pickFile(f)}

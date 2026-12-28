@@ -35,6 +35,8 @@ const TRAJ_TIPOS: Propuesta['trayectoria']['tipo'][] = [
   'cartesiana', 'radial', 'espiral', 'archivo', 'auto',
 ];
 const ALGORITMOS: { id: Propuesta['motor']['algoritmo']; label: string; cart: boolean }[] = [
+  { id: 'epi_full', label: 'EPI · Fourier completo', cart: true },
+  { id: 'epi_pocs', label: 'EPI · Fourier parcial (POCS)', cart: true },
   { id: 'fft', label: 'FFT (IFFT + SoS · cartesiano)', cart: true },
   { id: 'sense', label: 'SENSE (Walsh + adaptado)', cart: true },
   { id: 'rss', label: 'RSS (adjoint NUFFT + SoS)', cart: false },
@@ -137,6 +139,14 @@ export default function OtrasReconstruccionesPage() {
       setHuella(h);
       setShape((h.shape as number[]) ?? []);
       setNdim((h.ndim as number) ?? 0);
+      if (h.epi) {
+        const epi = h.epi as { Nx: number; Ny: number; AcquiredLines: number };
+        setConfig({ ...CONFIG_DEFECTO, dims: { frame: 0, slice: 1, ky: 2, kx: 3 },
+          motor: { ...CONFIG_DEFECTO.motor, algoritmo: epi.AcquiredLines === epi.Ny ? 'epi_full' : 'epi_pocs',
+            epi_nx: epi.Nx, epi_ny: epi.Ny, max_iter: 24 } });
+        setTrajName('');
+        setRecetaAplicada(null);
+      }
     } catch (e) {
       setMsgIA(`Error analizando: ${e instanceof Error ? e.message : e}`);
     } finally { setAnalizando(false); }
@@ -372,12 +382,28 @@ export default function OtrasReconstruccionesPage() {
                     ))}
                   </select>
                 </label>
+                {config.motor.algoritmo.startsWith('epi_') ? (
+                  <div className="col-span-2 space-y-2">
+                    <p className="text-xs">{uiText("Sube epi_signal.h5 y analiza para leer la matriz y los ejes. Sin trayectoria externa. Para matrices complejas usa ky descendente y kx alterno, primero positivo.")}</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {(['epi_nx', 'epi_ny'] as const).map(key => (
+                        <label key={key}>{key === 'epi_nx' ? 'Nx' : 'Ny'}
+                          <input type="number" className={inputCls} min={2}
+                            disabled={!!huella?.epi}
+                            value={config.motor[key] ?? (key === 'epi_nx' ? 128 : 392)}
+                            onChange={e => setConfig({...config, motor: {...config.motor, [key]: +e.target.value}})} />
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
                 <label className="text-xs font-medium text-gray-500">{uiText("Matriz")}
                   <select className={inputCls} value={config.motor.im_size}
                     onChange={(e) => setConfig({ ...config, motor: { ...config.motor, im_size: +e.target.value } })}>
                     {[128, 256, 512].map((n) => <option key={n} value={n}>{n}×{n}</option>)}
                   </select>
                 </label>
+                )}
                 {config.trayectoria.tipo !== 'cartesiana' && (
                   <label className="text-xs font-medium text-gray-500">{uiText("Motor NUFFT")}
                     <select className={inputCls} value={config.motor.engine ?? 'cuda'}
@@ -388,14 +414,14 @@ export default function OtrasReconstruccionesPage() {
                   </label>
                 )}
                 <label className="text-xs font-medium text-gray-500">{uiText("Densidad (no-cartesiano)")}
-                  <select className={inputCls} value={config.motor.density}
+                  <select disabled={config.motor.algoritmo.startsWith('epi_')} className={inputCls} value={config.motor.density}
                     onChange={(e) => setConfig({ ...config, motor: { ...config.motor, density: e.target.value as 'pipe' | 'none' } })}>
                     <option value="pipe">Pipe-Menon</option>
                     <option value="none">{uiText("ninguna")}</option>
                   </select>
                 </label>
-                <label className="text-xs font-medium text-gray-500">{uiText("Iteraciones (cs/sense)")}
-                  <input type="number" className={inputCls} value={config.motor.max_iter}
+                <label className="text-xs font-medium text-gray-500">{uiText(config.motor.algoritmo === 'epi_pocs' ? 'Iteraciones POCS' : 'Iteraciones (cs/sense)')}
+                  <input type="number" disabled={config.motor.algoritmo === 'epi_full'} className={inputCls} value={config.motor.max_iter}
                     onChange={(e) => setConfig({ ...config, motor: { ...config.motor, max_iter: +e.target.value } })} />
                 </label>
               </div>

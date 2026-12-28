@@ -57,11 +57,21 @@ export interface PhantomSpec {
   name?: string;
 }
 
-export type SequenceSource = 'default' | 'secuencias' | 'path' | 'upload';
+export type SequenceSource = 'default' | 'epi_blipped' | 'secuencias' | 'path' | 'upload';
 
 export interface SequenceSpec {
   source: SequenceSource;
   path?: string;
+  params?: EpiParams;
+}
+
+export type EpiParams = Record<'Nx' | 'Ny' | 'nSlices' | 'nRepetitions' | 'fov' |
+  'alpha' | 'sliceThickness' | 'sliceGap' | 'TI_ms' | 'TE_ms' | 'TR_ms' |
+  'roDuration' | 'rfDuration' | 'oversampleFactor' | 'maxSlew' | 'pfEighths', number>;
+
+export interface EpiCheck {
+  TE_ms: number; TR_ms: number; minTE_ms: number; minTR_ms: number;
+  spacing_ms: number; samples: number; lines: number; slew: number[]; limit: number; readout_slew: number;
 }
 
 export interface ScannerSpec {

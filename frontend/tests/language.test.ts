@@ -14,6 +14,13 @@ describe('Bilingual settings', () => {
     ['Cargando gráfico…', 'Loading chart…', 'Cargando gráfico…'],
     ['Restablecer a 0°', 'Reset 0°', 'Restablecer a 0°'],
     ['LM Studio', 'LM Studio', 'LM Studio'],
+    ['Sin inversión', 'No inversion', 'Sin inversión'],
+    ['Supresión de grasa por corte', 'Slice-selective fat suppression', 'Supresión de grasa por corte'],
+    ['TI experimental. STIR también atenúa tejidos con T1 similar al de la grasa.', 'Experimental TI. STIR also attenuates tissues with T1 similar to fat.', 'TI experimental. STIR también atenúa tejidos con T1 similar al de la grasa.'],
+    ['Simular 32 × 32, un corte', 'Simulate 32 × 32, one slice', 'Simular 32 × 32, un corte'],
+    ['Exportar 128 × 392, 10 cortes, 4 repeticiones', 'Export 128 × 392, 10 slices, 4 repetitions', 'Exportar 128 × 392, 10 cortes, 4 repeticiones'],
+    ['Generando EPI…', 'Generating EPI…', 'Generando EPI…'],
+    ['No se pudo generar la secuencia EPI.', 'Could not generate the EPI sequence.', 'No se pudo generar la secuencia EPI.'],
     ['constructor', 'constructor', 'constructor'],
   ])('switches both ways for %s', (key, en, es) => {
     expect(translate(key, 'es')).toBe(es);

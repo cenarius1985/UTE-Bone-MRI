@@ -30,7 +30,7 @@ import type {
   Roi,
 } from 'types/segmentacion.types';
 
-export type HerramientaPerp = 'rect' | 'seed' | 'limits';
+export type HerramientaPerp = 'line' | 'rect' | 'seed' | 'limits';
 
 /** [valor, etiqueta del botón, texto emergente] */
 const HERRAMIENTAS: [HerramientaPerp, string, string][] = [
@@ -40,6 +40,10 @@ const HERRAMIENTAS: [HerramientaPerp, string, string][] = [
 ];
 
 interface Props {
+  lineLabel: string;
+  lineHelp: string;
+  onLine: (start: Center,end: Center) => void;
+  selectedIndex: number | null;
   roiId?: number;
   imageUrl: string;
   imageWidth: number;
@@ -64,11 +68,12 @@ interface Props {
 }
 
 export default function ThicknessPerpCanvas({
-  roiId,
+  roiId, lineLabel, lineHelp, onLine, selectedIndex,
   imageUrl, imageWidth, imageHeight, herramienta, onHerramienta, roi, seed, resultado,
   limitA, limitB, thrMask, verMascara, onRoi, onSeed, onSemillaSuelta, onLimits, displayWidth = 460,
 }: Props) {
   const uiText = useUiText();
+  const [stroke,setStroke] = useState<Roi|null>(null);
   const [rectTemp, setRectTemp] = useState<Roi | null>(null);
   // Punto que se mantiene al centro de la vista al cambiar de herramienta o de zoom
   const [ancla, setAncla] = useState<{ x: number; y: number } | null>(null);
@@ -189,10 +194,30 @@ export default function ThicknessPerpCanvas({
       ctx.fillStyle = '#ffffff'; punto(seed.x * scale, seed.y * scale, r + Math.max(1, scale * 0.3));
       ctx.fillStyle = '#d946ef'; punto(seed.x * scale, seed.y * scale, r);
     }
+    const selected = resultado?.profiles.find(p=>p.index===selectedIndex);
+    if (stroke || (selected?.entry && selected.exit)) {
+      const a = stroke ? [stroke.x0,stroke.y0] : selected!.entry!;
+      const b = stroke ? [stroke.x1,stroke.y1] : selected!.exit!;
+      ctx.strokeStyle = ctx.fillStyle = '#00e5ff';
+      ctx.lineWidth = Math.max(2,scale);
+      linea(a[0]*scale,a[1]*scale,b[0]*scale,b[1]*scale);
+      for (const pt of [a,b]) punto(pt[0]*scale,pt[1]*scale,Math.max(3,scale));
+    }
     markRoi(ctx, scale, roiId, roi && [roi.x0,roi.y0] || undefined);
-  }, [roiId, maskImg, thrMask, resultado, roi, rectTemp, seed, limA, limB, filas, imageWidth, imageHeight]);
+  }, [stroke, selectedIndex, roiId, maskImg, thrMask, resultado, roi, rectTemp, seed, limA, limB, filas, imageWidth, imageHeight]);
 
   const onPixel = useCallback((x: number, y: number, kind: 'down' | 'move' | 'up') => {
+    if (herramienta === 'line') {
+      if (kind==='down') arrastre.current={x,y,limite:'a'};
+      const start=arrastre.current;
+      if (!start) return;
+      if (kind==='up') {
+        arrastre.current=null;
+        setStroke(null);
+        onLine({x:start.x,y:start.y},{x,y});
+      } else setStroke({x0:start.x,y0:start.y,x1:x,y1:y});
+      return;
+    }
     if (herramienta === 'rect') {
       if (kind === 'down') {
         arrastre.current = { x, y, limite: 'a' };
@@ -231,7 +256,7 @@ export default function ThicknessPerpCanvas({
     const a = arrastre.current.limite === 'a' ? val : limA;
     const b = arrastre.current.limite === 'b' ? val : limB;
     if (a !== b) onLimits(a, b);          // un tramo de una sola línea no se mide
-  }, [herramienta, roi, resultado, limA, limB, filas, onRoi, onSeed, onSemillaSuelta, onLimits]);
+  }, [onLine, herramienta, roi, resultado, limA, limB, filas, onRoi, onSeed, onSemillaSuelta, onLimits]);
 
   // Al cambiar de herramienta la vista se centra en su zona de trabajo; con la
   // imagen ampliada, elegir un zoom vuelve a centrar ahí (sólo scrollea si hay
@@ -265,6 +290,9 @@ export default function ThicknessPerpCanvas({
     <div>
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
         <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-gray-500">{uiText("Herramienta:")}</span>
+        <button type="button" aria-pressed={herramienta==='line'} title={lineHelp}
+          className={`rounded-lg border px-3 py-1.5 text-sm font-medium ${herramienta==='line'?'bg-blue-700 text-white':'text-gray-700 dark:text-white'}`}
+          onClick={()=>onHerramienta('line')}>{lineLabel}</button>
         {HERRAMIENTAS.map(([h, label, hint]) => (
           <button
             key={h}
@@ -287,7 +315,7 @@ export default function ThicknessPerpCanvas({
         fitWidth={displayWidth} draw={draw} onPixel={onPixel}
         centerOn={ancla} cursor="crosshair"
       />
-      <p className="mt-1 text-xs text-gray-500">{uiText(caption)}</p>
+      <p className="mt-1 text-xs text-gray-500">{herramienta==='line' ? lineHelp : uiText(caption)}</p>
     </div>
   );
 }

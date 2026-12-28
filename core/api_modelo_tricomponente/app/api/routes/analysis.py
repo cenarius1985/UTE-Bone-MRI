@@ -59,6 +59,17 @@ from app.services.bands import BandRequest
 router = APIRouter()
 
 
+from app.services.depth import DepthRequest
+
+
+@router.post("/analysis/depth/preview")
+def preview_depth(request: DepthRequest):
+    try:
+        return request.preview()
+    except (ValueError, OSError, EOFError) as exc:
+        raise HTTPException(status_code=422, detail="Invalid or missing cortical segmentation") from exc
+
+
 @router.post("/analysis/bands/preview")
 def preview_bands(request: BandRequest):
     try:

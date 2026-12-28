@@ -4,6 +4,7 @@ using LinearAlgebra, NPZ, FFTW, Statistics
 include("iterative.jl")
 include("twix.jl")
 include("joint.jl")
+include("epi.jl")
 const cache = Ref{Any}(nothing)
 
 function plan_for(nodes,nc,n,cfg,iterative)
@@ -69,6 +70,12 @@ end
 
 function run_request(q)
     dir=q.dir
+    if q.op in ("epi_full","epi_pocs")
+        raw = npzread(joinpath(dir,"data.npy"))
+        mag = epi_reconstruct(raw,Int(q.nx),Int(q.ny),q.op=="epi_pocs"; iterations=Int(q.steps))
+        npzwrite(joinpath(dir,"out.npy"),mag)
+        return (;)
+    end
     if q.op=="twix"
         expected = get(q,:cartesian,false) ? npzread(joinpath(dir,"offsets.npy")) : nothing
         raw,ids=twix(q.source; expected)
@@ -123,7 +130,7 @@ if abspath(PROGRAM_FILE) == @__FILE__
         try
             q=JSON3.read(line)
             result=run_request(q)
-            device=q.op=="twix" ? "CPU" : CUDA.name(CUDA.device())
+            device=q.op in ("twix","epi_full","epi_pocs") ? "CPU" : CUDA.name(CUDA.device())
             println("RECO ",JSON3.write((;device,result...)))
         catch e
             cache[]=nothing

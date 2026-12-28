@@ -23,6 +23,15 @@ with tempfile.TemporaryDirectory() as temp:
         assert catalog[source] == target
     assert (root / "docs/PRD-i18n.md").is_file()
     assert b"openProjectStorage" in (root / "backend/cloud/main.js").read_bytes()
+    reco = root / "core/api_reconstruccion_radial/julia"
+    assert b"MRITwixTools" in (reco / "Project.toml").read_bytes()
+    assert b"MRITwixTools.read_twix" in (reco / "twix.jl").read_bytes()
+    assert (reco / "epi.jl").is_file()
+    assert (root / "core/api_koma/src/episeq.jl").is_file()
+    history = (root / "frontend/src/app/admin/secuencias-ute/page.tsx").read_text(encoding="utf8")
+    assert "EpiGenerator" in history and "visibleJobs" in history
+    en = json.loads((root / "frontend/src/i18n/en.json").read_text(encoding="utf8"))
+    assert en["Buscar por archivo, ID, fecha o secuencia"] == "Search by file, ID, date or sequence"
     script = (root / "windows/server.sh").read_text()
     assert "docker.exe" not in script and "ollama pull" not in script
     assert "ollama pull" not in (root / "scripts/coordinador.py").read_text(encoding="utf8")

@@ -401,7 +401,7 @@ def _fila_analisis(doc: Dict[str, Any], paciente: Any, base_url: str,
     # origen los distingue del Mapa T2 (la columna no puede mentir el método).
     if modo == "pixeles":
         origen = doc.get("seleccion_origen") or (doc.get("roi_tejido") or {}).get("origen")
-        fila["Modo ROI"] = {"lineas_segmentacion": "Líneas", "reloj_t2": "Reloj T2", "franjas_t2": "Franjas T2"}.get(origen, "Mapa T2")
+        fila["Modo ROI"] = {"lineas_segmentacion": "Líneas", "reloj_t2": "Reloj T2", "capas_t2": "Capas T2", "franjas_t2": "Franjas T2"}.get(origen, "Mapa T2")
     else:
         fila["Modo ROI"] = "Manual" if modo else ""
     fila["Percentil seleccion (%)"] = doc.get("seleccion_percentil")
