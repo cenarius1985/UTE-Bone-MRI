@@ -64,7 +64,10 @@ def analizar(ruta_kspace: str, ruta_trayectoria: Optional[str] = None) -> Dict:
             except Exception as exc:
                 h["trayectoria"] = {"error": str(exc)[:200]}
         return h
+    arr, meta = cargar_array(ruta_kspace)
     h = _huella_de_array(arr, meta)
+    if "epi" in meta:
+        h["epi"] = meta["epi"]
     if ruta_trayectoria:
         try:
             traj = tj.cargar_trayectoria(ruta_trayectoria)

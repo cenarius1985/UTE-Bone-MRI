@@ -167,6 +167,8 @@ export const TricomponentService = {
    * Retorna ROIs ajustadas si alguna está fuera de límites.
    * Las coordenadas del request deben ser en píxeles de la imagen original.
    */
+  previewDepth: (request:object):Promise<{width:number;height:number;sectors:number[][][]}> =>
+    apiFetch('/analysis/depth/preview',{method:'POST',body:JSON.stringify(request)}),
   previewBands: (request:object):Promise<{total:number;avisos:string[];grupos:Array<{
     roi:number;band:number;component:number;n_px:number;pixels:[number,number][];
   }>}> => apiFetch('/analysis/bands/preview',{method:'POST',body:JSON.stringify(request)}),

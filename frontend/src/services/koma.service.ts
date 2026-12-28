@@ -18,6 +18,8 @@
 
 import type {
   JobLogResponse,
+  EpiCheck,
+  EpiParams,
   JobResult,
   JobsResponse,
   KomaHealth,
@@ -32,8 +34,8 @@ import type {
 
 const BASE_API = '/api/koma';
 
-async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_API}${path}`, {
+async function apiFetch<T>(path: string, options?: RequestInit, base = BASE_API): Promise<T> {
+  const res = await fetch(`${base}${path}`, {
     headers: { 'Content-Type': 'application/json', ...options?.headers },
     ...options,
   });
@@ -66,6 +68,14 @@ async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export const KomaService = {
+  checkEpi: (params: EpiParams) => apiFetch<EpiCheck>('/seq/epi-blipped/check', {
+    method: 'POST', body: JSON.stringify(params),
+  }),
+  exportEpi: (params: EpiParams) =>
+    apiFetch<{ job_id: string; seq_url: string; trajectory_url: string; metadata_url: string }>(
+      '/generate/epi-blipped', { method: 'POST', body: JSON.stringify(params) }, '/api/sequences/api/v1',
+    ),
+
   /** Estado del servicio + disponibilidad de GPU + versión de KomaMRI. */
   health: () => apiFetch<KomaHealth>('/health'),
 

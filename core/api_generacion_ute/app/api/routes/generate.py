@@ -151,6 +151,25 @@ def _execute_batch_job(
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
 
+@router.post("/generate/epi-blipped")
+def generate_epi(params: dict):
+    from app.services.koma_client import publish_epi
+    job = job_manager.create(params=params, output_dir="")
+    job.output_dir = _build_output_dir(job.job_id)
+    job_manager.mark_running(job.job_id)
+    try:
+        seq, npz, meta = publish_epi(params, job.output_dir)
+        files = _build_file_info(job.output_dir, seq, npz)
+        job.params = meta["params"]
+        job_manager.mark_completed(job.job_id, files, meta["validation"])
+        return {"job_id": job.job_id, "seq_url": files[0].download_url,
+                "trajectory_url": files[1].download_url,
+                "metadata_url": files[0].download_url.rsplit("/", 1)[0] + "/metadata.json"}
+    except Exception as exc:
+        job_manager.mark_failed(job.job_id, str(exc))
+        raise HTTPException(422 if isinstance(exc, ValueError) else 502, "epi_generation_failed") from exc
+
+
 @router.post(
     "/generate",
     response_model=GenerateResponse,

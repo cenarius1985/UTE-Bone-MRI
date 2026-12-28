@@ -378,10 +378,13 @@ class AnalysisBatchRequest(AnalysisRequestBase):
         if self.rois_tejido is None:
             return self
 
-        bands = [r for r in self.rois_tejido if getattr(r, "origen", None)=="franjas_t2"]
+        bands = [r for r in self.rois_tejido if getattr(r, "origen", None) in ("franjas_t2","capas_t2")]
         if bands:
-            if len(bands)!=len(self.rois_tejido) or len(self.algorithms)!=1:
-                raise ValueError("Las franjas requieren una sola reconstrucción y un lote propio.")
+            if len({r.origen for r in bands}) != 1 or len(bands)!=len(self.rois_tejido) or len(self.algorithms)!=1:
+                raise ValueError("Las capas o franjas requieren una sola reconstrucción y un lote propio.")
+            if bands[0].origen=="capas_t2":
+                from app.services.depth import validate_layers
+                validate_layers(self,bands)
             seen = set()
             for r in bands:
                 if not r.pixels:
@@ -390,7 +393,7 @@ class AnalysisBatchRequest(AnalysisRequestBase):
                     if len(point)!=2 or tuple(point) in seen:
                         raise ValueError("Píxel inválido o duplicado en el barrido.")
                     seen.add(tuple(point))
-        MAX_SECCIONES = 400 if bands else 20
+        MAX_SECCIONES = 400 if bands and bands[0].origen=="franjas_t2" else 20
         if not self.rois_tejido:
             raise ValueError("rois_tejido no puede estar vacío: quítalo o manda 1..20.")
         if len(self.rois_tejido) > MAX_SECCIONES:

@@ -1186,14 +1186,16 @@ def test_continuous_bands(recons_sinteticas, cli, monkeypatch):
     assert result["total"]==9
     assert [g["n_px"] for g in result["grupos"]]==[3,6]
     assert client.post(path,json=dict(params,rois=[box,box])).status_code==422
+    other = dict(box,points=[[20,10],[22,10],[22,12],[20,12]])
+    assert client.post(path,json=dict(params,rois=[box,other])).status_code==422
     assert client.post(path,json=dict(params,angle=90)).status_code==422
     circle = dict(tipo="circulo",nombre="TEJIDO",cx=11,cy=26,r=1)
     assert client.post(path,json=dict(params,rois=[circle])).json()["total"]==5
-    rotated = client.post(path,json=dict(params,angle=45,end=[12,12],rois=[box,circle])).json()
-    assert rotated["total"]==9 and rotated["avisos"]
+    rotated = client.post(path,json=dict(params,angle=45,end=[12,12],rois=[box])).json()
+    assert rotated["total"]==9
     rectangle = dict(box, points=[[10,10],[32,10],[32,12],[10,12]])
-    data = client.post(path,json=dict(params,count=23,end=[32,10],rois=[rectangle,circle])).json()
-    assert data["total"]==74 and len(data["grupos"])==26
+    data = client.post(path,json=dict(params,count=26,end=[35,10],rois=[dict(rectangle,points=[[10,10],[35,10],[35,12],[10,12]])])).json()
+    assert data["total"]==78 and len(data["grupos"])==26
     payload = _payload(["cs"], rois=_rois_clasicas()[1:])
     payload["rois_tejido"] = [dict(tipo="pixeles",nombre="TEJIDO",origen="franjas_t2",pixels=g["pixels"])
                               for g in data["grupos"]]
@@ -1204,3 +1206,42 @@ def test_continuous_bands(recons_sinteticas, cli, monkeypatch):
     assert all(total==26 for keys,total in chunks)
     payload["rois_tejido"].append(payload["rois_tejido"][0])
     assert client.post("/api/v1/analysis/batch",json=payload).status_code==422
+
+
+def test_cortical_depth(cli, monkeypatch, tmp_path):
+    import numpy as np
+    from app.services import sector_maps
+    from app.services.depth import layers
+    from app.schemas.analysis import AnalysisBatchRequest
+    import json
+    import pytest
+    client, _ = cli
+    y,x=np.indices((64,64))
+    m=(x-34)**2+(y-32)**2<=8**2
+    c=((x-32)**2+(y-32)**2<=18**2)&~m
+    for label,mask in [('cortical',c),('marrow',m)]:
+        np.save(tmp_path/f'mask_{label}.npy',mask)
+    payload=_payload(['cs'],rois=_rois_clasicas()[1:])
+    info=dict(date=payload['date'],folder=payload['folder'],algorithm='cs',id='seg_test')
+    monkeypatch.setattr(sector_maps,'sources',lambda: [(tmp_path,None,info)])
+    path='/api/v1/analysis/depth/preview'
+    params=dict(**info,width=64,height=64,count=3)
+    for bad in [dict(count=0),dict(count=21),dict(width=63),dict(algorithm='m2'),dict(id='seg_other')]:
+        assert client.post(path,json={**params,**bad}).status_code==422
+    groups=client.post(path,json=params).json()['sectors']
+    assert [50,32] in groups[0] and [43,32] in groups[-1]
+    for count in [1,3,7,20]:
+        points=np.concatenate(layers(c,m,count))
+        assert len(points)==c.sum()
+        assert set(map(tuple,points))==set(zip(*np.nonzero(c)[::-1]))
+    broken=c.copy()
+    broken[32,42:]=False
+    with pytest.raises(ValueError):
+        layers(broken,m,3)
+    payload.update(usar_alineadas=True,rois_tejido=[
+        dict(tipo='pixeles',nombre='TEJIDO',origen='capas_t2',mask_ref=info['id'],pixels=g,
+             tramo_ref=json.dumps(dict(method='edt_v1',layer=i+1,count=3))) for i,g in enumerate(groups)])
+    AnalysisBatchRequest(**payload)
+    payload['rois_tejido'][0]['pixels'].pop()
+    with pytest.raises(ValueError):
+        AnalysisBatchRequest(**payload)

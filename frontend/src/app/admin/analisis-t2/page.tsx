@@ -370,7 +370,7 @@ export default function AnalisisT2Page() {
     const nSecciones = payload.rois_tejido?.length ?? 0;
     const esMapaLote = !!payload.pixeles_por_recon;
     const esLote = config.algorithms.length > 1 || nSecciones > 1 || esMapaLote ||
-      payload.rois_tejido?.some(r => r.tipo === 'pixeles' && ['reloj_t2','franjas_t2'].includes(r.origen??''));
+      payload.rois_tejido?.some(r => r.tipo === 'pixeles' && ['capas_t2','reloj_t2','franjas_t2'].includes(r.origen??''));
 
     // Capturar la trazabilidad del TEJIDO para el pre-análisis con IA: si viene
     // un ROIPixelSet (modo Mapa T2) guardamos percentil/umbral/nº píxeles.
@@ -650,6 +650,12 @@ export default function AnalisisT2Page() {
                     desc: 'Dibuja una ROI (círculo o polígono) sobre el hueso. Método habitual.',
                   },
                   {
+                    mode: 'capas' as TejidoMode,
+                    title: 'Capas corticales',
+                    icon: '◎',
+                    desc: 'Del periostio al endostio siguiendo el contorno de la cortical. Un ajuste por capa.',
+                  },
+                  {
                     mode: 'sectores' as TejidoMode,
                     title: 'Sectores S0–S7 · Mapas T2',
                     icon: '◷',
@@ -756,8 +762,8 @@ export default function AnalisisT2Page() {
           {fieldPreparation}
           {config.tipoTejido === 'cortical' && priors.engine?.use_fieldmap && !config.usarAlineadas &&
             <p role="alert" className="my-2 text-amber-700">{uiText("Para usar B₀ activa las imágenes alineadas en la selección de serie o desactiva la corrección por píxel.")}</p>}
-          {config.tipoTejido === 'cortical' && tejidoMode === 'sectores' ? (
-            <SectorTissue key={JSON.stringify([config.date,config.folder,config.algorithms,config.usarAlineadas])}
+          {config.tipoTejido === 'cortical' && (tejidoMode === 'sectores' || tejidoMode === 'capas') ? (
+            <SectorTissue depth={tejidoMode==='capas'} key={JSON.stringify([tejidoMode,config.date,config.folder,config.algorithms,config.usarAlineadas])}
               config={config} imageUrl={canvasImageUrl} onSubmit={handleROISubmit}
               pedirMedula={!!priors.engine || origenT2bm === 'roi_medula'} />
           ) : config.tipoTejido === 'cortical' && tejidoMode === 'mapa_t2' ? (
@@ -773,7 +779,7 @@ export default function AnalisisT2Page() {
                 {uiText("📏 ¿Quieres dividir la ROI en franjas?")}
               </p>
               <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                {uiText("Marca dos límites para analizar todos los píxeles del tramo. Cada ROI y cada zona desconectada se analizan por separado. Para usar franjas selecciona una sola reconstrucción.")}
+                {uiText("En Franjas, elige una sola ROI por barrido. Cada ROI conserva su ángulo, sus dos límites y el número de franjas mientras el panel esté abierto. Solo se envía la ROI activa. Cada zona conectada se ajusta por separado.")}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button

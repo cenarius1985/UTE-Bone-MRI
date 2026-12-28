@@ -163,7 +163,7 @@ export function textoSeleccionDelTejido(m: CamposDeSeleccion): string | null {
   } else if (modo === 'pixeles') {
     texto = m.seleccion_origen === 'lineas_segmentacion'
       ? 'píxeles de las líneas de segmentación'
-      : m.seleccion_origen === 'franjas_t2' ? 'franja continua'
+      : m.seleccion_origen === 'capas_t2' ? 'capa cortical' : m.seleccion_origen === 'franjas_t2' ? 'franja continua'
       : m.seleccion_origen === 'reloj_t2' ? 'sector del reloj cortical'
       : 'píxeles con decaimiento rápido';
     const partes: string[] = [];

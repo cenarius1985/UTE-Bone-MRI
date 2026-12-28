@@ -1,6 +1,7 @@
 'use client';
 
 import { useUiText } from 'components/Language';
+import { useBandRegions } from './useBandRegions';
 import { useRef, useState } from 'react';
 import { TricomponentService } from 'services/tricomponent.service';
 
@@ -176,34 +177,57 @@ export default function LineasRoiPanel({
   const [busy,setBusy]=useState(false);
   const version=useRef(0);
   const reset=()=>{version.current++;setPreview(null);setBusy(false);setError('');};
+  const regions=useBandRegions(roisTejido,labels,imageWidth,imageHeight,reset);
+  const {selected}=regions;
+  const drafts=useRef<Record<number,{start:Center|null;end:Center|null;angle:number;count:string;k:number;legacy:boolean}>>({});
+  function switchROI(index:number){
+    if(selected.length) drafts.current[selected[0].index]={start,end,angle,count,k,legacy};
+    const d=drafts.current[index];
+    regions.toggle(index);
+    setStart(d?.start??null);
+    setEnd(d?.end??null);
+    setAngle(d?.angle??0);
+    setCount(d?.count??'4');
+    setK(d?.k??1);
+    setLegacy(d?.legacy??false);
+  }
   const n=Number(count);
   const valid=Number.isInteger(n)&&n>=1&&n<=200;
   const groups=preview?.grupos??[];
   const crop=overlay(groups,imageUrl);
   const geometry={start:[start?.x,start?.y],end:[end?.x,end?.y],angle,count:n};
   async function calculate(){
-    if(!start||!end)return;
+    if(!start||!end||selected.length!==1||regions.editing)return;
+    const rois=selected.map(row=>row.shape);
     reset();
     const ticket=version.current;
     if(legacy){
       const auto=Math.min(200,Math.max(2,Math.floor(Math.hypot(start.x-end.x,start.y-end.y)/3)+1));
-      setPreview(extraerLineas(roisTejido,imageWidth,imageHeight,start,end,angle,n||auto,k));
+      setPreview(extraerLineas(rois,imageWidth,imageHeight,start,end,angle,n||auto,k));
       return;
     }
     setBusy(true);
     try{
-      const result=await TricomponentService.previewBands({...geometry,width:imageWidth,height:imageHeight,rois:roisTejido});
+      const result=await TricomponentService.previewBands({...geometry,width:imageWidth,height:imageHeight,rois});
       if(ticket!==version.current)return;
-      setPreview({...result,grupos:result.grupos.map(g=>({...g,
-        etiqueta:(labels?.[g.roi]||'ROI '+(g.roi+1))+' · F'+g.band+' · '+g.component}))});
+      const avisos=result.avisos.map(warning=>{
+        const match=/^ROI (\d+) fuera del tramo\.$/.exec(warning);
+        if(match) return selected[Number(match[1])-1].label+' '+uiText('fuera del tramo.');
+        return warning;
+      });
+      setPreview({...result,avisos,grupos:result.grupos.map(g=>({
+        ...g,roi:selected[g.roi].index,
+        etiqueta:selected[g.roi].label+' · F'+g.band+' · '+g.component,
+      }))});
     }catch(e){if(ticket===version.current)setError(e instanceof Error?e.message:'Error de selección');}
     finally{if(ticket===version.current)setBusy(false);}
   }
   function confirm(){
+    if(selected.length!==1||regions.editing||!groups.length||busy)return;
     onConfirm({tipo_tejido:tipoTejido,rois:[],imagen_referencia:refFilename,escala_canvas:1,
       rois_tejido:groups.map(g=>({tipo:'pixeles',nombre:'TEJIDO',pixels:g.pixels,
         origen:legacy?'lineas_segmentacion':'franjas_t2',
-        tramo_ref:legacy?undefined:JSON.stringify({...geometry,roi:g.roi,label:g.etiqueta})})),
+        tramo_ref:legacy?undefined:JSON.stringify({...geometry,roi:g.roi,label:g.etiqueta,edited:regions.rows[g.roi!].modified})})),
       etiquetas_tejido:groups.map(g=>g.etiqueta),
       sitios_tejido:legacy?undefined:groups.map(g=>sites?.[g.roi!]??'')});
   }
@@ -211,9 +235,50 @@ export default function LineasRoiPanel({
     <p>{uiText("Marca los dos límites del tramo. Ajusta la rotación para orientar el barrido. Cada zona conectada de una franja se ajusta por separado dentro de su ROI.")}</p>
     <div className="flex flex-wrap gap-5">
       <ThicknessBandCanvas imageUrl={imageUrl} imageWidth={imageWidth} imageHeight={imageHeight}
+        drawRegions={regions.draw} editRegion={regions.editing?regions.editPixel:undefined}
         start={start} end={end} rotationDeg={angle} displayWidth={440}
         bands={!legacy&&valid?n:undefined} onChange={(a,b)=>{reset();setStart(a);setEnd(b);}}/>
-      <div className="flex max-w-xs flex-col gap-3">
+      <div className="flex w-full max-w-sm flex-col gap-3">
+        <section className="space-y-2 rounded-xl border border-gray-200 p-3 dark:border-navy-600">
+          <div className="flex items-center justify-between gap-3">
+            <strong>{uiText('ROI del tramo')}</strong>
+            <span className="tabular-nums">{selected.length} / {regions.rows.length}</span>
+          </div>
+          {regions.editing ? <>
+            <strong className="block break-words">{regions.rows[regions.editing.index].label}</strong>
+            <p>{uiText('Editar solo para este barrido')}</p>
+            <div className="flex gap-2">
+              <button type="button" aria-pressed={!regions.reshape} onClick={()=>regions.setReshape(false)}
+                className="rounded border px-2 py-1 aria-pressed:bg-brand-500 aria-pressed:text-white">{uiText('Mover')}</button>
+              <button type="button" aria-pressed={regions.reshape} onClick={()=>regions.setReshape(true)}
+                className="rounded border px-2 py-1 aria-pressed:bg-brand-500 aria-pressed:text-white">
+                {regions.editing.shape.tipo==='circulo'?uiText('Ajustar radio'):uiText('Ajustar vértices')}
+              </button>
+            </div>
+            <p className="text-xs">{!regions.reshape?uiText('Arrastra en la imagen para mover la ROI.'):
+              regions.editing.shape.tipo==='circulo'?uiText('Arrastra el borde para cambiar el radio.'):uiText('Arrastra el vértice más cercano.')}</p>
+            <div className="flex gap-3">
+              <button type="button" className="rounded bg-brand-500 px-3 py-2 text-white" onClick={()=>regions.finish(true)}>{uiText('Aplicar al tramo')}</button>
+              <button type="button" onClick={()=>regions.finish(false)}>{uiText('Cancelar')}</button>
+            </div>
+          </> : <>
+            <div className="max-h-52 space-y-1 overflow-y-auto">
+              {regions.rows.map(row=><div key={row.index} className={'flex items-center gap-2 rounded border px-2 py-1.5 '+(row.active?'border-brand-500':'border-transparent')}>
+                <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+                  <input type="radio" name="sweep-roi" checked={row.active} onChange={()=>switchROI(row.index)}/>
+                  <span className="rounded bg-gray-900 px-1.5 font-semibold" style={{color:row.color}}>{row.index+1}</span>
+                  <span className="break-words">{row.label}{row.modified&&<small className="block">{uiText('Editada')}</small>}</span>
+                </label>
+                {row.modified&&<button type="button" onClick={()=>regions.restore(row.index)} className="text-xs underline">{uiText('Restaurar')}</button>}
+                <button type="button" disabled={!row.active||busy} onClick={()=>regions.begin(row.index)}
+                  aria-label={uiText('Editar')+' '+row.label} className="rounded border px-2 py-1 text-xs disabled:opacity-40">{uiText('Editar')}</button>
+              </div>)}
+            </div>
+            <p>{uiText('Una ROI por barrido. Cada ROI conserva sus límites y ángulo mientras este panel siga abierto.')}</p>
+          </>}
+          <p className="text-xs text-gray-500">{uiText('La biblioteca de ROI no cambia.')}</p>
+        </section>
+        {!regions.editing&&<>
         <select aria-label={uiText("Método del tramo")} className="rounded border p-2 dark:bg-navy-800" value={legacy?'lines':'bands'}
           onChange={e=>{reset();setLegacy(e.target.value==='lines');setCount(e.target.value==='lines'?'':'4');}}>
           <option value="bands">{uiText("Franjas continuas")}</option><option value="lines">{uiText("Líneas históricas")}</option>
@@ -228,16 +293,18 @@ export default function LineasRoiPanel({
         </label>
         {legacy&&<label>{uiText("Líneas por grupo")} <input type="number" min={1} max={50} value={k}
           onChange={e=>{reset();setK(Math.max(1,Math.min(50,Math.floor(+e.target.value))));}}/></label>}
-        <button disabled={busy||!start||!end||(legacy?count!==''&&(!valid||n<2):!valid)}
+        <button disabled={busy||selected.length!==1||!start||!end||(legacy?count!==''&&(!valid||n<2):!valid)}
           className="rounded bg-brand-500 p-2 text-white disabled:opacity-40" onClick={calculate}>
           {busy?uiText("Calculando…"):uiText("Ver píxeles del tramo")}</button>
         <button onClick={onCancelar}>{uiText("Volver a las ROI")}</button>
         {error&&<p role="alert" className="text-red-600">{uiText(error)}</p>}
+        </>}
       </div>
     </div>
-    {preview&&<div className="space-y-3 rounded-xl border p-4">
-      <strong>{legacy?uiText("Líneas"):preview.total+' píxeles únicos · 100 % del tramo'} · {groups.length} {uiText("análisis")}</strong>
-      {preview.avisos.map((msg,i)=><p key={i} className="text-amber-700">{uiText(msg)}</p>)}
+    {preview&&!regions.editing&&<div className="space-y-3 rounded-xl border p-4">
+      <strong>{legacy?uiText("Líneas"):preview.total+' '+uiText('píxeles únicos · 100 % del tramo')} · {groups.length} {uiText("análisis")}</strong>
+      {preview.avisos.map((msg,i)=><p key={i} className="text-amber-700">{/^\d+ grupos con menos de 10 píxeles\./.test(msg)
+        ?msg.split(' ')[0]+' '+uiText('grupos con menos de 10 píxeles. Pueden producir ajustes inestables.'):uiText(msg)}</p>)}
       {crop&&<div className="flex flex-wrap gap-4">
         <svg viewBox={crop.box} aria-label={uiText("Píxeles por franja y ROI")} className="max-h-96 w-full max-w-md bg-black">
           <image href={crop.image} width={imageWidth} height={imageHeight} style={{imageRendering:'pixelated'}}/>

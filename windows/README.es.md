@@ -2,9 +2,11 @@
 
 > Solo para investigación. No utilizar para diagnóstico.
 
+[Windows x64 · Beta 4](https://github.com/cenarius1985/UTE-Bone-MRI/releases/download/windows-v0.1.0-beta.4/MRI-US-Docker.exe) · [SHA-256](https://github.com/cenarius1985/UTE-Bone-MRI/releases/download/windows-v0.1.0-beta.4/MRI-US-Docker.exe.sha256)
+
 # MRI-US · Servidor Docker en WSL2
 
-[Descargar los paquetes para Windows x64](https://github.com/cenarius1985/UTE-Bone-MRI/releases)
+[Descargar los paquetes para Windows x64](https://github.com/cenarius1985/UTE-Bone-MRI/releases/tag/windows-v0.1.0-beta.4)
 
 Versión preliminar para Windows 11 x64 con WSL2 actualizado, virtualización habilitada, almacenamiento NTFS local y acceso a Internet. El instalador utiliza una distribución propia de Ubuntu 24.04 llamada **MRI-US**. Instala Docker Engine y Compose v2 dentro de Linux. No requiere Docker Desktop, Kiri, Git ni Python en el equipo de destino.
 

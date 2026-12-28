@@ -11,6 +11,7 @@ module Koma
 using KomaMRI
 using JSON3
 import CUDA
+include("episeq.jl")
 
 export gpu_available, get_phantom, build_scanner, load_sequence,
        simulate_raw, reconstruct_image, sequence_plots_json,
@@ -134,6 +135,8 @@ function load_sequence(spec, seqdir::AbstractString)
     src = String(get(spec, "source", "default"))
     if src == "default"
         return ("EPI_example", PulseDesigner.EPI_example())
+    elseif src == "epi_blipped"
+        return ("epi_blipped", EPISeq.build_epi(get(spec, "params", EPISeq.PREVIEW)))
     elseif src == "secuencias"
         p = joinpath(seqdir, String(spec["path"]))
         isfile(p) || error("No existe la secuencia: $p")

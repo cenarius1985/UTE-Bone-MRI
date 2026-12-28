@@ -363,9 +363,15 @@ function run_simulation(payload)
             files = String[]
             try
                 sig = reduce(hcat, [p.data for p in raw.profiles])
+                if get(seq.DEF,"Name","") == "epi_blipped" && haskey(seq.DEF,"AcquiredLines")
+                    Koma.EPISeq.save_signal(joinpath(out.dir,"epi_signal.h5"),seq,sig)
+                    push!(files,"epi_signal.h5")
+                end
                 matwrite(joinpath(out.dir, "signal.mat"), Dict("signal" => sig))
                 push!(files, "signal.mat")
-            catch
+            catch err
+                @warn "signal_export_failed" exception=(err,catch_backtrace())
+                meta["signal_error"] = "signal_export_failed"
             end
             recon = Dict{String,Any}("done" => false)
             if auto_recon
@@ -521,6 +527,43 @@ function generate_ute_sequence(payload)
             "staging_subdir" => out.folder,
             "staging_date" => out.date,
         )
+    end
+end
+
+function check_epi_sequence(payload)
+    try
+        seq = Koma.EPISeq.build_epi(payload; preview_limits=true)
+        return Koma.EPISeq.diagnostics(seq)
+    catch err
+        return Dict("error"=>err isa ArgumentError ? err.msg : "epi_limits")
+    end
+end
+
+function generate_epi_sequence(payload)
+    payload isa AbstractDict && all(k->k in ("params","stage"), keys(payload)) ||
+        return Dict("error"=>"epi_invalid_request")
+    stage = get(payload,"stage",false) === true
+    base = mkpath(stage ? Config.SEQ_STAGING_DIR : joinpath(Config.RESULTS_DIR, "_epi"))
+    dir = mktempdir(base; prefix="epi_", cleanup=false)
+    try
+        meta = Koma.EPISeq.generate_epi(get(payload,"params",Dict()),dir)
+        if stage
+            meta["staging_subdir"] = basename(dir)
+            return meta
+        end
+        url = "/resultados/koma/_epi/" * basename(dir) * "/"
+        meta["seq_url"] = url * "epi_blipped.seq"
+        meta["trajectory_url"] = url * "ktraj.h5"
+        meta["metadata_url"] = url * "protocol.json"
+        open(joinpath(dir,"protocol.json"),"w") do io
+            JSON3.pretty(io,meta)
+        end
+        return meta
+    catch err
+        rm(dir; recursive=true, force=true)
+        err isa ArgumentError && return Dict("error"=>"epi_invalid_parameter","field"=>err.msg)
+        @error "epi_generation_failed" exception=(err,catch_backtrace())
+        return Dict("error"=>"epi_generation_failed")
     end
 end
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useUiText } from 'components/Language';
+import { useLocale, useUiText } from 'components/Language';
 /**
  * Página /admin/segmentacion/ — Segmentación ósea con algoritmos metaheurísticos.
  *
@@ -26,6 +26,7 @@ import ThicknessCrossCanvas from 'components/admin/segmentacion/ThicknessCrossCa
 import ThicknessResultCanvas from 'components/admin/segmentacion/ThicknessResultCanvas';
 import RoiPolygonCanvas, { Vertex } from 'components/admin/segmentacion/RoiPolygonCanvas';
 import ManualSegmentationCanvas from 'components/admin/segmentacion/ManualSegmentationCanvas';
+import { SourceSearch, useSourceSearch } from 'components/admin/segmentacion/SourceSearch';
 import DicomSubjectSelector from 'components/admin/segmentacion/DicomSubjectSelector';
 import DicomSliceSelector from 'components/admin/segmentacion/DicomSliceSelector';
 import AreaPanel from 'components/admin/segmentacion/AreaPanel';
@@ -133,6 +134,8 @@ export default function SegmentacionPage() {
   // Paso 1 — fuente de imagen
   const [sourceType, setSourceType] = useState<SourceType>('reconstruction');
   const [recs, setRecs] = useState<ReconstructionInfo[]>([]);
+  const recSearch = useSourceSearch(recs, r =>
+    [r.patient_id, r.date, r.folder, ...r.algorithms.map(a => a.name)].join(' '));
   const [rec, setRec] = useState<ReconstructionInfo | null>(null);
   const [algorithm, setAlgorithm] = useState('cs');
   const [image, setImage] = useState<ImageInfo | null>(null);
@@ -142,6 +145,21 @@ export default function SegmentacionPage() {
   const [dicomFile, setDicomFile] = useState<DicomFile | null>(null);
   const [dicomInfo, setDicomInfo] = useState<DicomFileInfo | null>(null);
   const [dicomSrc, setDicomSrc] = useState<MaterializeResponse | null>(null);
+
+  const langCt = useLocale();
+  const [resumable,setResumable] = useState<Awaited<ReturnType<typeof SegmentacionService.confirmedForSlice>>>([]);
+  const [checking,setChecking] = useState(false);
+  const [resumeError,setResumeError] = useState(false);
+  const src = sourceType==='dicom' && step===0 ? dicomSrc?.src_id : null;
+  useEffect(()=>{
+    let active=true;
+    setResumable([]); setResumeError(false); setChecking(!!src);
+    if (src) SegmentacionService.confirmedForSlice(src)
+      .then(rows=>{ if(active) setResumable(rows); })
+      .catch(()=>{ if(active) setResumeError(true); })
+      .finally(()=>{ if(active) setChecking(false); });
+    return ()=>{active=false;};
+  },[src]);
 
   // Paso 2
   const [options, setOptions] = useState<SegmentationOptions | null>(null);
@@ -473,7 +491,7 @@ export default function SegmentacionPage() {
       <SegmentacionGuide />
 
       <Card extra="p-4">
-        <Stepper current={step} go={setStep} steps={steps} />
+        <Stepper current={step} go={i=>setStep(!mask && step===4 && (i===2 || i===3) ? 0 : i)} steps={steps} />
         {error && (
           <div className="mb-3 flex items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
             <MdError /> {uiText(error)}
@@ -493,7 +511,7 @@ export default function SegmentacionPage() {
               ] as const).map(([val, label]) => (
                 <button
                   key={val}
-                  onClick={() => setSourceType(val)}
+                  onClick={() => { if (sourceType!==val) { setConfirmResp(null); setAreaResp(null); setAnalysisId(null); } setSourceType(val); }}
                   className={`rounded px-4 py-1.5 text-sm font-medium transition ${
                     sourceType === val
                       ? 'bg-brand-500 text-white'
@@ -513,10 +531,13 @@ export default function SegmentacionPage() {
             {/* Reconstrucción UTE */}
             {sourceType === 'reconstruction' && (
               <>
+                {recs.length > 0 && <SourceSearch {...recSearch.controls} lang={langCt}
+                  label={langCt==='es' ? 'Buscar por sujeto, fecha, carpeta o algoritmo' : 'Search by subject, date, folder or algorithm'}
+                  selected={rec && `${rec.patient_id} · ${rec.date} · ${rec.folder}`} />}
                 <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-                  {recs.map((r) => (
+                  {recSearch.rows.map((r) => (
                     <button key={`${r.date}/${r.folder}`} onClick={() => selectRec(r)}
-                      className={`rounded-md border p-2 text-left text-sm ${rec?.folder === r.folder ? 'border-brand-500 bg-brand-50' : 'border-gray-200 dark:border-navy-600'}`}>
+                      className={`rounded-md border p-2 text-left text-sm ${rec?.date === r.date && rec?.folder === r.folder ? 'border-brand-500 bg-brand-50' : 'border-gray-200 dark:border-navy-600'}`}>
                       <div className="font-medium text-navy-700 dark:text-white">{r.patient_id}</div>
                       <div className="text-xs text-gray-500">{r.date} · {r.folder}</div>
                       <div className="text-xs text-gray-400">{r.total_images} img · {r.algorithms.map((a) => a.name).join(', ')}</div>
@@ -584,6 +605,23 @@ export default function SegmentacionPage() {
                 </p>
               </div>
             )}
+
+            {src && checking && <p role="status">{langCt==='es'?'Buscando máscaras confirmadas…':'Looking for confirmed masks…'}</p>}
+            {src && resumeError && <p role="alert">{langCt==='es'?'No se pudo consultar el historial del corte.':'Could not load the slice history.'}</p>}
+            {src && resumable.map(({confirmation:m,area,analysis_id,created_at})=>(
+              <div key={m.mask_id} className="flex flex-wrap items-center gap-3 rounded-lg border border-blue-200 p-3 text-sm">
+                <strong>{langCt==='es'?'Máscara confirmada':'Confirmed mask'}</strong>
+                <span>{m.area_px} px · {created_at.slice(0,19).replace('T',' ')}</span>
+                <button type="button" className="ml-auto rounded bg-blue-700 px-4 py-2 text-white" onClick={()=>{
+                  setConfirmResp(m); setAreaResp(area); setAnalysisId(analysis_id);
+                  setSegJob(null); setMask(null); setFillResp(null); setSmoothResp(null);
+                  setThickness(null); setTramo(null); setCenter(null); setTramoStart(null); setTramoEnd(null);
+                  setError(null); setMedMode('perpendicular'); setStep(4);
+                }}>
+                  {langCt==='es'?'Usar máscara y medir Ct.Th':'Use mask and measure Ct.Th'}
+                </button>
+              </div>
+            ))}
 
             <div className="flex justify-end">
               <Btn onClick={() => setStep(1)} disabled={!activeImage}>{uiText("Continuar →")}</Btn>
@@ -804,7 +842,7 @@ export default function SegmentacionPage() {
             </div>
 
             {medMode === 'perpendicular' ? (
-              <PerpendicularMeasurePanel scope={roiScope}
+              <PerpendicularMeasurePanel key={confirmResp.mask_id} scope={roiScope}
                 imageUrl={activeImage.url}
                 imageWidth={activeImage.width} imageHeight={activeImage.height}
                 maskId={confirmResp.mask_id}

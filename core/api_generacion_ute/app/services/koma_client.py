@@ -121,6 +121,35 @@ def run_sequence_julia(params, output_dir: str, extra_params: dict | None = None
     }
 
 
+def publish_epi(params: dict, output_dir: str):
+    """Julia generates the protocol. Archive it using the sequence job layout."""
+    req = Request(f"{KOMA_API_URL}/seq/epi-blipped",
+                  data=json.dumps({"params": params, "stage": True}, allow_nan=False).encode(),
+                  headers={"Content-Type": "application/json"}, method="POST")
+    with urlopen(req, timeout=KOMA_TIMEOUT_S) as resp:
+        meta = json.load(resp)
+    if "error" in meta:
+        raise ValueError(meta.get("field", meta["error"]))
+    root = Path(KOMA_STAGING_DIR).resolve()
+    stage = (root / meta.pop("staging_subdir")).resolve()
+    if stage.parent != root or not stage.name.startswith("epi_") or not stage.is_dir():
+        raise RuntimeError("epi_staging")
+    out = Path(output_dir)
+    seq = out / "epi_blipped.seq"
+    npz = out / "epi_blipped_ktraj.npz"
+    try:
+        out.mkdir(parents=True, exist_ok=False)
+        _h5_to_npz(stage / "ktraj.h5", str(npz))
+        shutil.move(str(stage / seq.name), str(seq))
+        meta.update(generated_at=datetime.now(tz=TIMEZONE).isoformat(), motor="komamri",
+                    files={"seq": seq.name, "npz": npz.name},
+                    validation={"timing_ok": meta["timing_ok"], "hardware_limits": meta["diagnostics"]})
+        (out / "metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+    return str(seq), str(npz), meta
+
+
 def params_dict(gen_meta: dict, key: str, default: float) -> float:
     return (gen_meta.get("params") or {}).get(key, default)
 
@@ -162,6 +191,7 @@ def _h5_to_npz(h5_path: Path, npz_path: str) -> None:
             t_ktraj=t_k,
             t_excitation=t_exc,
             t_refocusing=np.asarray([]),
+            **({"t_inversion": np.asarray(h["t_inversion"])} if "t_inversion" in h else {}),
         )
 
 

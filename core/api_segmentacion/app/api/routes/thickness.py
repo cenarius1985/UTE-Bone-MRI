@@ -14,7 +14,9 @@ Comunes a los tres: /{thk_id}/view*, /{thk_id}/overlay, /{thk_id}/export-excel
 y DELETE /{thk_id} (ramifican por tipo de medición).
 """
 
-from typing import NoReturn
+from typing import NoReturn, Literal
+from fastapi import Response
+from app.services import cortical_guide, cortical_figure, perpendicular_service, confirmed_slice
 
 from fastapi import APIRouter, HTTPException, status
 from fastapi.responses import FileResponse
@@ -124,6 +126,49 @@ async def thickness_measure_tramo(req: TramoMeasureRequest) -> TramoResponse:
 
 
 # ── Método PERPENDICULAR (test.m): perfiles perpendiculares al borde ─────────
+
+
+@router.get("/thickness/perpendicular/confirmed", response_model=list[confirmed_slice.ResumeMask])
+def confirmed_for_slice(src_id: str):
+    return confirmed_slice.confirmed(src_id)
+
+
+@router.post("/thickness/perpendicular/guide", response_model=cortical_guide.Guide)
+def guide_perpendicular(req: cortical_guide.GuideRequest, lang: Literal["en","es"]="es"):
+    try:
+        return cortical_guide.from_mask(req)
+    except (ThicknessMaskNotFoundError, ThicknessNotFoundError, PerpendicularGeometryError) as e:
+        if lang == "en":
+            raise HTTPException(404 if isinstance(e, ThicknessMaskNotFoundError) else 422,
+                                "Check the confirmed mask, pixel spacing and threshold.") from e
+        _respuesta_de_error(e)
+
+
+@router.post("/thickness/perpendicular/figure")
+def figure_perpendicular(req: PerpendicularPreviewRequest,
+                         fmt: Literal["preview","png","pdf"]="preview",
+                         lang: Literal["en","es"]="es", saved: str | None = None):
+    try:
+        ps = perpendicular_service
+        img, meta = ps._load_image(req.mask_id)
+        spacing, _ = ps._resolve_perp_spacing(req.pixel_spacing_mm,meta)
+        if saved:
+            result = ps.get_perpendicular_view(saved)
+            if result.mask_ref != req.mask_id:
+                raise HTTPException(409, "Mask mismatch" if lang=="en" else "Máscara distinta")
+            spacing = result.pixel_spacing_mm
+            params = result.params
+        else:
+            result = ps._calc(req,img,spacing,intensities="index",detail_index=req.detail_index)
+            params = req.params
+        data = cortical_figure.render(img,result,params,spacing,req.detail_index,lang,fmt)
+        return Response(data, media_type="application/pdf" if fmt=="pdf" else "image/png",
+                        headers={"Cache-Control":"no-store"})
+    except (ThicknessMaskNotFoundError, ThicknessNotFoundError, PerpendicularGeometryError) as e:
+        if lang == "en":
+            raise HTTPException(404 if isinstance(e, ThicknessMaskNotFoundError) else 422,
+                                "Check the mask and select a valid profile.") from e
+        _respuesta_de_error(e)
 
 
 @router.post(

@@ -23,6 +23,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  reconstruction-twix:
+    name: Siemens VD/VE · MRITwixTools.jl
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: core/api_reconstruccion_radial
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t diia-twix-test .
+      - run: docker run --rm --entrypoint python diia-twix-test tests-code/test_twix_reader.py
+
   backend-tricomponente:
     name: Backend · tricomponent (pytest)
     runs-on: ubuntu-latest

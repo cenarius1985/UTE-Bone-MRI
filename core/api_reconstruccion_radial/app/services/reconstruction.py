@@ -215,7 +215,8 @@ def run_reconstruction(
         try:
             try:
                 metadata["channel_ids"] = extract_twix(sources, extracted_dir, _progress, joint=joint)
-                metadata["rawdata_source"] = "Julia VD/VE"
+                metadata["rawdata_source"] = ("Julia VD/VE" if os.getenv("DIIA_TWIX_READER") == "native"
+                                              else "MRITwixTools.jl")
                 n_extracted = n_dat
             except RuntimeError as exc:
                 if joint:
@@ -356,7 +357,7 @@ def _detect_completed_algorithms(output_path: str) -> List[str]:
     generaron resultados (al menos un PNG en su carpeta de magnitud).
     """
     completed = []
-    from app.core.config import AVAILABLE_ALGORITHMS
+    from app.core.config import RESULT_ALGORITHMS as AVAILABLE_ALGORITHMS
     for algo in AVAILABLE_ALGORITHMS:
         png_mag_dir = os.path.join(output_path, algo, "png", "magnitude")
         if os.path.isdir(png_mag_dir) and any(

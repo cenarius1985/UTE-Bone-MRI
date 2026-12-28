@@ -10,7 +10,7 @@ export type DrawMode   = 'circulo' | 'poligono' | 'pan';
  *  - 'mapa_t2' → selección del P% de píxeles que decaen más rápido (feature
  *                "decaimiento rápido"). MEDULA y RUIDO siguen siendo ROI manual.
  */
-export type TejidoMode = 'roi' | 'mapa_t2' | 'sectores';
+export type TejidoMode = 'roi' | 'mapa_t2' | 'sectores' | 'capas';
 
 /**
  * Origen del T2* de médula en el modelo tricomponente. Decide cuántas ROIs

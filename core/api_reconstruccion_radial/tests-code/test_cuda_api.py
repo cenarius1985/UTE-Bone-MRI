@@ -126,12 +126,17 @@ def write_twix(path, coils, ids):
     points, _, spokes = coils.shape
     dma = 192 + len(ids)*(32 + 8*points)
     with path.open("wb") as out:
-        out.write(struct.pack("<II8xQQI", 0, 1, 32, 4 + spokes*dma, 4))
+        # Full RAID table, protocol length, channel DMA headers and ACQEND.
+        header = b"Pulseq = 1\n"
+        out.write(struct.pack("<II8xQQ", 0, 1, 10240, 4 + len(header) + spokes*dma + 192))
+        out.write(bytes(10240 - out.tell()))
+        out.write(struct.pack("<I", 4 + len(header)) + header)
         for j in range(spokes):
             out.write(struct.pack("<I44xHH140x", dma, points, len(ids)))
             for channel in ids:
-                out.write(struct.pack("<24xH6x", channel))
+                out.write(struct.pack("<I20xH6x", ((32 + 8*points) << 8) | 2, channel))
                 out.write(coils[:, channel, j].astype("<c8").tobytes())
+        out.write(struct.pack("<I36xQ144x", 192, 1))
 
 
 def test_joint(client, body, profile, folder, extracted, coils):

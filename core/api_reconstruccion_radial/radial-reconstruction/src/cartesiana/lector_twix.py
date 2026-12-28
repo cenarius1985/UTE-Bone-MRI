@@ -1,9 +1,7 @@
 """
 Lector twix: traduce un .dat Siemens (VD/VE) a registros Adquisicion.
 
-Puerto de siemensfile/io/twix_reader.py. Usa twixtools (el mismo paquete
-que ya usa el pipeline radial para extraer rawdata) y aísla sus objetos
-mdb del resto del módulo.
+twixtools supplies Cartesian metadata. MRITwixTools.jl supplies VD/VE samples.
 
 La separación sag/cor/tra del localizer NO usa el orden temporal de los
 mdb: cada línea se coloca por sus contadores (cLin) y se agrupa por la
@@ -16,6 +14,8 @@ clave de slice = posición espacial SlicePos (mm) + (cSli, cPar):
 
 import logging
 import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
@@ -120,6 +120,22 @@ def extraer_adquisiciones(scan: dict) -> List[Adquisicion]:
         raise ValueError("No hay adquisiciones de imagen en el espacio seleccionado")
     logger.info("Adquisiciones de imagen encontradas: %d", len(image_mdbs))
 
+    samples = None
+    scan["signal_reader"] = "twixtools"
+    if (os.getenv("DIIA_TWIX_READER", "twix") != "native"
+            and all(m.version_is_ve for m in image_mdbs)):
+        from ..reconstruccion import _request
+        with TemporaryDirectory() as folder:
+            offsets = np.asarray([m.mem_pos for m in image_mdbs], dtype=np.int64)
+            np.save(Path(folder) / "offsets.npy", offsets)
+            result = _request(dict(op="twix", cartesian=True, dir=folder,
+                                   source=str(image_mdbs[0].fid.name)))
+            samples = np.load(Path(folder) / "raw.npy", allow_pickle=False)
+            if samples.shape != (image_mdbs[0].mdh.SamplesInScan,
+                                 len(result["ids"]), len(image_mdbs)):
+                raise ValueError("VD/VE ADC dimensions / Dimensiones ADC VD/VE")
+            scan["signal_reader"] = "MRITwixTools.jl"
+
     center_line = next(
         (int(mdb.mdh.CenterLin) for mdb in image_mdbs
          if getattr(getattr(mdb, "mdh", None), "CenterLin", None) is not None),
@@ -134,11 +150,11 @@ def extraer_adquisiciones(scan: dict) -> List[Adquisicion]:
         Adquisicion(
             line=mdb.cLin,
             slice_key=clave_slice(mdb),
-            data=mdb.data,
+            data=mdb.data if samples is None else samples[:, :, index].T,
             center_line=center_line,
             center_col=center_col,
         )
-        for mdb in image_mdbs
+        for index, mdb in enumerate(image_mdbs)
     ]
 
 

@@ -1,4 +1,4 @@
-export type ReconstructionAlgorithm = 'cs' | 'sense' | 'rss' | 'fft' | 'mrireco'
+export type ReconstructionAlgorithm = 'cs' | 'sense' | 'rss' | 'fft' | 'mrireco' | 'epi_full' | 'epi_pocs'
   | 'control' | 'm1' | 'm2' | 'm3' | 'm4' | 'w4d' | 'uniform' | 'weighted' | 'fisher';
 
 /**

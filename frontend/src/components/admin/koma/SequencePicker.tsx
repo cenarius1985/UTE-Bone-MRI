@@ -15,12 +15,16 @@ import { KomaService } from 'services/koma.service';
 import type { SequencePlotsResponse, SequenceSpec } from 'types/koma.types';
 import PlotlyView from 'components/admin/koma/PlotlyView';
 
+import EpiControls, { smallEpi } from './EpiControls';
+
 interface Props {
+  epiReady: boolean;
+  onReady: (ready: boolean) => void;
   value: SequenceSpec;
   onChange: (s: SequenceSpec) => void;
 }
 
-export default function SequencePicker({ value, onChange }: Props) {
+export default function SequencePicker({ value, onChange, epiReady, onReady }: Props) {
   const uiText = useUiText();
   const [sequences, setSequences] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -82,9 +86,24 @@ export default function SequencePicker({ value, onChange }: Props) {
   useEffect(() => {
     setPlots(null);
     setPlotsError(null);
-  }, [value.source, value.path]);
+  }, [value.source, value.path, value.params]);
 
-  const canPlot = value.source === 'default' || !!value.path;
+  const canPlot = mode === 'default' || (mode === 'epi_blipped' && epiReady) || !!value.path;
+  const [epi, setEpi] = useState<Awaited<ReturnType<typeof KomaService.exportEpi>>>();
+  const [exporting, setExporting] = useState(false);
+  const [exportFailed, setExportFailed] = useState(false);
+  const params = value.params ?? smallEpi;
+  const exportEpi = async () => {
+    setExporting(true);
+    setExportFailed(false);
+    try {
+      setEpi(await KomaService.exportEpi(params));
+    } catch {
+      setExportFailed(true);
+    } finally {
+      setExporting(false);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -113,6 +132,45 @@ export default function SequencePicker({ value, onChange }: Props) {
           <p className="text-xs text-gray-500">{uiText("PulseDesigner.EPI_example() — rápido, sin archivos")}</p>
         </div>
       </label>
+
+      <div className={`rounded-xl border px-4 py-3 ${mode === 'epi_blipped'
+        ? 'border-brand-500 bg-brand-50 dark:bg-navy-700'
+        : 'border-gray-200 dark:border-navy-600'}`}>
+        <label className="flex cursor-pointer items-center gap-3">
+          <input type="radio" name="seqmode" checked={mode === 'epi_blipped'}
+            disabled={exporting}
+            onChange={() => { onReady(false); setEpi(undefined); onChange({ source: 'epi_blipped', params: smallEpi }); }}
+            className="accent-brand-500" />
+          <MdBolt className="h-5 w-5 text-brand-500" />
+          <span className="text-sm font-semibold text-navy-700 dark:text-white">
+            EPI Blipped · Julia/KomaMRI
+            <span className="block text-xs font-normal text-gray-500">{uiText("Parámetros de adquisición y límites de gradiente")}</span>
+          </span>
+        </label>
+        {mode === 'epi_blipped' && (
+          <div className="mt-3 flex flex-wrap gap-3 text-sm text-brand-500">
+            <EpiControls value={params} disabled={exporting || plotsLoading} onReady={onReady}
+              onChange={(next) => {
+                onReady(false);
+                setEpi(undefined);
+                setExportFailed(false);
+                onChange({ source: 'epi_blipped', params: next });
+              }} />
+            {epi ? (
+              <>
+                <a download href={epi.seq_url}>EPI Blipped (.seq)</a>
+                <a download href={epi.trajectory_url}>k-space (.npz)</a>
+                <a download href={epi.metadata_url}>JSON</a>
+              </>
+            ) : (
+              <button type="button" disabled={exporting || !epiReady} onClick={exportEpi}>
+                {exporting ? uiText("Generando EPI…") : uiText("Exportar protocolo EPI")}
+              </button>
+            )}
+            {exportFailed && <span role="alert" className="text-red-500">{uiText("No se pudo generar la secuencia EPI.")}</span>}
+          </div>
+        )}
+      </div>
 
       {/* Opción .seq del volumen */}
       <div

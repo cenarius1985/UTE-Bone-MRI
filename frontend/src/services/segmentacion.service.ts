@@ -214,6 +214,22 @@ export const SegmentacionService = {
   //    tramo: no toca sus endpoints.
   /** Qué selecciona el umbral dentro del rectángulo (máscara de píxeles oscuros
    *  + histograma crudo). No mide nada. */
+  confirmedForSlice: (src: string) => apiFetch<Array<{
+    confirmation: ConfirmResponse; area: AreaResponse|null; analysis_id: string|null; created_at: string;
+  }>>(`/thickness/perpendicular/confirmed?src_id=${encodeURIComponent(src)}`),
+
+  guidePerpendicular: (req: Pick<PerpendicularRequest, 'mask_id' | 'pixel_spacing_mm' | 'params'> & {line?: [PerpendicularRequest['seed'],PerpendicularRequest['seed']]}, lang: string) =>
+    apiFetch<Required<Pick<PerpendicularRequest, 'roi' | 'seed' | 'limit_a' | 'limit_b'>> & {detail_index:number|null}>(
+      `/thickness/perpendicular/guide?lang=${lang}`, { method: 'POST', body: JSON.stringify(req) }),
+
+  figurePerpendicular: async (req: PerpendicularRequest, lang: string, fmt: 'preview'|'pdf'|'png', saved: string, signal?: AbortSignal) => {
+    const res = await fetch(`${BASE_API}/thickness/perpendicular/figure?lang=${lang}&fmt=${fmt}&saved=${encodeURIComponent(saved)}`, {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(req), signal,
+    });
+    if (!res.ok) throw new Error(String(res.status));
+    return res.blob();
+  },
+
   perpendicularThresholdPreview: (req: PerpendicularThresholdRequest): Promise<PerpendicularThresholdPreview> =>
     apiFetch('/thickness/perpendicular/threshold-preview', { method: 'POST', body: JSON.stringify(req) }),
 

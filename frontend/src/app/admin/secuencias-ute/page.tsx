@@ -1,5 +1,6 @@
 'use client';
 
+import { EpiGenerator } from 'components/admin/koma/EpiControls';
 import { currentRegion, useUiText } from 'components/Language';
 import type { JSX } from 'react';
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -355,6 +356,8 @@ function FileRow({ file }: { file: SequenceFileInfo }) {
 
 // ── Página principal ──────────────────────────────────────────────────────────
 
+
+
 export default function SecuenciasUTEPage() {
   const uiText = useUiText();
   const [apiStatus, setApiStatus] = useState<'loading' | 'ok' | 'error'>('loading');
@@ -395,6 +398,27 @@ export default function SecuenciasUTEPage() {
 
   // Explorador de jobs
   const [allJobs, setAllJobs]               = useState<SequenceJobResponse[]>([]);
+  const [historyError, setHistoryError] = useState(false);
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const matches = useMemo(() => {
+    const terms = query.trim().toLowerCase().split(/\s+/);
+    if (!query.trim()) return allJobs;
+    return allJobs.filter(job => {
+      const pf = (job.params as Record<string, unknown>).pfEighths;
+      const text = [
+        job.job_id, job.created_at, new Date(job.created_at).toLocaleDateString('es-CL'),
+        pf == null ? 'UTE' : 'EPI Blipped ' + pf + '/8 ' + (pf === 8 ? 'FFT' : 'POCS'),
+        ...job.files.map(file => file.filename), job.files.length ? 'metadata.json' : '',
+      ].join(' ').toLowerCase();
+      return terms.every(term => text.includes(term));
+    });
+  }, [allJobs, query]);
+  const pages = Math.max(1, Math.ceil(matches.length / pageSize));
+  const currentPage = Math.min(page, pages);
+  const offset = (currentPage - 1) * pageSize;
+  const visibleJobs = matches.slice(offset, offset + pageSize);
   const [loadingJobs, setLoadingJobs]       = useState(false);
   const [selectedJob, setSelectedJob]       = useState<string | null>(null);
 
@@ -480,10 +504,11 @@ export default function SecuenciasUTEPage() {
   }, []);
 
   const loadAllJobs = useCallback(() => {
+    setHistoryError(false);
     setLoadingJobs(true);
     SecuenciasUTEService.listJobs()
       .then(({ jobs }) => setAllJobs(jobs))
-      .catch(() => {})
+      .catch(() => setHistoryError(true))
       .finally(() => setLoadingJobs(false));
   }, []);
 
@@ -588,6 +613,18 @@ export default function SecuenciasUTEPage() {
           </div>
           <StatusBadge status={apiStatus} />
         </div>
+      </Card>
+
+      <Card extra="w-full p-5">
+        <details>
+          <summary className="cursor-pointer font-semibold">EPI Blipped · Julia/KomaMRI · FFT / POCS</summary>
+          <EpiGenerator onSaved={id => {
+            setQuery('');
+            setPage(1);
+            setSelectedJob(id);
+            loadAllJobs();
+          }} />
+        </details>
       </Card>
 
       {/* ── Guía de uso (colapsable) ──────────────────────────────────────── */}
@@ -948,7 +985,7 @@ export default function SecuenciasUTEPage() {
       {/* ── Explorador de jobs ────────────────────────────────────────────────── */}
       <Card extra="p-5">
         <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-          <h3 className="text-base font-bold text-navy-700 dark:text-white flex items-center gap-2">
+          <h3 id="history" className="scroll-mt-24 text-base font-bold text-navy-700 dark:text-white flex items-center gap-2">
             <MdList className="h-5 w-5 text-brand-500" />
             {uiText("Historial de generaciones")}
           </h3>
@@ -960,11 +997,33 @@ export default function SecuenciasUTEPage() {
           </button>
         </div>
 
+        <div className="mb-4 flex flex-wrap items-center gap-3 text-sm text-navy-700 dark:text-white">
+          <input type="search" value={query}
+            placeholder={uiText("Buscar por archivo, ID, fecha o secuencia")}
+            aria-label={uiText("Buscar por archivo, ID, fecha o secuencia")}
+            className="min-w-0 grow basis-72 rounded-lg border px-3 py-2 dark:border-navy-600 dark:bg-navy-900"
+            onChange={e => { setQuery(e.target.value); setPage(1); }} />
+          <label>{uiText("Por página")}
+            <select value={pageSize} className="ml-2 rounded-lg border p-2 dark:bg-navy-900"
+              onChange={e => { setPageSize(Number(e.target.value)); setPage(1); }}>
+              {[10, 25, 50].map(n => <option key={n}>{n}</option>)}
+            </select>
+          </label>
+          <span aria-live="polite">{matches.length ? offset + 1 : 0}–{offset + visibleJobs.length} / {matches.length}</span>
+          <button type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}
+            className="rounded-lg border px-3 py-2 disabled:opacity-40">{uiText("Anterior")}</button>
+          <span>{currentPage} / {pages}</span>
+          <button type="button" disabled={currentPage === pages} onClick={() => setPage(currentPage + 1)}
+            className="rounded-lg border px-3 py-2 disabled:opacity-40">{uiText("Siguiente")}</button>
+        </div>
+        {historyError && <p role="alert" className="text-red-500">{uiText("No se pudo cargar el historial. Vuelve a intentarlo.")}</p>}
+        {!loadingJobs && !historyError && allJobs.length > 0 && matches.length === 0 &&
+          <p className="py-6 text-center text-sm text-gray-500">{uiText("Sin coincidencias")}</p>}
         {loadingJobs && (
           <p className="text-sm text-gray-400 animate-pulse py-4 text-center">{uiText("Cargando jobs…")}</p>
         )}
 
-        {!loadingJobs && allJobs.length === 0 && (
+        {!loadingJobs && !historyError && allJobs.length === 0 && (
           <p className="text-sm text-gray-400 text-center py-6">
             {uiText("No hay generaciones registradas todavía.")}
           </p>
@@ -972,7 +1031,7 @@ export default function SecuenciasUTEPage() {
 
         {!loadingJobs && allJobs.length > 0 && (
           <div className="flex flex-col gap-2">
-            {allJobs.map((j) => {
+            {visibleJobs.map((j) => {
               const statusCfg: Record<string, string> = {
                 PENDING:                 'bg-yellow-100 text-yellow-700',
                 RUNNING:                 'bg-blue-100 text-blue-700',
@@ -997,6 +1056,7 @@ export default function SecuenciasUTEPage() {
                 <div key={j.job_id}>
                   <div
                     role="button"
+                    aria-expanded={selectedJob === j.job_id}
                     tabIndex={0}
                     onClick={() => {
                       const nuevo = selectedJob === j.job_id ? null : j.job_id;
@@ -1023,6 +1083,12 @@ export default function SecuenciasUTEPage() {
                         <p className="text-sm font-mono text-navy-700 dark:text-white truncate">
                           {j.job_id}
                         </p>
+                        {j.files.length > 0 && (
+                          <p className="mt-1 break-all text-xs text-brand-500">
+                            {selectedJob === j.job_id ? uiText("Ocultar archivos") : uiText("Mostrar archivos")} ({j.files.length})
+                            {' · '}{j.files.find(f => f.file_type === 'seq')?.filename ?? j.files[0].filename}
+                          </p>
+                        )}
                         <p className="text-xs text-gray-400 mt-0.5">
                           {new Date(j.created_at).toLocaleString(currentRegion())}
                           {seqCount > 0 && (
@@ -1030,6 +1096,7 @@ export default function SecuenciasUTEPage() {
                               {seqCount} .seq
                             </span>
                           )}
+                          {p.pfEighths !== undefined && <span> · EPI Blipped {String(p.pfEighths)}/8</span>}
                           {p.minRF_to_ADC_time_us !== undefined && (
                             <span className="ml-2 font-mono">
                               TE {String(p.minRF_to_ADC_time_us)} µs

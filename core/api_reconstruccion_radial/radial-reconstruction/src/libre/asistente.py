@@ -61,7 +61,9 @@ class TrayectoriaProp(BaseModel):
 
 class MotorProp(BaseModel):
     engine: Literal["cuda","mrireco"] = "cuda"
-    algoritmo: Literal["fft", "sense", "cs", "rss"] = "fft"
+    algoritmo: Literal["fft", "sense", "cs", "rss", "epi_full", "epi_pocs"] = "fft"
+    epi_nx: int = Field(default=128, ge=4, le=512)
+    epi_ny: int = Field(default=392, ge=2, le=1024)
     im_size: int = Field(default=256, ge=32, le=1024)
     density: Literal["pipe", "none"] = "pipe"
     max_iter: int = Field(default=50, ge=5, le=300)

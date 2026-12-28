@@ -49,11 +49,11 @@ def _request(request):
             timer.cancel()
 
 
-def operator(op, data, axes=(), steps=10):
+def operator(op, data, axes=(), steps=10, **options):
     with TemporaryDirectory() as folder:
         path = Path(folder)
         np.save(path / "data.npy", np.asarray(data, dtype=np.complex64))
-        _request(dict(op=op, dir=folder, steps=steps, axes=[i % data.ndim for i in axes]))
+        _request(dict(op=op, dir=folder, steps=steps, axes=[i % data.ndim for i in axes], **options))
         return np.load(path / "out.npy")
 
 

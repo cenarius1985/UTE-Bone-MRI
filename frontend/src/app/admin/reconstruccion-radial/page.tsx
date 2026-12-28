@@ -20,7 +20,7 @@ import ParametrosReconstruccionPanel from 'components/admin/reconstruccion-radia
 // ── Constantes ────────────────────────────────────────────────────────────────
 
 const JOINT = ['control', 'm1', 'm2', 'm3', 'm4', 'w4d', 'uniform', 'weighted', 'fisher'] as const;
-const ALGORITHMS = [...JOINT, 'cs', 'sense', 'rss', 'fft', 'mrireco'] as const;
+const ALGORITHMS = [...JOINT, 'cs', 'sense', 'rss', 'fft', 'mrireco', 'epi_full', 'epi_pocs'] as const;
 type Algorithm = typeof ALGORITHMS[number];
 
 const ALGO_LABELS: Record<Algorithm, string> = {
@@ -37,6 +37,8 @@ const ALGO_LABELS: Record<Algorithm, string> = {
   sense:   'SENSE',
   rss:     'Root Sum of Squares (RSS)',
   fft:     'Cartesiana (IFFT + RMS)',
+  epi_full: 'EPI · Fourier completo',
+  epi_pocs: 'EPI · Fourier parcial (POCS)',
   mrireco: 'MRIReco.jl (Julia · contenedor Koma)',
 };
 
